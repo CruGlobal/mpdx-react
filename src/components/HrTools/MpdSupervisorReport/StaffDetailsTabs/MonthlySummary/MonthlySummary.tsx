@@ -82,18 +82,17 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
 
   const showChart = view === MonthlySummaryView.Chart;
   const hasData = monthlySummary.length > 0;
+  // The last 12 months with no amounts. toISODate keeps the month in Latin
+  // digits whatever the browser's locale.
   const emptyChartData = useMemo((): IncomeExpensesMonth[] => {
     const thisMonth = DateTime.local().startOf('month');
-    return Array.from({ length: 12 }, (_, index) => {
-      const date = thisMonth.minus({ months: 11 - index });
-      return {
-        month: monthYearFormat(date.month, date.year, locale),
-        isoMonth: date.toFormat('yyyy-MM'),
-        income: null,
-        expenses: null,
-        net: null,
-      };
-    });
+    const months = Array.from({ length: 12 }, (_, index) => ({
+      month: thisMonth
+        .minus({ months: 11 - index })
+        .toISODate()
+        ?.slice(0, 7),
+    }));
+    return toChartData(months, locale);
   }, [locale]);
 
   if (loading) {

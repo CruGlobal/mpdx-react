@@ -22,7 +22,8 @@ import { AverageKey } from './AverageKey';
 import { averageReferenceLines, averageSeries } from './averageLines';
 
 // A month before the staff member started has no amounts, so it has no bars.
-// `isoMonth` is the API's YYYY-MM month, for the axis labels.
+// `isoMonth` is the YYYY-MM month for the axis labels, or empty when the API
+// leaves the month unnamed.
 export type IncomeExpensesMonth = { isoMonth: string } & (
   | MonthlySummaryChartData
   | { month: string; income: null; expenses: null; net: null }
@@ -57,7 +58,7 @@ const MonthTick: React.FC<MonthTickProps> = ({
   isPhone,
   ...props
 }) => {
-  const month = data[payload?.index ?? 0];
+  const month = payload ? data[payload.index] : undefined;
   const date = DateTime.fromISO(month?.isoMonth ?? '');
   return (
     <Text
