@@ -15,17 +15,21 @@ fail() {
 }
 
 fetch() {
-  curl -fsS --max-time 30 "$@"
+  curl -fsS --max-time 30 --retry 3 --retry-all-errors "$@"
 }
 
 echo "Waiting up to ${WAIT_SECONDS}s for ${SITE} to serve ${SHA}"
 deadline=$((SECONDS + WAIT_SECONDS))
 login_html=""
+last_status=""
 while true; do
-  login_html="$(fetch "${SITE}/login" || true)"
-  [[ "${login_html}" == *"${SHA}"* ]] && break
+  if html="$(curl -fsS --max-time 30 "${SITE}/login")"; then
+    login_html="${html}"
+    [[ "${login_html}" == *"${SHA}"* ]] && break
+  fi
+  last_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${SITE}/login" || true)"
   if ((SECONDS >= deadline)); then
-    fail "${SITE} never served ${SHA}. Check the Amplify build for the staging branch, and that the page still embeds the build SHA in its Datadog RUM config."
+    fail "${SITE} never served ${SHA} (last /login status: ${last_status}). Check the Amplify build for the staging branch, and that the page still embeds the build SHA in its Datadog RUM config."
   fi
   sleep "${POLL_SECONDS}"
 done
@@ -39,11 +43,12 @@ manifest="$(grep -oE '/_next/static/[^"]+/_buildManifest\.js' <<<"${login_html}"
 fetch -o /dev/null "${SITE}${manifest}" || fail "Build assets did not load: ${manifest}"
 echo "OK: build assets load"
 
-providers="$(fetch "${SITE}/api/auth/providers" || true)"
+providers="$(fetch "${SITE}/api/auth/providers")" || fail "GET /api/auth/providers failed"
 [[ "${providers}" == *'"okta"'* ]] || fail "/api/auth/providers has no Okta provider, so nobody can sign in"
 echo "OK: Okta sign-in is offered"
 
-graphql="$(fetch -X POST "${API}" -H 'content-type: application/json' -d '{"query":"{__typename}"}' || true)"
+graphql="$(fetch -X POST "${API}" -H 'content-type: application/json' -d '{"query":"{__typename}"}')" ||
+  fail "The GraphQL API request to ${API} failed"
 [[ "${graphql}" == *'"Query"'* ]] || fail "The GraphQL API at ${API} did not answer"
 echo "OK: GraphQL API answers"
 

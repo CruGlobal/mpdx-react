@@ -15,10 +15,10 @@ permissions:
 jobs:
   smoke:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    # Job level, so a skipped run never cancels one that is checking a deploy
+    # Job level so skipped runs never join; queue instead of cancel so every deploy gets checked
     concurrency:
       group: stage-smoke-test
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
