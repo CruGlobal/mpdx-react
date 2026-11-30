@@ -232,11 +232,11 @@ describe('StaffTabMonthlySummary', () => {
     userEvent.click(getByRole('button', { name: 'Table view' }));
 
     expect(getByRole('table')).toBeInTheDocument();
-    expect(queryByText(/full month/)).not.toBeInTheDocument();
+    expect(queryByText(/Monthly averages/)).not.toBeInTheDocument();
   });
 
   it('draws the contributions and expenses averages of the finished months on the chart', async () => {
-    const { findByRole, findByTestId } = render(
+    const { findByRole, findByTestId, getByText } = render(
       <TestComponent
         monthlySummary={[
           { ...mockMonthlySummary[0], contributions: 4000, expenses: 3000 },
@@ -250,21 +250,25 @@ describe('StaffTabMonthlySummary', () => {
     userEvent.click(await findByRole('button', { name: 'Chart view' }));
 
     expect(await findByTestId('MonthlySummaryAverageKey')).toHaveTextContent(
-      'Contributions average $4,500.00Expenses average $3,300.00(last 2 full months)',
+      'Contributionsavg $4,500.00Expensesavg $3,300.00Avg. difference+$1,200.00',
     );
+    expect(
+      getByText(/^Monthly averages for the last 2 full months/),
+    ).toHaveTextContent(/\(Jan.+Feb 2023\)\. March is still in progress\.$/);
   });
 
   it('charts labelled empty months without showing a zero amount', async () => {
-    const { container, findByRole, queryByRole, queryByText } = render(
-      <TestComponent monthlySummary={[]} />,
-    );
+    const { container, findByRole, getByText, queryByRole, queryByText } =
+      render(<TestComponent monthlySummary={[]} />);
 
     userEvent.click(await findByRole('button', { name: 'Chart view' }));
 
     expect(await findByRole('region')).toBeInTheDocument();
     expect(queryByRole('table')).not.toBeInTheDocument();
-    expect(queryByText(/^\$/)).not.toBeInTheDocument();
-    expect(queryByText(/full month/)).not.toBeInTheDocument();
+    expect(queryByText(/\$/)).not.toBeInTheDocument();
+    expect(
+      getByText('Averages will show after your first full month.'),
+    ).toBeInTheDocument();
 
     // Tests run pinned to 2020-01-01, so the window ends on the current month.
     const ticks = Array.from(

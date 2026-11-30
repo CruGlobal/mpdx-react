@@ -14,18 +14,18 @@ import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import { DynamicComponentPlaceholder } from 'src/components/DynamicPlaceholders/DynamicComponentPlaceholder';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
-import {
-  MonthlySummaryChart,
-  MonthlySummaryChartData,
-} from 'src/components/Reports/MPGAIncomeExpensesReport/Charts/MonthlySummaryChart/MonthlySummaryChart';
 import { useLocale } from 'src/hooks/useLocale';
 import { monthYearFormat } from 'src/lib/intlFormat';
 import theme from 'src/theme';
 import { pendingField } from '../../helpers';
+import {
+  IncomeExpensesChart,
+  IncomeExpensesMonth,
+} from './IncomeExpensesChart/IncomeExpensesChart';
 import { useMonthlyPayrollSummaryQuery } from './MonthlyPayrollSummary.generated';
 import { SupportVsGoalCells } from './SupportVsGoalCells';
 import { ToggleSummaryView } from './ToggleSummaryView/ToggleSummaryView';
-import { monthlyAverages, toChartData } from './chartData';
+import { averagesNote, monthlyAverages, toChartData } from './chartData';
 
 export enum MonthlySummaryView {
   Table = 'table',
@@ -82,18 +82,15 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
 
   const showChart = view === MonthlySummaryView.Chart;
   const hasData = monthlySummary.length > 0;
-  const { months: averagedMonths, ...averages } =
-    monthlyAverages(monthlySummary);
-
-  const emptyChartData = useMemo((): MonthlySummaryChartData[] => {
+  const emptyChartData = useMemo((): IncomeExpensesMonth[] => {
     const thisMonth = DateTime.local().startOf('month');
     return Array.from({ length: 12 }, (_, index) => {
       const date = thisMonth.minus({ months: 11 - index });
       return {
         month: monthYearFormat(date.month, date.year, locale),
-        income: 0,
-        expenses: 0,
-        net: 0,
+        income: null,
+        expenses: null,
+        net: null,
       };
     });
   }, [locale]);
@@ -121,17 +118,10 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
         />
       </Box>
       {showChart ? (
-        <MonthlySummaryChart
+        <IncomeExpensesChart
           data={hasData ? chartData : emptyChartData}
-          currency="USD"
-          aspect={2.5}
-          width={100}
-          overrideIncomeText={t('Contributions')}
-          noDataLabel={hasData ? undefined : t('N/A')}
-          averages={{
-            ...averages,
-            note: t('(last {{count}} full months)', { count: averagedMonths }),
-          }}
+          averages={monthlyAverages(monthlySummary)}
+          note={averagesNote(t, monthlySummary, locale)}
         />
       ) : (
         <TableContainer>
