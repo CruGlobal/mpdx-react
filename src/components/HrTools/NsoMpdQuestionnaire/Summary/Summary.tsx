@@ -1,45 +1,32 @@
 import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { Alert, Box, Divider, Link, Stack, Typography } from '@mui/material';
-import { DateTime } from 'luxon';
 import { useSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
 import { Confirmation } from 'src/components/Shared/Modal/Confirmation/Confirmation';
 import { useAccountListId } from 'src/hooks/useAccountListId';
 import { useApplyGoalAndLocation } from 'src/hooks/useApplyGoalAndLocation';
-import { useLocale } from 'src/hooks/useLocale';
-import { dateFormatShort } from 'src/lib/intlFormat';
 import { BackButton } from '../Shared/BackButton';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NsoMpdQuestionnaireLayout } from '../Shared/NsoMpdQuestionnaireLayout';
 import { QuestionnaireActionButton } from '../Shared/QuestionnaireActionButton';
 import { getIncompleteSteps } from '../Shared/stepCompletion';
+import { SubmittedNotice } from './SubmittedNotice';
 import { SummarySection } from './SummarySection';
-import { useSummarySections } from './useSummarySections';
+import { SummarySectionData, useSummarySections } from './useSummarySections';
 
 const SummaryIntro: React.FC<{
   readOnly: boolean;
   completed: boolean;
-  completedAt: string | null | undefined;
-}> = ({ readOnly, completed, completedAt }) => {
+}> = ({ readOnly, completed }) => {
   const { t } = useTranslation();
-  const locale = useLocale();
 
   // Locked by the deadline before submitting: the layout's deadline notice says so
   if (readOnly && !completed) {
     return null;
   }
   if (readOnly) {
-    const submittedAt = completedAt ? DateTime.fromISO(completedAt) : null;
-    return (
-      <Alert severity="info">
-        {submittedAt?.isValid
-          ? t('Submitted on {{date}}', {
-              date: dateFormatShort(submittedAt, locale),
-            })
-          : t('This questionnaire has been submitted.')}
-      </Alert>
-    );
+    return <SubmittedNotice />;
   }
 
   return (
@@ -48,6 +35,32 @@ const SummaryIntro: React.FC<{
         'Please review your information below, then select Submit to finish. Once submitted, you will be redirected to the dashboard and will not be able to make any further changes.',
       )}
     </Typography>
+  );
+};
+
+const MissingInfoAlert: React.FC<{
+  sections: SummarySectionData[];
+  onSelect: (step: SummarySectionData['step']) => void;
+}> = ({ sections, onSelect }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
+      {t('Your form is missing information.')}
+      <ul>
+        {sections.map((section) => (
+          <li key={section.step}>
+            <Link
+              component="button"
+              type="button"
+              onClick={() => onSelect(section.step)}
+            >
+              {section.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 };
 
@@ -121,7 +134,6 @@ export const Summary: React.FC = () => {
           <SummaryIntro
             readOnly={readOnly}
             completed={!!questionnaire?.completed}
-            completedAt={questionnaire?.completedAt}
           />
         </Stack>
         <Divider sx={{ mx: -4, my: 4 }} />
@@ -140,35 +152,26 @@ export const Summary: React.FC = () => {
       </Box>
 
       {!readOnly && !canSubmit && (
-        <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
-          {t('Your form is missing information.')}
-          <ul>
-            {incompleteSections.map((section) => (
-              <li key={section.step}>
-                <Link
-                  component="button"
-                  type="button"
-                  onClick={() => handleStepChange(section.step)}
-                >
-                  {section.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Alert>
+        <MissingInfoAlert
+          sections={incompleteSections}
+          onSelect={handleStepChange}
+        />
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
-        <BackButton onClick={handleBack} />
-        {!readOnly && (
-          <QuestionnaireActionButton
-            onClick={() => setConfirmOpen(true)}
-            disabled={!canSubmit}
-          >
-            {t('Submit')}
-          </QuestionnaireActionButton>
-        )}
-      </Stack>
+      {/* Once submitted, the step icons are enough to read the answers */}
+      {!questionnaire?.completed && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
+          <BackButton onClick={handleBack} />
+          {!readOnly && (
+            <QuestionnaireActionButton
+              onClick={() => setConfirmOpen(true)}
+              disabled={!canSubmit}
+            >
+              {t('Submit')}
+            </QuestionnaireActionButton>
+          )}
+        </Stack>
+      )}
 
       <Confirmation
         isOpen={confirmOpen}

@@ -1,17 +1,19 @@
 import React from 'react';
 import { Alert, AlertTitle, Stack, Typography } from '@mui/material';
 import { Trans, useTranslation } from 'react-i18next';
+import { TrainingDates } from './TrainingDates';
 
 /**
- * Informational subsection of the Personal Information step. Display-only guidance for the user
- * before they answer — not a sidebar sub-step.
+ * Informational subsection of the Personal Information step: the training and due dates, then
+ * display-only guidance for the user before they answer — not a sidebar sub-step.
  */
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h6">{t('Settings')}</Typography>
+      <Typography variant="h6">{t('Before You Start')}</Typography>
+      <TrainingDates />
       <Alert severity="info">
         <AlertTitle>
           {t('Please read all information before answering.')}

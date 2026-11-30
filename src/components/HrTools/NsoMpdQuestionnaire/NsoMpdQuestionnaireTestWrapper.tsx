@@ -26,6 +26,8 @@ export const newStaffQuestionnaireMock: DeepPartial<
   completedAt: null,
   deadline: null,
   locked: false,
+  trainingName: null,
+  trainingStartDate: null,
   viewerIsStaffMember: null,
   personNumber: '000123456',
   firstName: 'John',
