@@ -76,5 +76,6 @@ Stage is a shared branch. Revert only the merge you mean to, and never force-pus
 
 ## Drill log
 
-| Date | Env | What | Time to roll back | Notes |
-| ---- | --- | ---- | ----------------- | ----- |
+| Date       | Env   | What                                                                                                       | Time to roll back                                                                             | Notes                                                                                        |
+| ---------- | ----- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 2026-11-30 | stage | `git revert` of the latest AIGS-26 merge on `staging` (6594f88b4), then a revert of the revert (34ad2b97d) | 9 min to live (17:38:54 push, 17:47:57 live and smoke test passed, UTC). Restore took 8.5 min | Both "Stage smoke test" workflow runs passed on their own. No Amplify console access needed. |
