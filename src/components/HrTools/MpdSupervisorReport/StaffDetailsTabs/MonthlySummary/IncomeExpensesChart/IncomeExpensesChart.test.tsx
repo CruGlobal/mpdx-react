@@ -215,6 +215,25 @@ describe('IncomeExpensesChart', () => {
       expect(tickLabels(container)[0]).toHaveTextContent(/^Dec$/);
     });
 
+    it('leaves the label blank for a month the API left unnamed', async () => {
+      const { container, findByRole } = render(
+        <TestComponent
+          data={fullYearData.map((month, index) =>
+            index === 0 ? { ...month, isoMonth: '' } : month,
+          )}
+        />,
+      );
+
+      await findByRole('region');
+
+      await waitFor(() =>
+        expect(tickLabels(container).map((tick) => tick.textContent)).toContain(
+          'Jan',
+        ),
+      );
+      expect(container).not.toHaveTextContent('Dec');
+    });
+
     it('labels the y-axis in thousands and the months by first letter on a phone', async () => {
       matchMediaMock({ width: 390 });
       const { container, findByRole } = render(<TestComponent />);
