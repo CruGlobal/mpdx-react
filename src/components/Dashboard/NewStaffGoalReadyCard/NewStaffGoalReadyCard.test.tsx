@@ -23,8 +23,8 @@ import {
 } from './NewStaffGoalReadyCard.generated';
 
 const accountListId = 'account-list-1';
-const goalId = 'goal-1';
-const optionKey = 'new_staff_goal_acknowledged_goal_1';
+const goalId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f';
+const optionKey = 'new_staff_goal_acknowledged_a1b2c3d4_e5f6_4a7b_8c9d_0e1f';
 const sentFigures = { monthlyGoal: 4602.66, specialNeedsTotal: 2500 };
 
 const router = {
