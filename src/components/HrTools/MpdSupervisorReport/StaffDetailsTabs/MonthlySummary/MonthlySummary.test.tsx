@@ -266,9 +266,7 @@ describe('StaffTabMonthlySummary', () => {
     expect(await findByRole('region')).toBeInTheDocument();
     expect(queryByRole('table')).not.toBeInTheDocument();
     expect(queryByText(/\$/)).not.toBeInTheDocument();
-    expect(
-      getByText('Averages will show after your first full month.'),
-    ).toBeInTheDocument();
+    expect(getByText('No data available.')).toBeInTheDocument();
 
     // Tests run pinned to 2020-01-01, so the window ends on the current month.
     const ticks = Array.from(

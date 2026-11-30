@@ -15,8 +15,20 @@ describe('toChartData', () => {
         'en-US',
       ),
     ).toEqual([
-      { month: 'Jan 2023', income: 4000, expenses: 3500, net: 500 },
-      { month: 'Feb 2023', income: 0, expenses: 0, net: 0 },
+      {
+        month: 'Jan 2023',
+        isoMonth: '2023-01',
+        income: 4000,
+        expenses: 3500,
+        net: 500,
+      },
+      {
+        month: 'Feb 2023',
+        isoMonth: '2023-02',
+        income: 0,
+        expenses: 0,
+        net: 0,
+      },
     ]);
   });
 
@@ -32,10 +44,34 @@ describe('toChartData', () => {
         'en-US',
       ),
     ).toEqual([
-      { month: 'Jan 2023', income: null, expenses: null, net: null },
-      { month: 'Feb 2023', income: null, expenses: null, net: null },
-      { month: 'Mar 2023', income: 4000, expenses: 3500, net: 500 },
-      { month: 'Apr 2023', income: 0, expenses: 0, net: 0 },
+      {
+        month: 'Jan 2023',
+        isoMonth: '2023-01',
+        income: null,
+        expenses: null,
+        net: null,
+      },
+      {
+        month: 'Feb 2023',
+        isoMonth: '2023-02',
+        income: null,
+        expenses: null,
+        net: null,
+      },
+      {
+        month: 'Mar 2023',
+        isoMonth: '2023-03',
+        income: 4000,
+        expenses: 3500,
+        net: 500,
+      },
+      {
+        month: 'Apr 2023',
+        isoMonth: '2023-04',
+        income: 0,
+        expenses: 0,
+        net: 0,
+      },
     ]);
   });
 
@@ -45,7 +81,15 @@ describe('toChartData', () => {
         [{ month: '2023-01', contributions: 0, expenses: 0, net: 0 }],
         'en-US',
       ),
-    ).toEqual([{ month: 'Jan 2023', income: null, expenses: null, net: null }]);
+    ).toEqual([
+      {
+        month: 'Jan 2023',
+        isoMonth: '2023-01',
+        income: null,
+        expenses: null,
+        net: null,
+      },
+    ]);
   });
 });
 
@@ -95,8 +139,11 @@ describe('averagesNote', () => {
     );
   });
 
+  it('says there is no data when the API returns no months', () => {
+    expect(note([])).toBe('No data available.');
+  });
+
   it('says averages will show after the first full month', () => {
-    expect(note([])).toBe('Averages will show after your first full month.');
     expect(
       note(year.map((iso) => month(iso, iso < '2026-11' ? 0 : 1000))),
     ).toBe('Averages will show after your first full month.');
