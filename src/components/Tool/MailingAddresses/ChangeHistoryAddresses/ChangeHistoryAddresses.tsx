@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AddressHistoryModal } from 'src/components/Shared/AddressHistoryModal/AddressHistoryModal';
+import { AddressChangeEmptyState } from './AddressChangeEmptyState/AddressChangeEmptyState';
+import { AddressChangeSearchEmptyState } from './AddressChangeEmptyState/AddressChangeSearchEmptyState';
 import {
   AddressChangeHistoryQueryVariables,
   useAddressChangeHistoryQuery,
@@ -49,6 +51,7 @@ export const ChangeHistoryAddresses: React.FC<ChangeHistoryAddressesProps> = ({
     startDate: filters.dateRange?.startDate?.toISODate() ?? undefined,
     endDate: filters.dateRange?.endDate?.toISODate() ?? undefined,
     madeBy: filters.madeBy ? [filters.madeBy] : undefined,
+    search: filters.debouncedSearch || undefined,
   };
   const { data, previousData, loading, error, fetchMore, refetch } =
     useAddressChangeHistoryQuery({ variables });
@@ -79,6 +82,8 @@ export const ChangeHistoryAddresses: React.FC<ChangeHistoryAddressesProps> = ({
         }}
       >
         <AddressFilters
+          search={filters.search}
+          onSearchChange={filters.setSearch}
           partners={filters.partners}
           onPartnersChange={filters.setPartners}
           changedDuring={filters.changedDuring}
@@ -103,7 +108,18 @@ export const ChangeHistoryAddresses: React.FC<ChangeHistoryAddressesProps> = ({
           onRetry={retry}
           history={history}
           dateRange={filters.dateRange}
-          emptyStateFilter={filters.emptyStateFilter}
+          emptyState={
+            filters.debouncedSearch ? (
+              <AddressChangeSearchEmptyState
+                search={filters.debouncedSearch}
+                changedDuring={filters.changedDuring}
+                onSearchAllDates={filters.searchAllDates}
+                onClearFilters={filters.clearFilters}
+              />
+            ) : (
+              <AddressChangeEmptyState filter={filters.emptyStateFilter} />
+            )
+          }
           loadMoreFailed={loadMoreFailed}
           onRetryLoadMore={fetchNextPage}
           onEndReached={loadMore}

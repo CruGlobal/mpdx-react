@@ -46,6 +46,7 @@ export const formatMadeByOption = (
 interface MadeByMenuItem {
   value: string;
   label: string;
+  tooltip?: string;
 }
 
 export const groupMadeByOptions = (
@@ -56,6 +57,11 @@ export const groupMadeByOptions = (
   const toMenuItem = (option: MadeByOption): MadeByMenuItem => ({
     value: option.id,
     label: formatMadeByOption(option, currentUserId, t),
+    ...(option.type === AddressChangeMadeByEnum.UnknownUser && {
+      tooltip: t(
+        "MPDX started saving who made each change in Nov 2026. Changes made in MPDX before then don't have a name.",
+      ),
+    }),
   });
   const [sourceOptions, mpdxOptions] = partition(
     options,

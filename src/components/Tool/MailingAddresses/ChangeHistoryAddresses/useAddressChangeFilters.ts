@@ -5,6 +5,7 @@ import {
   getChangedDuringRange,
 } from 'src/components/Shared/Filters/ChangedDuring/changedDuring';
 import { ContactFilterPartnerEnum } from 'src/graphql/types.generated';
+import { useDebouncedValue } from 'src/hooks/useDebounce';
 import { AddressChangeFilter } from './AddressChangeEmptyState/AddressChangeEmptyState';
 
 const getEmptyStateFilter = (
@@ -22,19 +23,21 @@ const getEmptyStateFilter = (
     : 'other';
 };
 
+const searchDebounceMs = 500;
+const defaultPartners = ContactFilterPartnerEnum.GaveOneOrMore;
+const defaultChangedDuring = ContactFilterChangedDuringEnum.Last12Months;
+
 export const useAddressChangeFilters = () => {
-  const [partners, setPartners] = useState(
-    ContactFilterPartnerEnum.GaveOneOrMore,
-  );
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, searchDebounceMs).trim();
+  const [partners, setPartners] = useState(defaultPartners);
   const [changedDuring, setChangedDuring] =
-    useState<ContactFilterChangedDuringEnum | null>(
-      ContactFilterChangedDuringEnum.Last12Months,
-    );
+    useState<ContactFilterChangedDuringEnum | null>(defaultChangedDuring);
   const [customRange, setCustomRange] = useState<DateRange | null>(null);
   const [madeBy, setMadeBy] = useState<string | null>(null);
   const dateRange = getChangedDuringRange(changedDuring, customRange);
   const emptyStateFilter = getEmptyStateFilter(
-    partners !== ContactFilterPartnerEnum.GaveOneOrMore || !!madeBy,
+    partners !== defaultPartners || !!madeBy,
     changedDuring,
   );
 
@@ -43,7 +46,22 @@ export const useAddressChangeFilters = () => {
     setChangedDuring(ContactFilterChangedDuringEnum.Custom);
   };
 
+  const searchAllDates = () => setChangedDuring(null);
+
+  const clearFilters = () => {
+    setSearch('');
+    setPartners(defaultPartners);
+    setChangedDuring(defaultChangedDuring);
+    setCustomRange(null);
+    setMadeBy(null);
+  };
+
   return {
+    search,
+    setSearch,
+    debouncedSearch,
+    searchAllDates,
+    clearFilters,
     partners,
     setPartners,
     changedDuring,
