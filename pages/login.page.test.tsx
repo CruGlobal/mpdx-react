@@ -145,9 +145,7 @@ describe('Login - OKTA', () => {
         expect(queryByTestId('Loading')).not.toBeInTheDocument(),
       );
 
-      const loginButton = getByRole('button', {
-        name: /sign in/i,
-      });
+      const loginButton = getByRole('button', { name: 'Sign In' });
       await waitFor(() => expect(loginButton).toBeInTheDocument());
       userEvent.click(loginButton);
 

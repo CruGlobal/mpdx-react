@@ -31,11 +31,7 @@ const Login = ({
   const { t } = useTranslation();
   const appName = getAppName();
 
-  const signInButtonText = isOkta
-    ? t('Sign In')
-    : t('Sign In with {{authProviderName}}', {
-        authProviderName: process.env.API_OAUTH_VISIBLE_NAME,
-      });
+  const signInButtonText = t('Sign In');
 
   useEffect(() => {
     if (immediateSignIn) {
