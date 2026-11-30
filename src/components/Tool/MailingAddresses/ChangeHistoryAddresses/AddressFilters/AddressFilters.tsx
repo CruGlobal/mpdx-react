@@ -72,7 +72,7 @@ export const AddressFilters: React.FC<AddressFiltersProps> = ({
   );
 
   return (
-    <Box display="flex" gap={2} flex={1} minWidth={0}>
+    <Box display="flex" flexWrap="wrap" gap={2} flex="1 1 300px" minWidth={0}>
       <TextField
         size="small"
         type="search"
@@ -80,7 +80,7 @@ export const AddressFilters: React.FC<AddressFiltersProps> = ({
         placeholder={t('Partner name or address')}
         value={search}
         onChange={(event) => onSearchChange(event.target.value)}
-        sx={{ flex: 2, minWidth: 0 }}
+        sx={{ flex: '2 1 240px' }}
         slotProps={{
           inputLabel: { shrink: true },
           input: {
@@ -92,7 +92,7 @@ export const AddressFilters: React.FC<AddressFiltersProps> = ({
           },
         }}
       />
-      <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+      <FormControl size="small" sx={{ flex: '1 1 180px' }}>
         <InputLabel shrink id="partner-filter-label">
           {t('Partner')}
         </InputLabel>
@@ -110,7 +110,7 @@ export const AddressFilters: React.FC<AddressFiltersProps> = ({
           ))}
         </Select>
       </FormControl>
-      <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+      <FormControl size="small" sx={{ flex: '1 1 180px' }}>
         <InputLabel shrink id="changed-during-filter-label">
           {t('Changed during')}
         </InputLabel>
@@ -124,7 +124,7 @@ export const AddressFilters: React.FC<AddressFiltersProps> = ({
           onCustomRangeApply={onDateRangeChange}
         />
       </FormControl>
-      <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+      <FormControl size="small" sx={{ flex: '1 1 180px' }}>
         <InputLabel shrink id="change-made-by-filter-label">
           {t('Change made by')}
         </InputLabel>

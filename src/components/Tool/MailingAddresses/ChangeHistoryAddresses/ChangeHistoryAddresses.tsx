@@ -78,7 +78,9 @@ export const ChangeHistoryAddresses: React.FC<ChangeHistoryAddressesProps> = ({
       <Box
         sx={{
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
+          gap: 2,
         }}
       >
         <AddressFilters
