@@ -26,14 +26,11 @@ const renderNotice = (
   );
 
 describe('DeadlineNotice', () => {
-  it('shows when the questionnaire is due, in Eastern time', async () => {
-    const { findByText } = renderNotice({ deadline });
+  it('leaves an open deadline to Step 1', async () => {
+    const { findByText, queryByText } = renderNotice({ deadline });
+    await findByText('loaded');
 
-    expect(
-      await findByText(
-        "Due Jan 20, 2027, 5:00 PM EST. After that you can't change or submit it.",
-      ),
-    ).toBeInTheDocument();
+    expect(queryByText(/deadline|Due/)).not.toBeInTheDocument();
   });
 
   it('says the deadline passed and who can reopen it', async () => {

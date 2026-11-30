@@ -95,7 +95,7 @@ describe('VariantQuestions', () => {
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: "What is Jane's current requested MHA?",
+          name: "What is Jane's current annual requested MHA?",
         }),
       ).toBeInTheDocument();
       expect(

@@ -162,7 +162,7 @@ export const useSummarySections = (): SummarySectionData[] => {
                       : `${spouseContribution403bPercentage}%`,
                 },
                 {
-                  label: t("Spouse's requested MHA"),
+                  label: t("Spouse's annual requested MHA"),
                   value: formatMoney(spouseMhaAmount),
                 },
                 {

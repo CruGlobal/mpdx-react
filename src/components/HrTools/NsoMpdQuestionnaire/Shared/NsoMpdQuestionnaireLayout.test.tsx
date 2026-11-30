@@ -92,6 +92,14 @@ describe('NsoMpdQuestionnaireLayout', () => {
     expect(getByText('Main panel content')).toBeInTheDocument();
   });
 
+  it('keeps the form about 600px wide (MUI sm) inside its margins', () => {
+    const { getByTestId } = render(<TestComponent />);
+
+    expect(getByTestId('NsoMpdQuestionnaireContent')).toHaveStyle({
+      maxWidth: 'calc(600px + 64px)',
+    });
+  });
+
   it('enables every step icon in the rail', () => {
     const { getByRole } = render(<TestComponent />);
 

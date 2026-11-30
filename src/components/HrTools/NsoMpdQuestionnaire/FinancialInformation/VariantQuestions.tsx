@@ -84,9 +84,12 @@ export const VariantQuestions: React.FC = () => {
           <NumberQuestion
             fieldName="spouseMhaAmount"
             schema={schema}
-            question={t("What is {{spouseName}}'s current requested MHA?", {
-              spouseName,
-            })}
+            question={t(
+              "What is {{spouseName}}'s current annual requested MHA?",
+              {
+                spouseName,
+              },
+            )}
             helperText={t('Please enter zero if you have not requested MHA.')}
             startAdornment={<CurrencyAdornment />}
           />
