@@ -1,0 +1,33 @@
+name: Stage smoke test
+
+on:
+  # update-staging pushes with GITHUB_TOKEN, which never fires a push event, so follow its run instead
+  workflow_run:
+    workflows: [Update staging]
+    types: [completed]
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # Job level, so a skipped run never cancels one that is checking a deploy
+    concurrency:
+      group: stage-smoke-test
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Find the staging commit
+        id: sha
+        run: |
+          sha="$(git ls-remote origin refs/heads/staging | cut -f1)"
+          [ -n "$sha" ] || { echo "::error::Could not read the staging branch"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: 🔥 Smoke test stage
+        run: scripts/stage-smoke-test.sh "${{ steps.sha.outputs.sha }}"
