@@ -3,10 +3,6 @@ import { ApolloError } from '@apollo/client';
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { DateRange } from 'src/components/Shared/Filters/ChangedDuring/changedDuring';
-import {
-  AddressChangeEmptyState,
-  AddressChangeFilter,
-} from '../AddressChangeEmptyState/AddressChangeEmptyState';
 import { AddressChangeHistoryQuery } from '../AddressChangeHistory.generated';
 import { AddressChangeSummary } from '../AddressChangeSummary/AddressChangeSummary';
 import { AddressChangeTable } from '../AddressChangeTable/AddressChangeTable';
@@ -19,7 +15,7 @@ interface ChangeHistoryResultsProps {
   onRetry: () => void;
   history: AddressChangeHistoryQuery['addressChangeHistory'] | undefined;
   dateRange: DateRange | null;
-  emptyStateFilter: AddressChangeFilter;
+  emptyState: React.ReactElement;
   loadMoreFailed: boolean;
   onRetryLoadMore: () => void;
   onEndReached: () => void;
@@ -33,7 +29,7 @@ export const ChangeHistoryResults: React.FC<ChangeHistoryResultsProps> = ({
   onRetry,
   history,
   dateRange,
-  emptyStateFilter,
+  emptyState,
   loadMoreFailed,
   onRetryLoadMore,
   onEndReached,
@@ -66,7 +62,7 @@ export const ChangeHistoryResults: React.FC<ChangeHistoryResultsProps> = ({
     return null;
   }
   if (!history.totalCount) {
-    return <AddressChangeEmptyState filter={emptyStateFilter} />;
+    return emptyState;
   }
 
   return (
