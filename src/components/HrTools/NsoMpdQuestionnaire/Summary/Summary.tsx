@@ -13,7 +13,7 @@ import { QuestionnaireActionButton } from '../Shared/QuestionnaireActionButton';
 import { getIncompleteSteps } from '../Shared/stepCompletion';
 import { SubmittedNotice } from './SubmittedNotice';
 import { SummarySection } from './SummarySection';
-import { useSummarySections } from './useSummarySections';
+import { SummarySectionData, useSummarySections } from './useSummarySections';
 
 const SummaryIntro: React.FC<{
   readOnly: boolean;
@@ -35,6 +35,32 @@ const SummaryIntro: React.FC<{
         'Please review your information below, then select Submit to finish. Once submitted, you will be redirected to the dashboard and will not be able to make any further changes.',
       )}
     </Typography>
+  );
+};
+
+const MissingInfoAlert: React.FC<{
+  sections: SummarySectionData[];
+  onSelect: (step: SummarySectionData['step']) => void;
+}> = ({ sections, onSelect }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
+      {t('Your form is missing information.')}
+      <ul>
+        {sections.map((section) => (
+          <li key={section.step}>
+            <Link
+              component="button"
+              type="button"
+              onClick={() => onSelect(section.step)}
+            >
+              {section.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 };
 
@@ -126,22 +152,10 @@ export const Summary: React.FC = () => {
       </Box>
 
       {!readOnly && !canSubmit && (
-        <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
-          {t('Your form is missing information.')}
-          <ul>
-            {incompleteSections.map((section) => (
-              <li key={section.step}>
-                <Link
-                  component="button"
-                  type="button"
-                  onClick={() => handleStepChange(section.step)}
-                >
-                  {section.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Alert>
+        <MissingInfoAlert
+          sections={incompleteSections}
+          onSelect={handleStepChange}
+        />
       )}
 
       {/* Once submitted, the step icons are enough to read the answers */}
