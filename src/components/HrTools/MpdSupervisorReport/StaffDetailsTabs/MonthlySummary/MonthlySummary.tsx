@@ -14,17 +14,18 @@ import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import { DynamicComponentPlaceholder } from 'src/components/DynamicPlaceholders/DynamicComponentPlaceholder';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
-import {
-  MonthlySummaryChart,
-  MonthlySummaryChartData,
-} from 'src/components/Reports/MPGAIncomeExpensesReport/Charts/MonthlySummaryChart/MonthlySummaryChart';
 import { useLocale } from 'src/hooks/useLocale';
 import { monthYearFormat } from 'src/lib/intlFormat';
 import theme from 'src/theme';
 import { pendingField } from '../../helpers';
+import {
+  IncomeExpensesChart,
+  IncomeExpensesMonth,
+} from './IncomeExpensesChart/IncomeExpensesChart';
 import { useMonthlyPayrollSummaryQuery } from './MonthlyPayrollSummary.generated';
 import { SupportVsGoalCells } from './SupportVsGoalCells';
 import { ToggleSummaryView } from './ToggleSummaryView/ToggleSummaryView';
+import { averagesNote, monthlyAverages, toChartData } from './chartData';
 
 export enum MonthlySummaryView {
   Table = 'table',
@@ -70,18 +71,7 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
   ) => (value === null || value === undefined ? pendingField : format(value));
 
   const chartData = useMemo(
-    (): MonthlySummaryChartData[] =>
-      monthlySummary.map((summary) => {
-        const date = DateTime.fromISO(summary.month ?? '');
-        return {
-          month: date.isValid
-            ? monthYearFormat(date.month, date.year, locale)
-            : '',
-          income: summary.contributions ?? 0,
-          expenses: summary.expenses ?? 0,
-          net: summary.net ?? 0,
-        };
-      }),
+    () => toChartData(monthlySummary, locale),
     [monthlySummary, locale],
   );
 
@@ -92,16 +82,16 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
 
   const showChart = view === MonthlySummaryView.Chart;
   const hasData = monthlySummary.length > 0;
-
-  const emptyChartData = useMemo((): MonthlySummaryChartData[] => {
+  const emptyChartData = useMemo((): IncomeExpensesMonth[] => {
     const thisMonth = DateTime.local().startOf('month');
     return Array.from({ length: 12 }, (_, index) => {
       const date = thisMonth.minus({ months: 11 - index });
       return {
         month: monthYearFormat(date.month, date.year, locale),
-        income: 0,
-        expenses: 0,
-        net: 0,
+        isoMonth: date.toFormat('yyyy-MM'),
+        income: null,
+        expenses: null,
+        net: null,
       };
     });
   }, [locale]);
@@ -129,13 +119,10 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
         />
       </Box>
       {showChart ? (
-        <MonthlySummaryChart
+        <IncomeExpensesChart
           data={hasData ? chartData : emptyChartData}
-          currency="USD"
-          aspect={2.5}
-          width={100}
-          overrideIncomeText={t('Contributions')}
-          noDataLabel={hasData ? undefined : t('N/A')}
+          averages={monthlyAverages(monthlySummary)}
+          note={averagesNote(t, monthlySummary, locale)}
         />
       ) : (
         <TableContainer>
