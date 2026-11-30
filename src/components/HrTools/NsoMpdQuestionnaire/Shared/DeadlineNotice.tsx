@@ -15,7 +15,10 @@ export const DeadlineNotice: React.FC = () => {
   const locale = useLocale();
   const { questionnaire } = useNsoMpdQuestionnaire();
 
-  if (!questionnaire || questionnaire.completed || !questionnaire.locked) {
+  if (!questionnaire?.locked) {
+    return null;
+  }
+  if (questionnaire.completed) {
     return null;
   }
 
