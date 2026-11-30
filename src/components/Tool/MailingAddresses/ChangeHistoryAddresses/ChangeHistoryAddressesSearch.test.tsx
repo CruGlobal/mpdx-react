@@ -93,7 +93,7 @@ describe('ChangeHistoryAddresses search', () => {
     });
   });
 
-  it('keeps the search on later pages, which the CSV export also loads', async () => {
+  it('keeps the search when loading the next page', async () => {
     const utils = render(
       <TestComponent
         history={{
@@ -158,10 +158,10 @@ describe('ChangeHistoryAddresses search', () => {
       }),
     );
     searchFor(utils, 'Smith');
+    await utils.findByRole('button', { name: 'Clear filters' });
+    mutationSpy.mockClear();
 
-    userEvent.click(
-      await utils.findByRole('button', { name: 'Clear filters' }),
-    );
+    userEvent.click(utils.getByRole('button', { name: 'Clear filters' }));
 
     expect(utils.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
     expect(utils.getByRole('combobox', { name: 'Partner' })).toHaveTextContent(
@@ -175,6 +175,27 @@ describe('ChangeHistoryAddresses search', () => {
     ).toHaveTextContent('Anyone');
     expect(
       await utils.findByText('No address changes in the last 12 months'),
+    ).toBeInTheDocument();
+    // The cleared search must not linger in a request with the reset filters
+    expect(mutationSpy).not.toHaveGraphqlOperation('AddressChangeHistory', {
+      search: 'Smith',
+    });
+  });
+
+  it('ignores a search of only spaces', async () => {
+    const utils = render(<TestComponent history={emptyHistory} />);
+    await utils.findByText('No address changes in the last 12 months');
+    mutationSpy.mockClear();
+
+    searchFor(utils, '   ');
+
+    await waitFor(() =>
+      expect(mutationSpy).not.toHaveGraphqlOperation('AddressChangeHistory', {
+        search: '',
+      }),
+    );
+    expect(
+      utils.getByText('No address changes in the last 12 months'),
     ).toBeInTheDocument();
   });
 });

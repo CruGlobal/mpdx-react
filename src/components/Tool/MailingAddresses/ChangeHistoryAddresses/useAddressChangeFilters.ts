@@ -29,7 +29,9 @@ const defaultChangedDuring = ContactFilterChangedDuringEnum.Last12Months;
 
 export const useAddressChangeFilters = () => {
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search, searchDebounceMs).trim();
+  const typedSearch = useDebouncedValue(search, searchDebounceMs).trim();
+  // Clearing applies at once, so a cleared search never goes out with reset filters
+  const debouncedSearch = search.trim() ? typedSearch : '';
   const [partners, setPartners] = useState(defaultPartners);
   const [changedDuring, setChangedDuring] =
     useState<ContactFilterChangedDuringEnum | null>(defaultChangedDuring);

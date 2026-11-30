@@ -43,7 +43,7 @@ export const formatMadeByOption = (
   return option.label;
 };
 
-interface MadeByMenuItem {
+interface MadeByMenuOption {
   value: string;
   label: string;
   tooltip?: string;
@@ -53,8 +53,8 @@ export const groupMadeByOptions = (
   options: MadeByOption[],
   currentUserId: string | undefined,
   t: TFunction,
-): { automatic: MadeByMenuItem[]; mpdx: MadeByMenuItem[] } => {
-  const toMenuItem = (option: MadeByOption): MadeByMenuItem => ({
+): { automatic: MadeByMenuOption[]; mpdx: MadeByMenuOption[] } => {
+  const toMenuItem = (option: MadeByOption): MadeByMenuOption => ({
     value: option.id,
     label: formatMadeByOption(option, currentUserId, t),
     ...(option.type === AddressChangeMadeByEnum.UnknownUser && {
