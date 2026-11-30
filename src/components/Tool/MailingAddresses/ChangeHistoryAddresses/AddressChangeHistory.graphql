@@ -21,6 +21,8 @@ query AddressChangeHistory(
       partnerName
       partnerStatus
       donorAccountNumbers
+      partnerPhone
+      partnerEmail
       street
       city
       state
