@@ -22,14 +22,14 @@ const DateBox: React.FC<{
     bgcolor="grey.100"
   >
     {icon}
-    <div>
-      <Typography component="dt" variant="body2" color="text.secondary">
+    <Box component="dl" m={0}>
+      <Typography component="dt" variant="body2">
         {label}
       </Typography>
       <Typography component="dd" fontWeight="bold" m={0}>
         {value}
       </Typography>
-    </div>
+    </Box>
   </Stack>
 );
 
@@ -46,7 +46,7 @@ export const TrainingDates: React.FC = () => {
   const { trainingName, trainingStartDate, deadline, locked, completed } =
     questionnaire;
   const showTraining = !!trainingName && !!trainingStartDate;
-  // Locked or submitted forms get their own notice on every step instead
+  // A locked form explains itself on every step (DeadlineNotice); a submitted one has no due date
   const showDue = !!deadline && !locked && !completed;
   if (!showTraining && !showDue) {
     return null;
@@ -54,11 +54,9 @@ export const TrainingDates: React.FC = () => {
 
   return (
     <Box
-      component="dl"
       display="grid"
-      gridTemplateColumns="repeat(auto-fit, minmax(240px, 1fr))"
+      gridTemplateColumns="repeat(auto-fit, minmax(min(240px, 100%), 1fr))"
       gap={1.5}
-      m={0}
     >
       {showTraining && (
         <DateBox

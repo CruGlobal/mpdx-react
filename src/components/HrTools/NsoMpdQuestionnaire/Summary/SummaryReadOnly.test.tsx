@@ -119,6 +119,7 @@ describe('Summary of a submitted questionnaire', () => {
       queryByText('This questionnaire has been submitted.'),
     ).not.toBeInTheDocument();
     expect(queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
+    expect(queryByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 
   it('offers no way to edit or submit it', async () => {

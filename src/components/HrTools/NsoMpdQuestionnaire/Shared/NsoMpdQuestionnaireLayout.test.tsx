@@ -93,9 +93,9 @@ describe('NsoMpdQuestionnaireLayout', () => {
   });
 
   it('keeps the form about 600px wide (MUI sm) inside its margins', () => {
-    const { getByText } = render(<TestComponent />);
+    const { getByTestId } = render(<TestComponent />);
 
-    expect(getByText('Main panel content').parentElement).toHaveStyle({
+    expect(getByTestId('NsoMpdQuestionnaireContent')).toHaveStyle({
       maxWidth: 'calc(600px + 64px)',
     });
   });

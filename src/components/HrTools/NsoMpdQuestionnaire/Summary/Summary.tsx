@@ -144,18 +144,20 @@ export const Summary: React.FC = () => {
         </Alert>
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
-        {/* Once submitted, the step icons are enough to read the answers */}
-        {!questionnaire?.completed && <BackButton onClick={handleBack} />}
-        {!readOnly && (
-          <QuestionnaireActionButton
-            onClick={() => setConfirmOpen(true)}
-            disabled={!canSubmit}
-          >
-            {t('Submit')}
-          </QuestionnaireActionButton>
-        )}
-      </Stack>
+      {/* Once submitted, the step icons are enough to read the answers */}
+      {!questionnaire?.completed && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
+          <BackButton onClick={handleBack} />
+          {!readOnly && (
+            <QuestionnaireActionButton
+              onClick={() => setConfirmOpen(true)}
+              disabled={!canSubmit}
+            >
+              {t('Submit')}
+            </QuestionnaireActionButton>
+          )}
+        </Stack>
+      )}
 
       <Confirmation
         isOpen={confirmOpen}
