@@ -58,7 +58,12 @@ export const NsoMpdQuestionnaireLayout: React.FC<
       backHref={`/accountLists/${accountListId}`}
       hideSidebar
       mainContent={
-        <Stack spacing={4}>
+        <Stack
+          spacing={4}
+          sx={(theme) => ({
+            maxWidth: `calc(${theme.breakpoints.values.sm}px + ${theme.spacing(8)})`,
+          })}
+        >
           <DeadlineNotice />
           {children}
           {!isLastStep && (

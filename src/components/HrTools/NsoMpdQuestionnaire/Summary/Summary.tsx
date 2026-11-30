@@ -1,45 +1,32 @@
 import { useRouter } from 'next/router';
 import React, { useState } from 'react';
 import { Alert, Box, Divider, Link, Stack, Typography } from '@mui/material';
-import { DateTime } from 'luxon';
 import { useSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
 import { Confirmation } from 'src/components/Shared/Modal/Confirmation/Confirmation';
 import { useAccountListId } from 'src/hooks/useAccountListId';
 import { useApplyGoalAndLocation } from 'src/hooks/useApplyGoalAndLocation';
-import { useLocale } from 'src/hooks/useLocale';
-import { dateFormatShort } from 'src/lib/intlFormat';
 import { BackButton } from '../Shared/BackButton';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NsoMpdQuestionnaireLayout } from '../Shared/NsoMpdQuestionnaireLayout';
 import { QuestionnaireActionButton } from '../Shared/QuestionnaireActionButton';
 import { getIncompleteSteps } from '../Shared/stepCompletion';
+import { SubmittedNotice } from './SubmittedNotice';
 import { SummarySection } from './SummarySection';
 import { useSummarySections } from './useSummarySections';
 
 const SummaryIntro: React.FC<{
   readOnly: boolean;
   completed: boolean;
-  completedAt: string | null | undefined;
-}> = ({ readOnly, completed, completedAt }) => {
+}> = ({ readOnly, completed }) => {
   const { t } = useTranslation();
-  const locale = useLocale();
 
   // Locked by the deadline before submitting: the layout's deadline notice says so
   if (readOnly && !completed) {
     return null;
   }
   if (readOnly) {
-    const submittedAt = completedAt ? DateTime.fromISO(completedAt) : null;
-    return (
-      <Alert severity="info">
-        {submittedAt?.isValid
-          ? t('Submitted on {{date}}', {
-              date: dateFormatShort(submittedAt, locale),
-            })
-          : t('This questionnaire has been submitted.')}
-      </Alert>
-    );
+    return <SubmittedNotice />;
   }
 
   return (
@@ -121,7 +108,6 @@ export const Summary: React.FC = () => {
           <SummaryIntro
             readOnly={readOnly}
             completed={!!questionnaire?.completed}
-            completedAt={questionnaire?.completedAt}
           />
         </Stack>
         <Divider sx={{ mx: -4, my: 4 }} />
@@ -159,7 +145,8 @@ export const Summary: React.FC = () => {
       )}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
-        <BackButton onClick={handleBack} />
+        {/* Once submitted, the step icons are enough to read the answers */}
+        {!questionnaire?.completed && <BackButton onClick={handleBack} />}
         {!readOnly && (
           <QuestionnaireActionButton
             onClick={() => setConfirmOpen(true)}

@@ -22,6 +22,8 @@ fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   completedAt
   deadline
   locked
+  trainingName
+  trainingStartDate
   viewerIsStaffMember
   accountTransfers
   assignmentType
