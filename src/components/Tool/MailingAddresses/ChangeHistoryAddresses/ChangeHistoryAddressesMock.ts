@@ -29,6 +29,8 @@ export const mockAddressChanges: AddressChangeRow[] = [
     partnerName: 'Dalmation, Pongo and Perdita',
     partnerStatus: StatusEnum.PartnerFinancial,
     donorAccountNumbers: '10001',
+    partnerPhone: '(206) 555-0100',
+    partnerEmail: 'pongo@example.com',
     street: '2125 6th Ave W',
     city: 'Seattle',
     state: 'WA',
