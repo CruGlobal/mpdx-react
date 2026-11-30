@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Box, GlobalStyles, Typography } from '@mui/material';
+import { Box, GlobalStyles } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -15,6 +15,7 @@ import { currencyFormat } from 'src/lib/intlFormat';
 import theme from 'src/theme';
 import { ChartFrame } from '../ChartFrame';
 import { ChartLegendContent } from '../ChartLegendContent/ChartLegendContent';
+import { MonthlySummaryTooltip } from './MonthlySummaryTooltip';
 
 export interface MonthlySummaryChartData {
   month: string;
@@ -101,49 +102,13 @@ export const MonthlySummaryChart: React.FC<MonthlySummaryChartProps> = ({
                   return null;
                 }
 
-                const { income, expenses, net } = payload[0]
-                  .payload as MonthlyTotal;
-
                 return (
-                  <Box
-                    sx={{
-                      bgcolor: 'background.paper',
-                      p: 1,
-                      border: 1,
-                      borderColor: 'divider',
-                      borderRadius: 1,
-                    }}
-                  >
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontWeight: 'bold',
-                      }}
-                    >
-                      {label}
-                    </Typography>
-                    <Typography variant="body1">
-                      {overrideIncomeText ?? t('Income')}:{' '}
-                      {formatAmount(income)}
-                    </Typography>
-                    <Typography variant="body1">
-                      {t('Expenses')}: {formatAmount(expenses)}
-                    </Typography>
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        fontWeight: 'bold',
-                        color:
-                          net === 0
-                            ? 'inherit'
-                            : net > 0
-                              ? chartColors[0]
-                              : chartColors[1],
-                      }}
-                    >
-                      {t('Net')}: {formatAmount(net)}
-                    </Typography>
-                  </Box>
+                  <MonthlySummaryTooltip
+                    label={label}
+                    month={payload[0].payload as MonthlyTotal}
+                    incomeName={overrideIncomeText ?? t('Income')}
+                    formatAmount={formatAmount}
+                  />
                 );
               }}
             />
