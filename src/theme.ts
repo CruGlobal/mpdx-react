@@ -274,30 +274,14 @@ const theme = createTheme({
     statusDanger: {
       main: statusColors.danger,
     },
-    chartBlue: {
-      main: chartColors.blue,
-    },
-    chartGreen: {
-      main: chartColors.green,
-    },
-    chartPink: {
-      main: chartColors.pink,
-    },
-    chartOrange: {
-      main: chartColors.orange,
-    },
-    chartGray: {
-      main: chartColors.gray,
-    },
-    chartBlueLight: {
-      main: chartColors.blueLight,
-    },
-    chartBlack: {
-      main: chartColors.black,
-    },
-    chartBlueDark: {
-      main: chartColors.blueDark,
-    },
+    chartBlue: { main: chartColors.blue },
+    chartGreen: { main: chartColors.green },
+    chartPink: { main: chartColors.pink },
+    chartOrange: { main: chartColors.orange },
+    chartGray: { main: chartColors.gray },
+    chartBlueLight: { main: chartColors.blueLight },
+    chartBlack: { main: chartColors.black },
+    chartBlueDark: { main: chartColors.blueDark },
     chartContributions: {
       main: chartColors.contributions,
       dark: chartColors.contributionsDark,

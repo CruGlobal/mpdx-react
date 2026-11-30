@@ -88,6 +88,7 @@ export const StaffTabMonthlySummary: React.FC<StaffTabMonthlySummaryProps> = ({
       const date = thisMonth.minus({ months: 11 - index });
       return {
         month: monthYearFormat(date.month, date.year, locale),
+        isoMonth: date.toFormat('yyyy-MM'),
         income: null,
         expenses: null,
         net: null,

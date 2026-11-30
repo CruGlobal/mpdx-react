@@ -10,37 +10,37 @@ import {
   IncomeExpensesMonth,
 } from './IncomeExpensesChart';
 
-const monthNames = [
-  'Dec 2025',
-  'Jan 2026',
-  'Feb 2026',
-  'Mar 2026',
-  'Apr 2026',
-  'May 2026',
-  'Jun 2026',
-  'Jul 2026',
-  'Aug 2026',
-  'Sep 2026',
-  'Oct 2026',
-  'Nov 2026',
-];
+const months = [
+  '2025-12',
+  '2026-01',
+  '2026-02',
+  '2026-03',
+  '2026-04',
+  '2026-05',
+  '2026-06',
+  '2026-07',
+  '2026-08',
+  '2026-09',
+  '2026-10',
+  '2026-11',
+].map((isoMonth) => ({ isoMonth, month: `Label ${isoMonth}` }));
 
 // A staff member who started in July: no amounts before then
-const newStaffData: IncomeExpensesMonth[] = monthNames.map((month, index) =>
+const newStaffData: IncomeExpensesMonth[] = months.map((month, index) =>
   index < 7
-    ? { month, income: null, expenses: null, net: null }
-    : { month, income: 5000, expenses: 4800, net: 200 },
+    ? { ...month, income: null, expenses: null, net: null }
+    : { ...month, income: 5000, expenses: 4800, net: 200 },
 );
 
-const fullYearData: IncomeExpensesMonth[] = monthNames.map((month) => ({
-  month,
+const fullYearData: IncomeExpensesMonth[] = months.map((month) => ({
+  ...month,
   income: 5000,
   expenses: 4800,
   net: 200,
 }));
 
-const emptyData: IncomeExpensesMonth[] = monthNames.map((month) => ({
-  month,
+const emptyData: IncomeExpensesMonth[] = months.map((month) => ({
+  ...month,
   income: null,
   expenses: null,
   net: null,
@@ -202,6 +202,8 @@ describe('IncomeExpensesChart', () => {
       ).toBeCloseTo(dec - (jan - dec) / 2);
     });
 
+    // Labels like "2026年7月" don't start with the month, so the ticks come
+    // from the month itself, not its label
     it('labels the y-axis in dollars and the months by short name on wider screens', async () => {
       const { container, findByRole } = render(<TestComponent />);
 

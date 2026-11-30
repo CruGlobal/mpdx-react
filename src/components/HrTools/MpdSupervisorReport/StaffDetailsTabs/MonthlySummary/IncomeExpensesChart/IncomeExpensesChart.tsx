@@ -1,4 +1,5 @@
 import { Box, useMediaQuery } from '@mui/material';
+import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -15,15 +16,17 @@ import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { MonthlySummaryChartData } from 'src/components/Reports/MPGAIncomeExpensesReport/Charts/MonthlySummaryChart/MonthlySummaryChart';
 import { MonthlySummaryTooltip } from 'src/components/Reports/MPGAIncomeExpensesReport/Charts/MonthlySummaryChart/MonthlySummaryTooltip';
 import { useLocale } from 'src/hooks/useLocale';
-import { currencyFormat } from 'src/lib/intlFormat';
+import { currencyFormat, dateFormatMonthOnly } from 'src/lib/intlFormat';
 import theme from 'src/theme';
 import { AverageKey } from './AverageKey';
 import { averageReferenceLines, averageSeries } from './averageLines';
 
-// A month before the staff member started has no amounts, so it has no bars
-export type IncomeExpensesMonth =
+// A month before the staff member started has no amounts, so it has no bars.
+// `isoMonth` is the API's YYYY-MM month, for the axis labels.
+export type IncomeExpensesMonth = { isoMonth: string } & (
   | MonthlySummaryChartData
-  | { month: string; income: null; expenses: null; net: null };
+  | { month: string; income: null; expenses: null; net: null }
+);
 
 export interface IncomeExpensesAverages {
   income?: number;
@@ -38,24 +41,34 @@ interface IncomeExpensesChartProps {
 }
 
 interface MonthTickProps extends Omit<TextProps, 'ref'> {
-  payload?: { value: string; index: number };
+  payload?: { index: number };
   data: IncomeExpensesMonth[];
+  locale: string;
   isPhone: boolean;
 }
 
-// The month's short name, or its first letter on a phone. Months with no
-// amounts are grayed out.
+// The month's short name, or its one-letter name on a phone, formatted from
+// the month itself so it works in every locale. Months with no amounts are
+// grayed out.
 const MonthTick: React.FC<MonthTickProps> = ({
   payload,
   data,
+  locale,
   isPhone,
   ...props
 }) => {
-  const name = payload?.value.split(' ')[0] ?? '';
-  const empty = data[payload?.index ?? 0]?.income === null;
+  const month = data[payload?.index ?? 0];
+  const date = DateTime.fromISO(month?.isoMonth ?? '');
   return (
-    <Text {...props} fill={empty ? theme.palette.grey[500] : props.fill}>
-      {isPhone ? name.charAt(0) : name}
+    <Text
+      {...props}
+      fill={month?.income === null ? theme.palette.grey[500] : props.fill}
+    >
+      {dateFormatMonthOnly(
+        date.isValid ? date : null,
+        locale,
+        isPhone ? 'narrow' : 'short',
+      )}
     </Text>
   );
 };
@@ -127,7 +140,12 @@ export const IncomeExpensesChart: React.FC<IncomeExpensesChartProps> = ({
               dataKey="month"
               interval={0}
               tick={(props) => (
-                <MonthTick {...props} data={data} isPhone={isPhone} />
+                <MonthTick
+                  {...props}
+                  data={data}
+                  locale={locale}
+                  isPhone={isPhone}
+                />
               )}
             />
             <YAxis hide={firstMonth < 0} tickFormatter={formatAxisAmount} />

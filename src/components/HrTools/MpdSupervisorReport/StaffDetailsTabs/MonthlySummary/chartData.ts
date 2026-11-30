@@ -32,11 +32,13 @@ export const toChartData = (
     const month = date.isValid
       ? monthYearFormat(date.month, date.year, locale)
       : '';
+    const isoMonth = summary.month ?? '';
     if (firstActive < 0 || index < firstActive) {
-      return { month, income: null, expenses: null, net: null };
+      return { month, isoMonth, income: null, expenses: null, net: null };
     }
     return {
       month,
+      isoMonth,
       income: summary.contributions ?? 0,
       expenses: summary.expenses ?? 0,
       net: summary.net ?? 0,
@@ -99,6 +101,9 @@ export const averagesNote = (
   months: MonthAmounts[],
   locale: string,
 ): string => {
+  if (months.length === 0) {
+    return t('No data available.');
+  }
   const pastMonths = averagedMonths(months);
   if (pastMonths.length === 0) {
     return t('Averages will show after your first full month.');
