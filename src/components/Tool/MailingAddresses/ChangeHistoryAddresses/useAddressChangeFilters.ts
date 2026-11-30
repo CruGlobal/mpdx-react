@@ -5,7 +5,7 @@ import {
   getChangedDuringRange,
 } from 'src/components/Shared/Filters/ChangedDuring/changedDuring';
 import { ContactFilterPartnerEnum } from 'src/graphql/types.generated';
-import { useDebouncedValue } from 'src/hooks/useDebounce';
+import { useDebouncedCallback } from 'src/hooks/useDebounce';
 import { AddressChangeFilter } from './AddressChangeEmptyState/AddressChangeEmptyState';
 
 const getEmptyStateFilter = (
@@ -28,10 +28,20 @@ const defaultPartners = ContactFilterPartnerEnum.GaveOneOrMore;
 const defaultChangedDuring = ContactFilterChangedDuringEnum.Last12Months;
 
 export const useAddressChangeFilters = () => {
-  const [search, setSearch] = useState('');
-  const typedSearch = useDebouncedValue(search, searchDebounceMs).trim();
-  // Clearing applies at once, so a cleared search never goes out with reset filters
-  const debouncedSearch = search.trim() ? typedSearch : '';
+  const [search, setSearchText] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const applySearch = useDebouncedCallback(
+    (value: string) => setDebouncedSearch(value.trim()),
+    searchDebounceMs,
+  );
+  const setSearch = (value: string) => {
+    setSearchText(value);
+    applySearch(value);
+    // Clearing applies at once, so a cleared search never goes out with reset filters
+    if (!value.trim()) {
+      setDebouncedSearch('');
+    }
+  };
   const [partners, setPartners] = useState(defaultPartners);
   const [changedDuring, setChangedDuring] =
     useState<ContactFilterChangedDuringEnum | null>(defaultChangedDuring);

@@ -274,6 +274,8 @@
     "{{count}} Selected_other": "{{count}} Selected",
     "{{count}} staff_one": "{{count}} staff",
     "{{count}} staff_other": "{{count}} staff",
+    "{{count}} to confirm_one": "{{count}} to confirm",
+    "{{count}} to confirm_other": "{{count}} to confirm",
     "{{count}} were automatic_one": "{{count}} was automatic",
     "{{count}} were automatic_other": "{{count}} were automatic",
     "{{count}} years_one": "{{count}} years",

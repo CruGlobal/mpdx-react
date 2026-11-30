@@ -189,13 +189,30 @@ describe('ChangeHistoryAddresses search', () => {
 
     searchFor(utils, '   ');
 
-    await waitFor(() =>
-      expect(mutationSpy).not.toHaveGraphqlOperation('AddressChangeHistory', {
-        search: '',
-      }),
-    );
+    // Past the debounce, so a search that was going to be sent has been
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(mutationSpy).not.toHaveGraphqlOperation('AddressChangeHistory', {
+      search: '   ',
+    });
     expect(
       utils.getByText('No address changes in the last 12 months'),
+    ).toBeInTheDocument();
+  });
+
+  it('does not bring back a cleared search when typing again right away', async () => {
+    const utils = render(<TestComponent history={emptyHistory} />);
+    searchFor(utils, 'Smith');
+    await utils.findByRole('button', { name: 'Clear filters' });
+
+    userEvent.click(utils.getByRole('button', { name: 'Clear filters' }));
+    searchFor(utils, 'J');
+
+    // The cached "Smith" results would show at once if the old search came back
+    expect(
+      utils.queryByRole('heading', { name: /"Smith"/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      await utils.findByRole('heading', { name: /"J"/ }),
     ).toBeInTheDocument();
   });
 });

@@ -71,6 +71,14 @@ describe('MailingAddresses', () => {
     },
   );
 
+  it('tells screen readers what the count means', async () => {
+    const { findByRole } = render(<TestComponent toConfirmCount={18} />);
+
+    expect(
+      await findByRole('tab', { name: /Confirm addresses 18 to confirm/ }),
+    ).toBeInTheDocument();
+  });
+
   it('hides the badge when there are no contacts to confirm', async () => {
     const { findByTestId, queryByTestId } = render(<TestComponent />);
 
