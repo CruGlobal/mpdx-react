@@ -26,6 +26,19 @@ export const getDebtSchema = (t: TFunction) =>
     creditCardDebtMonthlyPayment: getAmountSchema(t),
   });
 
+const MonthlyPaymentAlert: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="info">
+      <AlertTitle>{t('Enter your monthly payment only')}</AlertTitle>
+      {t(
+        "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+      )}
+    </Alert>
+  );
+};
+
 export const DebtQuestions: React.FC = () => {
   const { t } = useTranslation();
 
@@ -126,14 +139,7 @@ export const DebtQuestions: React.FC = () => {
         )}
       </LabeledField>
 
-      {hasDebt === 'Yes' && (
-        <Alert severity="info">
-          <AlertTitle>{t('Enter your monthly payment only')}</AlertTitle>
-          {t(
-            "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
-          )}
-        </Alert>
-      )}
+      {hasDebt === 'Yes' && <MonthlyPaymentAlert />}
 
       {hasDebt === 'Yes' &&
         debtFields.map(({ fieldName, debtType, icon }) => (
