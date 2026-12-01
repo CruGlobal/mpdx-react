@@ -22,12 +22,22 @@ echo "Waiting up to ${WAIT_SECONDS}s for ${SITE} to serve ${SHA}"
 deadline=$((SECONDS + WAIT_SECONDS))
 login_html=""
 last_status=""
+server_errors=0
 while true; do
   if html="$(curl -fsS --max-time 30 "${SITE}/login")"; then
     login_html="${html}"
+    server_errors=0
     [[ "${login_html}" == *"${SHA}"* ]] && break
+  else
+    last_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${SITE}/login" || true)"
+    if [[ "${last_status}" == 5* ]]; then
+      server_errors=$((server_errors + 1))
+      # A deploy swap can blip once; ten in a row means /login itself is broken
+      ((server_errors >= 10)) && fail "/login keeps returning ${last_status}, so the page is broken, not the Amplify build"
+    else
+      server_errors=0
+    fi
   fi
-  last_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${SITE}/login" || true)"
   if ((SECONDS >= deadline)); then
     fail "${SITE} never served ${SHA} (last /login status: ${last_status}). Check the Amplify build for the staging branch, and that the page still embeds the build SHA in its Datadog RUM config."
   fi

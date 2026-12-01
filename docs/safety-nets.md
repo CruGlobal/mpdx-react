@@ -14,17 +14,19 @@ What catches a bad deploy, who hears about it, and how to undo it.
 
 Real stage errors (about a dozen a day, mostly hydration warnings and crawlers) alert no one. The stage monitor only fires on the test error, so it proves the alert path without daily noise.
 
-The monitors and synthetics live in `cru-terraform` at `applications/mpdx/web-react/datadog.tf`. Change who gets told there (`local.rum_alert_handle`), not in the Datadog UI.
+The RUM monitors live in `cru-terraform` at `applications/mpdx/web-react/datadog.tf`. Change who gets told there (`local.rum_alert_handle`), not in the Datadog UI. The prod synthetic is not in Terraform: it is managed in the Datadog UI as test [`dbu-dqa-6nj`](https://app.datadoghq.com/synthetics/details/dbu-dqa-6nj).
 
-Errors reach Datadog two ways: the browser RUM SDK (`pages/_document.page.tsx`) and Rollbar (`pages/_app.page.tsx`, `pages/api/utils/rollBar.ts`). The monitors read RUM. Thresholds come from `yarn calibrate-safety-nets`; see `scripts/safety-nets/README.md`.
+For mpdx.org, Datadog sees front-end errors only through the browser RUM SDK (`pages/_document.page.tsx`), and the monitors read RUM. The app also reports errors to Rollbar (`pages/_app.page.tsx`, `pages/api/utils/rollBar.ts`), but those stay in Rollbar: the Rollbar alerts Datadog gets come from the `mpdx_api` project, not this app. Thresholds come from `yarn calibrate-safety-nets`; see `scripts/safety-nets/README.md`.
 
 ## Self-healing agent
 
-Caleb's agent runs outside this repo. Monitors that mention `@webhook-self-healing-agent` send it the alert. It looks into the cause and opens a PR here as `app/cru-self-healing-agent`, titled `[No ticket — safety-net monitor <id>] ...`. Review those PRs like any other.
+Caleb's agent runs outside this repo. Monitors that mention `@webhook-self-healing-agent` send it the alert. It looks into the cause and opens a PR here as `app/cru-self-healing-agent`, with the safety-net monitor id in its title. Review those PRs like any other.
 
 ## Check the alert path
 
 Run this after changing a monitor, a webhook, or the RUM setup.
+
+The `MPDX React safety-net test [stage]` monitor comes from [CruGlobal/cru-terraform#13703](https://github.com/CruGlobal/cru-terraform/pull/13703). Until that PR is applied, step 3 below gets no email and no agent PR.
 
 1. Open https://stage.mpdx.org/login.
 2. In the browser console run `DD_RUM.addError(new Error('Safety net test'))`.
@@ -61,7 +63,7 @@ Amplify (app `d3dytjb8adxkk5`) builds `main` to mpdx.org and `staging` to stage.
 
 **Always works: revert the commit.** Anyone who can merge a PR can do this.
 
-1. `git revert -m 1 <merge commit>` on a new branch, push, open a PR.
+1. On a new branch, revert the commit the PR landed as: `git revert <commit>` for a squash merge, or `git revert -m 1 <merge commit>` for a merge commit. Push and open a PR.
 2. Once it merges to `main`, Amplify rebuilds mpdx.org and `update-staging.yml` carries the revert to stage.
 
 **Stage only.** If the bad change only went to stage through the `On Staging` label, remove the label and revert its merge on `staging`:
@@ -74,7 +76,10 @@ git push origin staging
 
 Stage is a shared branch. Revert only the merge you mean to, and never force-push it.
 
+To bring the change back to stage later, revert the revert (`git revert <revert commit>`) and push. Re-adding the label does not work: git sees the PR as already merged.
+
 ## Drill log
 
-| Date | Env | What | Time to roll back | Notes |
-| ---- | --- | ---- | ----------------- | ----- |
+| Date       | Env   | What                                                                                                       | Time to roll back                                                                             | Notes                                                                                        |
+| ---------- | ----- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 2026-11-30 | stage | `git revert` of the latest AIGS-26 merge on `staging` (6594f88b4), then a revert of the revert (34ad2b97d) | 9 min to live (17:38:54 push, 17:47:57 live and smoke test passed, UTC). Restore took 8.5 min | Both "Stage smoke test" workflow runs passed on their own. No Amplify console access needed. |
