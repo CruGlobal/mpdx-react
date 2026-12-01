@@ -77,6 +77,7 @@ export const calculationToFormValues = (
     calc.creditCardDebtMonthlyPayment,
   ),
   otherExpenses: toNumberInput(calc.otherExpenses),
+  solidMonthlySupport: toNumberInput(calc.solidMonthlySupport),
 
   benefitsPlan: calc.benefitsPlan ?? MpdGoalBenefitsConstantPlanEnum.Select,
   healthcareDependentsCount: toNumberInput(calc.healthcareDependentsCount),
@@ -170,6 +171,7 @@ export const formValuesToAttributes = (
       values.creditCardDebtMonthlyPayment,
     ),
     otherExpenses: toNumberOrNull(values.otherExpenses),
+    solidMonthlySupport: toNumberOrNull(values.solidMonthlySupport),
 
     // Healthcare
     benefitsPlan: values.benefitsPlan || null,

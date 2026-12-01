@@ -30,6 +30,8 @@ export const FinancialInformationSection: React.FC<
   const preview = useGoalSettingsPreview();
   const { contributing403bAmount, spouseContributing403bAmount } =
     preview?.previewCalculations ?? calculations;
+  // Null for scenario goals, which have no account list and so no line 17
+  const { calculatedSolidMonthlySupport } = calculations;
 
   const calculating = preview?.calculating ?? false;
 
@@ -208,6 +210,22 @@ export const FinancialInformationSection: React.FC<
           adornment="currency"
         />
       </FieldRow>
+
+      {typeof calculatedSolidMonthlySupport === 'number' && (
+        <FieldRow
+          label={t('Solid Monthly Support')}
+          helperText={t(
+            'Line 17. Leave blank to use the amount from the 14 Month Report: {{amount}}',
+            { amount: formatCurrency(calculatedSolidMonthlySupport) },
+          )}
+        >
+          <GoalSettingsNumberField
+            name="solidMonthlySupport"
+            label={t('Solid Monthly Support')}
+            adornment="currency"
+          />
+        </FieldRow>
+      )}
     </Section>
   );
 };

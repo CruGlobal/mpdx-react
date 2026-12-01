@@ -170,3 +170,41 @@ describe('FinancialInformationSection', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('FinancialInformationSection solid monthly support', () => {
+  it('shows the line 17 field with the calculated amount', () => {
+    const { getByRole, getByText } = render(
+      <TestComponent
+        seniorStaff={false}
+        calculations={{
+          ...defaultGoalCalculation.calculations,
+          calculatedSolidMonthlySupport: 7000,
+        }}
+      />,
+    );
+
+    expect(
+      getByRole('spinbutton', { name: 'Solid Monthly Support' }),
+    ).toBeInTheDocument();
+    expect(
+      getByText(
+        'Line 17. Leave blank to use the amount from the 14 Month Report: $7,000.00',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the field for a scenario goal, which has no account list', () => {
+    const { queryByRole } = render(
+      <TestComponent
+        calculations={{
+          ...defaultGoalCalculation.calculations,
+          calculatedSolidMonthlySupport: null,
+        }}
+      />,
+    );
+
+    expect(
+      queryByRole('spinbutton', { name: 'Solid Monthly Support' }),
+    ).not.toBeInTheDocument();
+  });
+});

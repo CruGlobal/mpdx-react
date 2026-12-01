@@ -176,6 +176,26 @@ describe('getIncompleteSteps', () => {
     ).toEqual([]);
   });
 
+  it('flags the financial step until the senior staff spouse solid monthly support is answered', () => {
+    const seniorSpouse: Questionnaire = {
+      ...completeSingle,
+      variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+      spouseRequestedAnnualSalary: 50000,
+      spouseContribution403bPercentage: 5,
+      spouseMhaAmount: 0,
+      staffConferenceTransfer: 0,
+      accountTransfers: 0,
+      solidMonthlySupport: null,
+    };
+
+    expect(getIncompleteSteps(seniorSpouse)).toEqual([
+      NsoMpdQuestionnaireStepEnum.FinancialInformation,
+    ]);
+    expect(
+      getIncompleteSteps({ ...seniorSpouse, solidMonthlySupport: 0 }),
+    ).toEqual([]);
+  });
+
   it('ignores the Sosa-only healthcare dependents field for non-Sosa variants', () => {
     expect(
       getIncompleteSteps({

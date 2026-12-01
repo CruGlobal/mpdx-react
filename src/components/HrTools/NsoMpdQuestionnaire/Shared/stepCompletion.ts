@@ -46,6 +46,7 @@ const variantRequiredFields: Partial<
     'spouseRequestedAnnualSalary',
     'spouseContribution403bPercentage',
     'spouseMhaAmount',
+    'solidMonthlySupport',
     'staffConferenceTransfer',
     'accountTransfers',
   ],

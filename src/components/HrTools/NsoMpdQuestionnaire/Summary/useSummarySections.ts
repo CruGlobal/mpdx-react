@@ -60,6 +60,7 @@ export const useSummarySections = (): SummarySectionData[] => {
       spouseRequestedAnnualSalary,
       spouseContribution403bPercentage,
       spouseMhaAmount,
+      solidMonthlySupport,
       staffConferenceTransfer,
       accountTransfers,
       nsoHousing,
@@ -164,6 +165,10 @@ export const useSummarySections = (): SummarySectionData[] => {
                 {
                   label: t("Spouse's annual requested MHA"),
                   value: formatMoney(spouseMhaAmount),
+                },
+                {
+                  label: t('Solid monthly support raised'),
+                  value: formatMoney(solidMonthlySupport),
                 },
                 {
                   label: t('Staff conference monthly set-aside'),

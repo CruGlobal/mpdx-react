@@ -26,6 +26,7 @@ export const getVariantQuestionsSchema = (t: TFunction) =>
       .lessThan(100, t('403(b) contribution percentage must be less than 100%'))
       .required(t('Please enter a percentage, or 0 if you contribute none.')),
     spouseMhaAmount: getAmountSchema(t),
+    solidMonthlySupport: getAmountSchema(t),
     staffConferenceTransfer: getAmountSchema(t),
     accountTransfers: getAmountSchema(t),
   });
@@ -91,6 +92,18 @@ export const VariantQuestions: React.FC = () => {
               },
             )}
             helperText={t('Please enter zero if you have not requested MHA.')}
+            startAdornment={<CurrencyAdornment />}
+          />
+          <NumberQuestion
+            fieldName="solidMonthlySupport"
+            schema={schema}
+            question={t(
+              'How much solid monthly support has {{spouseName}} raised?',
+              { spouseName },
+            )}
+            helperText={t(
+              "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.",
+            )}
             startAdornment={<CurrencyAdornment />}
           />
           <NumberQuestion
