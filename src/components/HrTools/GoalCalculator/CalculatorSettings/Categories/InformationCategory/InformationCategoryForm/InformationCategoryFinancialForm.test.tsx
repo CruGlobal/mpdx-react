@@ -3,7 +3,6 @@ import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GoalCalculatorTestWrapper } from '../../../../GoalCalculatorTestWrapper';
 import { InformationCategory } from '../InformationCategory';
-import { hrHubPayslipsLink } from './InformationCategoryFinancialForm';
 
 const TestComponent: React.FC = () => (
   <GoalCalculatorTestWrapper>
@@ -12,14 +11,14 @@ const TestComponent: React.FC = () => (
 );
 
 describe('InformationCategoryFinancialForm', () => {
-  it('links to the payslips page in the HR Hub', () => {
+  it('gives the steps to find the payslip in the HR Hub', () => {
     const { getByRole } = render(<TestComponent />);
 
-    const link = getByRole('link', { name: 'payslip in the HR Hub' });
+    const link = getByRole('link', { name: 'hr.cru.org' });
     expect(link.parentElement).toHaveTextContent(
-      'Find these amounts on your payslip in the HR Hub.',
+      'Find these amounts on your payslip. Go to hr.cru.org, click Pay, then My Payslips, then Payslip Preview.',
     );
-    expect(link).toHaveAttribute('href', hrHubPayslipsLink);
+    expect(link).toHaveAttribute('href', 'https://hr.cru.org');
     expect(link).toHaveAttribute('target', '_blank');
   });
 
@@ -28,11 +27,11 @@ describe('InformationCategoryFinancialForm', () => {
 
     userEvent.click(await findByRole('button', { name: 'View Jane' }));
 
-    const link = getByRole('link', { name: "spouse's payslip in the HR Hub" });
+    const link = getByRole('link', { name: 'hr.cru.org' });
     expect(link.parentElement).toHaveTextContent(
-      "Find these amounts on your spouse's payslip in the HR Hub.",
+      "Find these amounts on your spouse's payslip. Go to hr.cru.org, click Pay, then My Payslips, then Payslip Preview.",
     );
-    expect(link).toHaveAttribute('href', hrHubPayslipsLink);
+    expect(link).toHaveAttribute('href', 'https://hr.cru.org');
   });
 
   it('uses the payslip names for net payment and housing allowance', async () => {

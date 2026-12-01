@@ -19,9 +19,8 @@ import { AutosaveTextField } from '../../Autosave/AutosaveTextField';
 import { useSaveField } from '../../Autosave/useSaveField';
 import { Contribution403bHelperPanel } from '../InformationHelperPanel/Contribution403bHelperPanel';
 
-// Generic HR Hub payslips page, with no person id so it works for everyone
-export const hrHubPayslipsLink =
-  'https://hr-icahjb.fa.ocs.oraclecloud.com/fscmUI/redwood/payslips/payslips/launch';
+// HR Hub home page, where staff find their payslips
+const hrHubLink = 'https://hr.cru.org';
 
 interface InformationCategoryFinancialFormProps {
   schema: yup.Schema;
@@ -44,31 +43,16 @@ const FinancialFormIntro: React.FC<{ isSpouse?: boolean }> = ({ isSpouse }) => {
           : t('Review your financial details and settings here.')}
       </Typography>
       <Typography variant="body2" sx={{ mb: 3 }}>
-        {isSpouse ? (
-          <Trans t={t}>
-            Find these amounts on your{' '}
-            <Link
-              href={hrHubPayslipsLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              spouse&apos;s payslip in the HR Hub
-            </Link>
-            .
-          </Trans>
-        ) : (
-          <Trans t={t}>
-            Find these amounts on your{' '}
-            <Link
-              href={hrHubPayslipsLink}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              payslip in the HR Hub
-            </Link>
-            .
-          </Trans>
-        )}
+        {isSpouse
+          ? t("Find these amounts on your spouse's payslip.")
+          : t('Find these amounts on your payslip.')}{' '}
+        <Trans t={t}>
+          Go to{' '}
+          <Link href={hrHubLink} target="_blank" rel="noopener noreferrer">
+            hr.cru.org
+          </Link>
+          , click Pay, then My Payslips, then Payslip Preview.
+        </Trans>
       </Typography>
     </>
   );
