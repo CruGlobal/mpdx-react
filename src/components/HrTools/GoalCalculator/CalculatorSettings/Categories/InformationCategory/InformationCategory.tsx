@@ -67,8 +67,11 @@ export const InformationCategory: React.FC = () => {
         childrenNamesAges: yup.string(),
 
         // Financial validation
-        netPaycheckAmount: amount(t('Net Paycheck Amount'), t),
-        spouseNetPaycheckAmount: amount(t('Spouse Net Paycheck Amount'), t),
+        netPaycheckAmount: amount(t('Net Payment Per Paycheck'), t),
+        spouseNetPaycheckAmount: amount(
+          t('Spouse Net Payment Per Paycheck'),
+          t,
+        ),
         taxesPercentage: percentage(t('Taxes'), t),
         spouseTaxesPercentage: percentage(t('Spouse Taxes'), t),
         secaExempt: yup.boolean(),
@@ -89,8 +92,11 @@ export const InformationCategory: React.FC = () => {
           t('Spouse Traditional 403(b) Contributions'),
           t,
         ),
-        mhaAmount: amount(t('MHA Amount Per Paycheck'), t),
-        spouseMhaAmount: amount(t('Spouse MHA Amount Per Paycheck'), t),
+        mhaAmount: amount(t('Housing Allowance (MHA) Per Paycheck'), t),
+        spouseMhaAmount: amount(
+          t('Spouse Housing Allowance (MHA) Per Paycheck'),
+          t,
+        ),
       }),
     [t],
   );

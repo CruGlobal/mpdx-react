@@ -3,11 +3,12 @@ import InfoIcon from '@mui/icons-material/Info';
 import {
   Grid,
   IconButton,
+  Link,
   MenuItem,
   TextField,
   Typography,
 } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useGoalCalculator } from 'src/components/HrTools/GoalCalculator/Shared/GoalCalculatorContext';
 import {
@@ -17,6 +18,10 @@ import {
 import { AutosaveTextField } from '../../Autosave/AutosaveTextField';
 import { useSaveField } from '../../Autosave/useSaveField';
 import { Contribution403bHelperPanel } from '../InformationHelperPanel/Contribution403bHelperPanel';
+
+// Generic HR Hub payslips page, with no person id so it works for everyone
+export const hrHubPayslipsLink =
+  'https://hr-icahjb.fa.ocs.oraclecloud.com/fscmUI/redwood/payslips/payslips/launch';
 
 interface InformationCategoryFinancialFormProps {
   schema: yup.Schema;
@@ -43,10 +48,37 @@ export const InformationCategoryFinancialForm: React.FC<
           ? t("Spouse's Financial Information")
           : t('Financial Information')}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {isSpouse
           ? t('Review spouse financial details and settings here.')
           : t('Review your financial details and settings here.')}
+      </Typography>
+      <Typography variant="body2" sx={{ mb: 3 }}>
+        {isSpouse ? (
+          <Trans t={t}>
+            Find these amounts on your{' '}
+            <Link
+              href={hrHubPayslipsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              spouse&apos;s payslip in the HR Hub
+            </Link>
+            .
+          </Trans>
+        ) : (
+          <Trans t={t}>
+            Find these amounts on your{' '}
+            <Link
+              href={hrHubPayslipsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              payslip in the HR Hub
+            </Link>
+            .
+          </Trans>
+        )}
       </Typography>
       <Grid container spacing={3}>
         <Grid size={12}>
@@ -57,8 +89,8 @@ export const InformationCategoryFinancialForm: React.FC<
             schema={schema}
             label={
               isSpouse
-                ? t('Spouse Net Paycheck Amount')
-                : t('Net Paycheck Amount')
+                ? t('Spouse Net Payment Per Paycheck')
+                : t('Net Payment Per Paycheck')
             }
             type="number"
             inputProps={{ min: 0, step: 0.01 }}
@@ -172,8 +204,8 @@ export const InformationCategoryFinancialForm: React.FC<
             schema={schema}
             label={
               isSpouse
-                ? t('Spouse MHA Amount Per Paycheck')
-                : t('MHA Amount Per Paycheck')
+                ? t('Spouse Housing Allowance (MHA) Per Paycheck')
+                : t('Housing Allowance (MHA) Per Paycheck')
             }
             type="number"
             inputProps={{ min: 0, step: 1 }}
