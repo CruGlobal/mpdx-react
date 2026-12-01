@@ -8,11 +8,6 @@ import {
   GetUserAccessQueryVariables,
 } from 'src/components/Shared/MultiPageLayout/MultiPageMenu/MultiPageMenuItems.generated';
 import makeSsrClient from 'src/lib/apollo/ssrClient';
-import {
-  ApiOauthSignInDocument,
-  ApiOauthSignInMutation,
-  ApiOauthSignInMutationVariables,
-} from './apiOauthSignIn';
 import { isJwtExpired, setUserInfo } from './helpers';
 import {
   OktaSignInDocument,
@@ -59,96 +54,28 @@ declare module 'next-auth/jwt' {
 const AUTH_PROVIDER = process.env.AUTH_PROVIDER,
   OKTA_CLIENT_ID = process.env.OKTA_CLIENT_ID,
   OKTA_CLIENT_SECRET = process.env.OKTA_CLIENT_SECRET,
-  OKTA_ISSUER = process.env.OKTA_ISSUER,
-  API_OAUTH_CLIENT_ID = process.env.API_OAUTH_CLIENT_ID,
-  API_OAUTH_CLIENT_SECRET = process.env.API_OAUTH_CLIENT_SECRET,
-  API_OAUTH_ISSUER_AUTHORIZATION_URL =
-    process.env.API_OAUTH_ISSUER_AUTHORIZATION_URL,
-  API_OAUTH_ISSUER_TOKEN_URL = process.env.API_OAUTH_ISSUER_TOKEN_URL,
-  API_OAUTH_SCOPE = process.env.API_OAUTH_SCOPE;
+  OKTA_ISSUER = process.env.OKTA_ISSUER;
 
-if (AUTH_PROVIDER !== 'OKTA' && AUTH_PROVIDER !== 'API_OAUTH') {
-  throw new Error(
-    'AUTH_PROVIDER environment variable needs to equal either "OKTA" or "API_OAUTH"',
-  );
+if (AUTH_PROVIDER !== 'OKTA') {
+  throw new Error('AUTH_PROVIDER environment variable needs to equal "OKTA"');
 }
 
-if (
-  AUTH_PROVIDER === 'OKTA' &&
-  (!OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET || !OKTA_ISSUER)
-) {
+if (!OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET || !OKTA_ISSUER) {
   throw new Error(
     'OKTA_CLIENT_ID, OKTA_CLIENT_SECRET or OKTA_ISSUER envs not defined',
   );
 }
-if (
-  AUTH_PROVIDER === 'API_OAUTH' &&
-  (!API_OAUTH_CLIENT_ID ||
-    !API_OAUTH_CLIENT_SECRET ||
-    !API_OAUTH_ISSUER_AUTHORIZATION_URL ||
-    !API_OAUTH_ISSUER_TOKEN_URL ||
-    !API_OAUTH_SCOPE)
-) {
-  throw new Error(
-    'API_OAUTH_CLIENT_ID, API_OAUTH_CLIENT_SECRET, API_OAUTH_ISSUER_AUTHORIZATION_URL, API_OAUTH_ISSUER_TOKEN_URL or API_OAUTH_SCOPE envs not defined',
-  );
-}
 
-const providersArray: NextAuthOptions['providers'] = [];
-
-if (AUTH_PROVIDER === 'OKTA') {
-  providersArray.push(
-    OktaProvider({
-      clientId: OKTA_CLIENT_ID ?? '',
-      clientSecret: OKTA_CLIENT_SECRET ?? '',
-      issuer: OKTA_ISSUER ?? '',
-      authorization: { params: { scope: 'openid email profile' } },
-      token: { params: { scope: 'openid email profile' } },
-      userinfo: { params: { scope: 'openid email profile' } },
-    }),
-  );
-}
-
-if (AUTH_PROVIDER === 'API_OAUTH') {
-  providersArray.push({
-    id: 'apioauth',
-    name: process.env.API_OAUTH_VISIBLE_NAME ?? 'SSO',
-    type: 'oauth',
-    clientId: API_OAUTH_CLIENT_ID ?? '',
-    clientSecret: API_OAUTH_CLIENT_SECRET ?? '',
-    authorization: {
-      url: API_OAUTH_ISSUER_AUTHORIZATION_URL ?? '',
-      params: { scope: API_OAUTH_SCOPE ?? '', response_type: 'code' },
-    },
-    token: {
-      url: API_OAUTH_ISSUER_TOKEN_URL ?? '',
-      params: { scope: API_OAUTH_SCOPE ?? '', response_type: 'code' },
-    },
-    userinfo: {
-      async request() {
-        // Our API doesn't use the auth/userInfo endpoint, but NextAuth requires it to get the access token.
-        // Since we pass the access_token to our API, which returns a JWT, user and authenticates via GraphQL
-        // We can just return a object with hardcoded info, as it doesn't get used anywhere.
-        return {
-          sub: '83692',
-          name: 'Alice Adams',
-          given_name: 'Alice',
-          family_name: 'Adams',
-          email: 'alice.adams@gmail.cpm',
-          picture: 'https://example.com/83692/photo.jpg',
-        };
-      },
-    },
-    idToken: false,
-    profile(profile) {
-      return {
-        id: profile?.sub,
-        email: profile?.email,
-      };
-    },
-    checks: ['pkce', 'state'],
-  });
-}
+const providersArray: NextAuthOptions['providers'] = [
+  OktaProvider({
+    clientId: OKTA_CLIENT_ID ?? '',
+    clientSecret: OKTA_CLIENT_SECRET ?? '',
+    issuer: OKTA_ISSUER ?? '',
+    authorization: { params: { scope: 'openid email profile' } },
+    token: { params: { scope: 'openid email profile' } },
+    userinfo: { params: { scope: 'openid email profile' } },
+  }),
+];
 
 const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
   const options: NextAuthOptions = {
@@ -184,29 +111,8 @@ const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
           }
         };
 
-        // An API token is not required for the apiOauthSignIn or oktaSignIn mutations
+        // An API token is not required for the oktaSignIn mutation
         const ssrClient = makeSsrClient(null);
-
-        if (account.provider === 'apioauth') {
-          const { data } = await ssrClient.mutate<
-            ApiOauthSignInMutation,
-            ApiOauthSignInMutationVariables
-          >({
-            mutation: ApiOauthSignInDocument,
-            variables: {
-              accessToken: access_token,
-            },
-          });
-
-          if (data?.apiOauthSignIn?.token && data?.apiOauthSignIn?.user) {
-            await handleSettingUserInfo(
-              data.apiOauthSignIn.token,
-              data.apiOauthSignIn.user.id,
-            );
-            return true;
-          }
-          throw new Error('apiOauthSignIn mutation failed to return a token');
-        }
 
         const { data } = await ssrClient.mutate<
           OktaSignInMutation,
@@ -284,7 +190,7 @@ const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
         if (url.startsWith(baseUrl)) {
           return url;
         }
-        if (url === 'signOut' && AUTH_PROVIDER === 'OKTA') {
+        if (url === 'signOut') {
           return `https://signon.okta.com/login/signout?fromURI=${encodeURIComponent(
             process.env.OKTA_SIGNOUT_REDIRECT_URL ?? '',
           )}`;
