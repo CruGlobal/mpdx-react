@@ -18,7 +18,9 @@ frontend:
           fi
         - echo "NEXTAUTH_URL=$NEXTAUTH_URL" >> .env
         # Download git-lfs and make it executable
-        - curl -L -o git-lfs.tar.gz https://github.com/git-lfs/git-lfs/releases/download/v3.7.1/git-lfs-linux-amd64-v3.7.1.tar.gz
+        # The checksum is for this exact release file; change the version and the checksum together
+        - curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o git-lfs.tar.gz https://github.com/git-lfs/git-lfs/releases/download/v3.7.1/git-lfs-linux-amd64-v3.7.1.tar.gz
+        - echo "1c0b6ee5200ca708c5cebebb18fdeb0e1c98f1af5c1a9cba205a4c0ab5a5ec08  git-lfs.tar.gz" | sha256sum -c -
         - mkdir -p ./bin
         - tar -xvzf git-lfs.tar.gz
         - mv git-lfs-3.7.1/git-lfs ./bin/
