@@ -3,6 +3,8 @@ import CreditCard from '@mui/icons-material/CreditCard';
 import DirectionsCar from '@mui/icons-material/DirectionsCar';
 import School from '@mui/icons-material/School';
 import {
+  Alert,
+  AlertTitle,
   FormControlLabel,
   InputAdornment,
   Radio,
@@ -123,6 +125,15 @@ export const DebtQuestions: React.FC = () => {
           </RadioGroup>
         )}
       </LabeledField>
+
+      {hasDebt === 'Yes' && (
+        <Alert severity="info">
+          <AlertTitle>{t('Enter your monthly payment only')}</AlertTitle>
+          {t(
+            "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+          )}
+        </Alert>
+      )}
 
       {hasDebt === 'Yes' &&
         debtFields.map(({ fieldName, debtType, icon }) => (

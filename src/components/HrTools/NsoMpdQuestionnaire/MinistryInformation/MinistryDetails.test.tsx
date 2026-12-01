@@ -101,10 +101,31 @@ describe('MinistryDetails', () => {
     expect(getByRole('option', { name: 'Miami, FL' })).toBeInTheDocument();
   });
 
-  it('offers Field and Office assignment types', () => {
+  it('leaves international locations out of the nearest-city options', async () => {
+    const { findByRole, queryByRole } = render(<TestComponent />);
+
+    const cityCombobox = await findByRole('combobox', {
+      name: 'Is your ministry assignment location within 50 miles of one of these cities?',
+    });
+    await waitFor(() =>
+      expect(cityCombobox).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    userEvent.click(cityCombobox);
+
+    expect(
+      await findByRole('option', { name: 'Atlanta, GA' }),
+    ).toBeInTheDocument();
+    expect(
+      queryByRole('option', { name: 'Singapore' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers Field (Campus Ministry) and Office assignment types', () => {
     const { getByRole } = render(<TestComponent />);
 
-    expect(getByRole('radio', { name: 'Field' })).toBeInTheDocument();
+    expect(
+      getByRole('radio', { name: 'Field (Campus Ministry)' }),
+    ).toBeInTheDocument();
     expect(getByRole('radio', { name: 'Office' })).toBeInTheDocument();
   });
 
@@ -112,7 +133,7 @@ describe('MinistryDetails', () => {
     const mutationSpy = jest.fn();
     const { getByRole } = render(<TestComponent onCall={mutationSpy} />);
 
-    userEvent.click(getByRole('radio', { name: 'Field' }));
+    userEvent.click(getByRole('radio', { name: 'Field (Campus Ministry)' }));
 
     await waitFor(() =>
       expect(mutationSpy).toHaveGraphqlOperation(

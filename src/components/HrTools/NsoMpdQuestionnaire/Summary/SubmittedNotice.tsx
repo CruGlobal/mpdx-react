@@ -16,7 +16,8 @@ export const SubmittedNotice: React.FC = () => {
 
   const completedAt = questionnaire?.completedAt;
   const submittedAt = completedAt ? DateTime.fromISO(completedAt) : null;
-  const trainingName = questionnaire?.trainingName;
+  // OneApp names end in "Only" ("Winter 2027 NSO Only"), but IBS + NSO attendees also get their goal at NSO
+  const trainingName = questionnaire?.trainingName?.replace(/\s+only$/i, '');
   const startDate = questionnaire?.trainingStartDate;
 
   return (

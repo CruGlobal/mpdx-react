@@ -158,8 +158,34 @@ describe('VariantQuestions', () => {
       );
     });
 
-    it('explains that the spouse requested salary is net salary', async () => {
-      const { findByText } = render(
+    it('explains the spouse requested salary and where to find it', async () => {
+      const { findByRole, getByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+          }}
+        />,
+      );
+
+      const salary = await findByRole('spinbutton', {
+        name: "What is Jane's current requested annual salary?",
+      });
+      const helper = document.getElementById(
+        salary.getAttribute('aria-describedby') ?? '',
+      );
+      expect(helper).toHaveTextContent(
+        "Requested salary is the same as net salary or take-home pay. You can find Jane's requested annual salary on their pay stubs. Round to the nearest dollar.",
+      );
+      const link = getByRole('link', { name: 'pay stubs' });
+      expect(link).toHaveAttribute(
+        'href',
+        'https://staffweb.workvivo.us/spaces/115360/pages/home--8',
+      );
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('explains that the spouse is already senior staff', async () => {
+      const { findByText, getByText } = render(
         <TestComponent
           newStaffQuestionnaire={{
             variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
@@ -168,8 +194,11 @@ describe('VariantQuestions', () => {
       );
 
       expect(
-        await findByText(
-          "Requested salary is the same as net salary or take-home pay. Jane's pre-filled amount is estimated from their current salary. Round to the nearest dollar.",
+        await findByText('Jane is already senior staff'),
+      ).toBeInTheDocument();
+      expect(
+        getByText(
+          "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the questions below for Jane.",
         ),
       ).toBeInTheDocument();
     });
