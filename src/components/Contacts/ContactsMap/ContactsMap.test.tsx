@@ -18,7 +18,13 @@ import { Coordinates } from './coordinates';
 const mockUseJsApiLoader = jest.fn();
 let mockMapProps: GoogleMapProps;
 const fitBounds = jest.fn();
-const mockMap = { fitBounds };
+const BOTTOM_RIGHT = 12;
+const makeMap = (push = jest.fn()) => ({
+  fitBounds,
+  controls: { [BOTTOM_RIGHT]: { push } },
+});
+const bottomRightPush = jest.fn();
+const mockMap = makeMap(bottomRightPush);
 
 jest.mock('@react-google-maps/api', () => ({
   useJsApiLoader: () => mockUseJsApiLoader(),
@@ -104,7 +110,10 @@ describe('ContactsMap', () => {
     mockUseJsApiLoader.mockReturnValue({ isLoaded: true });
     mapRef = { current: null };
     window.google = {
-      maps: { LatLngBounds: MockLatLngBounds },
+      maps: {
+        LatLngBounds: MockLatLngBounds,
+        ControlPosition: { BOTTOM_RIGHT },
+      },
     } as unknown as typeof google;
   });
 
@@ -216,5 +225,37 @@ describe('ContactsMap', () => {
     finishMoving();
     rerender(<TestComponent mapData={[...nextPage, contact('4', 70, 80)]} />);
     expect(fitBounds).toHaveBeenCalledTimes(3);
+  });
+
+  describe('OpenStreetMap credit', () => {
+    it('adds one credit to the map, even when contacts change', () => {
+      const { rerender } = render(<TestComponent mapData={firstPage} />);
+      rerender(
+        <TestComponent mapData={[...firstPage, contact('3', 50, 60)]} />,
+      );
+      rerender(<TestComponent mapData={[]} />);
+
+      expect(bottomRightPush).toHaveBeenCalledTimes(1);
+      const control = bottomRightPush.mock.calls[0][0] as HTMLElement;
+      expect(control.querySelectorAll('a')).toHaveLength(1);
+    });
+
+    it('gives a new map its own credit', () => {
+      render(<TestComponent mapData={firstPage} />);
+      const firstControl = bottomRightPush.mock.calls[0][0] as HTMLElement;
+
+      const secondPush = jest.fn();
+      act(() => {
+        mockMapProps.onLoad?.(makeMap(secondPush) as never);
+      });
+
+      expect(secondPush).toHaveBeenCalledTimes(1);
+      const secondControl = secondPush.mock.calls[0][0] as HTMLElement;
+      expect(secondControl).not.toBe(firstControl);
+      expect(secondControl).toHaveTextContent(
+        'Geodata © OpenStreetMap contributors',
+      );
+      expect(firstControl).toBeEmptyDOMElement();
+    });
   });
 });
