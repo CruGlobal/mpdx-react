@@ -210,7 +210,7 @@ describe('InformationCategory', () => {
 
       userEvent.click(await findByRole('button', { name: 'View Jane' }));
       const input = getByRole('spinbutton', {
-        name: 'Spouse MHA Amount Per Paycheck',
+        name: 'Spouse Housing Allowance (MHA) Per Paycheck',
       });
       await waitFor(() => expect(input).toHaveValue(500));
 
@@ -307,7 +307,7 @@ describe('InformationCategory', () => {
       const { getByRole } = render(<TestComponent />);
 
       const input = getByRole('spinbutton', {
-        name: 'MHA Amount Per Paycheck',
+        name: 'Housing Allowance (MHA) Per Paycheck',
       });
       await waitFor(() => expect(input).toHaveValue(1000));
 
@@ -405,7 +405,7 @@ describe('InformationCategory', () => {
       const { getByRole } = render(<TestComponent />);
 
       const input = getByRole('spinbutton', {
-        name: 'MHA Amount Per Paycheck',
+        name: 'Housing Allowance (MHA) Per Paycheck',
       });
       await waitFor(() => expect(input).toHaveValue(1000));
 
@@ -415,7 +415,7 @@ describe('InformationCategory', () => {
 
       await waitFor(() =>
         expect(input).toHaveAccessibleDescription(
-          'MHA Amount Per Paycheck must be positive',
+          'Housing Allowance (MHA) Per Paycheck must be positive',
         ),
       );
 
