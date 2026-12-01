@@ -1,4 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
+import { GraphQLError } from 'graphql';
 import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { merge } from 'lodash';
 import { SnackbarProvider } from 'notistack';
@@ -74,6 +75,8 @@ export interface NsoMpdQuestionnaireTestWrapperProps {
   accountGeographicLocation?: string | null;
   /** The signed-in viewer's HR staff group. Defaults to New Staff. */
   usStaffGroup?: UsStaffGroupEnum;
+  /** The 14 Month Report amount, or the error the report raises. Defaults to null. */
+  calculatedSolidMonthlySupport?: number | null | GraphQLError;
   children?: React.ReactNode;
 }
 
@@ -87,6 +90,7 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
   ministries = defaultMinistries,
   accountGeographicLocation = null,
   usStaffGroup = UsStaffGroupEnum.NewStaff,
+  calculatedSolidMonthlySupport = null,
   children,
 }) => {
   return (
@@ -141,6 +145,14 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
             },
             Ministries: {
               ministries,
+            },
+            CalculatedSolidMonthlySupport: {
+              newStaffQuestionnaire: () => {
+                if (calculatedSolidMonthlySupport instanceof GraphQLError) {
+                  throw calculatedSolidMonthlySupport;
+                }
+                return { calculatedSolidMonthlySupport };
+              },
             },
           }}
           onCall={onCall}

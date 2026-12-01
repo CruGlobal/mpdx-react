@@ -37,6 +37,8 @@ export type NsoMpdQuestionnaireType = {
   hasSpouse: boolean;
   /** A submitted or deadline-locked questionnaire can be read but not changed. */
   readOnly: boolean;
+  /** Whether solid monthly support shows the 14 Month Report amount rather than a saved answer. */
+  solidMonthlySupportPrefilled: boolean;
   loading: boolean;
   isMutating: boolean;
   saveField: (
@@ -62,6 +64,21 @@ interface Props {
   children?: React.ReactNode;
 }
 
+/** Loads the questionnaire, showing the 14 Month Report prefill while it can still be edited. */
+const useLoadedQuestionnaire = (accountListId: string) => {
+  const { data, loading } = useNewStaffQuestionnaireQuery({
+    variables: { accountListId },
+  });
+  const savedQuestionnaire = data?.newStaffQuestionnaire;
+  // Past the deadline nothing saves either, so a locked questionnaire reads like a submitted one
+  const readOnly = !!(
+    savedQuestionnaire?.completed || savedQuestionnaire?.locked
+  );
+  const prefill = useSolidMonthlySupportPrefill(savedQuestionnaire, readOnly);
+
+  return { ...prefill, readOnly, loading };
+};
+
 export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
   const steps = useSteps();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -71,14 +88,8 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
 
   const accountListId = useAccountListId();
 
-  const { data: questionnaireData, loading } = useNewStaffQuestionnaireQuery({
-    variables: { accountListId },
-  });
-  const questionnaire = useSolidMonthlySupportPrefill(
-    questionnaireData?.newStaffQuestionnaire,
-  );
-  // Past the deadline nothing saves either, so a locked questionnaire reads like a submitted one
-  const readOnly = !!(questionnaire?.completed || questionnaire?.locked);
+  const { questionnaire, solidMonthlySupportPrefilled, readOnly, loading } =
+    useLoadedQuestionnaire(accountListId);
 
   const hasSpouse = getHasSpouse(questionnaire?.maritalStatus);
 
@@ -168,6 +179,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
+      solidMonthlySupportPrefilled,
       loading,
       isMutating,
       saveField,
@@ -185,6 +197,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
+      solidMonthlySupportPrefilled,
       loading,
       isMutating,
       saveField,

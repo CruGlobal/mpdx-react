@@ -36,7 +36,8 @@ export const VariantQuestions: React.FC = () => {
 
   const schema = useMemo(() => getVariantQuestionsSchema(t), [t]);
 
-  const { questionnaire } = useNsoMpdQuestionnaire();
+  const { questionnaire, solidMonthlySupportPrefilled } =
+    useNsoMpdQuestionnaire();
   const { spouseFirstName, variant } = questionnaire ?? {};
   const spouseName = spouseFirstName || t('your spouse');
 
@@ -101,9 +102,15 @@ export const VariantQuestions: React.FC = () => {
               'How much solid monthly support has {{spouseName}} raised?',
               { spouseName },
             )}
-            helperText={t(
-              "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.",
-            )}
+            helperText={
+              solidMonthlySupportPrefilled
+                ? t(
+                    "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.",
+                  )
+                : t(
+                    "Each partner's average monthly gift over the last 12 months, up to their commitment.",
+                  )
+            }
             startAdornment={<CurrencyAdornment />}
           />
           <NumberQuestion

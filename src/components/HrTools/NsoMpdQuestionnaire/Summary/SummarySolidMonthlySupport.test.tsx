@@ -1,26 +1,56 @@
-import { render } from '__tests__/util/testingLibraryReactMock';
+import { render, waitFor } from '__tests__/util/testingLibraryReactMock';
 import { NewStaffQuestionnaireVariantEnum } from 'src/graphql/types.generated';
 import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { Summary } from './Summary';
+
+const findSolidSupportRow = async (
+  findByRole: ReturnType<typeof render>['findByRole'],
+) =>
+  (
+    await findByRole('rowheader', { name: 'Solid monthly support raised' })
+  ).closest('tr');
 
 describe('Summary solid monthly support', () => {
   it('shows the 14 Month Report amount a senior staff spouse left as prefilled', async () => {
     const { findByRole } = render(
       <NsoMpdQuestionnaireTestWrapper
+        calculatedSolidMonthlySupport={7000}
         newStaffQuestionnaire={{
           variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
           solidMonthlySupport: null,
-          calculatedSolidMonthlySupport: 7000,
         }}
       >
         <Summary />
       </NsoMpdQuestionnaireTestWrapper>,
     );
 
-    const row = (
-      await findByRole('rowheader', { name: 'Solid monthly support raised' })
-    ).closest('tr');
-    expect(row).toHaveTextContent('$7,000');
+    const row = await findSolidSupportRow(findByRole);
+    await waitFor(() => expect(row).toHaveTextContent('$7,000'));
+  });
+
+  it('shows what was saved, not the report, once submitted', async () => {
+    const mutationSpy = jest.fn();
+    const { findByRole } = render(
+      <NsoMpdQuestionnaireTestWrapper
+        onCall={mutationSpy}
+        calculatedSolidMonthlySupport={7000}
+        newStaffQuestionnaire={{
+          variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+          completed: true,
+          completedAt: '2026-11-10T12:00:00Z',
+          solidMonthlySupport: null,
+        }}
+      >
+        <Summary />
+      </NsoMpdQuestionnaireTestWrapper>,
+    );
+
+    expect(await findSolidSupportRow(findByRole)).toHaveTextContent(
+      'No value provided',
+    );
+    expect(mutationSpy).not.toHaveGraphqlOperation(
+      'CalculatedSolidMonthlySupport',
+    );
   });
 
   it('leaves the row out for a variant that is not asked', async () => {

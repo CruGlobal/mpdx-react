@@ -51,7 +51,5 @@ query NewStaffQuestionnaire($accountListId: ID!) {
   newStaffQuestionnaire(accountListId: $accountListId) {
     ...NewStaffInformationFields
     ...NewStaffQuestionnaireFields
-    # Runs the 14 Month Report, so it stays out of the fields fragment the autosave mutation returns
-    calculatedSolidMonthlySupport
   }
 }
