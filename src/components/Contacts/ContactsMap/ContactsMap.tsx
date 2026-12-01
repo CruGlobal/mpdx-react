@@ -25,7 +25,7 @@ import {
   ContactsContext,
   ContactsType,
 } from '../ContactsContext/ContactsContext';
-import { OpenStreetMapCreditControl } from './OpenStreetMapCredit';
+import { useOpenStreetMapCredit } from './OpenStreetMapCredit';
 
 const InlineTypography = styled(Typography)(() => ({
   display: 'inline',
@@ -72,16 +72,15 @@ export const ContactsMap: React.FC = ({}) => {
   const { contactStatuses } = useContactPartnershipStatuses();
   const { buildContactUrl } = useContactPanel();
 
-  const [creditControl, setCreditControl] = useState<HTMLDivElement | null>(
-    null,
-  );
+  const { addCreditControl, credit } = useOpenStreetMapCredit();
 
-  const onMapLoad = useCallback((map: google.maps.Map) => {
-    mapRef.current = map;
-    const div = document.createElement('div');
-    map.controls[window.google.maps.ControlPosition.BOTTOM_RIGHT].push(div);
-    setCreditControl(div);
-  }, []);
+  const onMapLoad = useCallback(
+    (map: google.maps.Map) => {
+      mapRef.current = map;
+      addCreditControl(map);
+    },
+    [addCreditControl],
+  );
 
   const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
@@ -183,7 +182,7 @@ export const ContactsMap: React.FC = ({}) => {
           {t('Zoom to Fit')}
         </ZoomToFitButton>
       )}
-      <OpenStreetMapCreditControl container={creditControl} />
+      {credit}
       <GoogleMap
         mapContainerStyle={mapContainerStyle}
         id="map"

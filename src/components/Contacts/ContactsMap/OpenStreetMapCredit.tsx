@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Box, Link } from '@mui/material';
 import { createPortal } from 'react-dom';
 import { Trans, useTranslation } from 'react-i18next';
@@ -39,7 +39,18 @@ export const OpenStreetMapCredit: React.FC = () => {
   );
 };
 
-export const OpenStreetMapCreditControl: React.FC<{
-  container: HTMLElement | null;
-}> = ({ container }) =>
-  container ? createPortal(<OpenStreetMapCredit />, container) : null;
+export const useOpenStreetMapCredit = () => {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+
+  const addCreditControl = useCallback((map: google.maps.Map) => {
+    const div = document.createElement('div');
+    map.controls[window.google.maps.ControlPosition.BOTTOM_RIGHT].push(div);
+    setContainer(div);
+  }, []);
+
+  const credit = container
+    ? createPortal(<OpenStreetMapCredit />, container)
+    : null;
+
+  return { addCreditControl, credit };
+};
