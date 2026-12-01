@@ -9,7 +9,10 @@ import {
   MpdGoalMiscConstantLabelEnum,
 } from 'src/graphql/types.generated';
 import { GoalCalculatorConstantsQuery } from './goalCalculatorConstants.generated';
-import { useGoalCalculatorConstants } from './useGoalCalculatorConstants';
+import {
+  isUsGeographicLocation,
+  useGoalCalculatorConstants,
+} from './useGoalCalculatorConstants';
 
 const mockData = {
   constant: {
@@ -385,5 +388,107 @@ describe('useGoalCalculatorConstants', () => {
         unavailable: false,
       });
     });
+  });
+});
+
+// Every location in the production constants table as of 12/1/2026 (MPDX-10430)
+describe('isUsGeographicLocation', () => {
+  it.each([
+    'Amherst, MA',
+    'Anchorage, AK',
+    'Atlanta, GA',
+    'Austin, TX',
+    'Beaufort, SC',
+    'Bellingham, WA',
+    'Bend, OR',
+    'Berkeley, CA',
+    'Boston, MA',
+    'Boulder, CO',
+    'Bozeman, MT',
+    'Buffalo, NY',
+    'Burlington, VT',
+    'Chapel Hill, NC',
+    'Charleston, SC',
+    'Charlottesville, VA',
+    'Chicago, IL',
+    'Chico, CA',
+    'Clovis, CA',
+    'Clovis,CA',
+    'Colorado Springs, CO',
+    'Corvallis, OR',
+    'Davis, CA',
+    'Denver, CO',
+    'Eugene, OR',
+    'Fort Collins, CO',
+    'Hilo, HI',
+    'Honolulu, HI',
+    'Ithaca, NY',
+    'Long Beach, CA',
+    'Los Angeles, CA',
+    'Manchester, NH',
+    'Miami, FL',
+    'Minneapolis, MN',
+    'Monterey, CA',
+    'Naples, FL',
+    'New Haven, CT',
+    'New York City',
+    'Newark, NJ',
+    'None',
+    'Orange Co, CA',
+    'Orange, CA',
+    'Orlando, FL',
+    'Philadelphia, PA',
+    'Phoenix, AZ',
+    'Plano, TX',
+    'Portland, ME',
+    'Portland, OR',
+    'Providence, RI',
+    'Riverside, CA',
+    'Sacramento, CA',
+    'Salt Lake City, UT',
+    'San Diego, CA',
+    'San Francisco, CA',
+    'San Jose, CA',
+    'San Luis Obispo, CA',
+    'Santa Barbara, CA',
+    'Santa Fe, NM',
+    'Seattle, WA',
+    'Washington, D.C.',
+    'West Chester, PA',
+  ])('keeps the US location %s', (location) => {
+    expect(isUsGeographicLocation(location)).toBe(true);
+  });
+
+  it.each([
+    'Albania',
+    'Australia',
+    'Belarus',
+    'Bosnia',
+    'Croatia',
+    'Czech Republic',
+    'East Asia',
+    'Estonia',
+    'France',
+    'Germany',
+    'Greece',
+    'Hungary',
+    'Ireland',
+    'Italy',
+    'Japan',
+    'Lithuania',
+    'Netherlands',
+    'New Zealand',
+    'Orange Grove',
+    'Poland',
+    'Portugal',
+    'Russia',
+    'Singapore',
+    'Slovakia',
+    'Spain',
+    'Sweden',
+    'UK',
+    'Ukraine',
+  ])('drops the international location %s', (location) => {
+    expect(isUsGeographicLocation(location)).toBe(false);
   });
 });

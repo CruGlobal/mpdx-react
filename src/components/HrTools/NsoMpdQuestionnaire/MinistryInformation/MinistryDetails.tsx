@@ -4,7 +4,10 @@ import MuseumSharp from '@mui/icons-material/MuseumSharp';
 import { CircularProgress, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
-import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
+import {
+  isUsGeographicLocation,
+  useGoalCalculatorConstants,
+} from 'src/hooks/useGoalCalculatorConstants';
 import { LabeledField } from '../Shared/LabeledField';
 import { RadioQuestion } from '../Shared/RadioQuestion';
 import { SelectQuestion } from '../Shared/SelectQuestion';
@@ -17,8 +20,12 @@ export const MinistryDetails: React.FC = () => {
   const { ministries, loading: ministriesLoading } = useOneAppMinistries();
   const ministriesUnavailable = !ministriesLoading && ministries.length === 0;
 
+  // The questionnaire is for US assignments only
   const cities = useMemo(
-    () => Array.from(goalGeographicConstantMap.keys()),
+    () =>
+      Array.from(goalGeographicConstantMap.keys()).filter(
+        isUsGeographicLocation,
+      ),
     [goalGeographicConstantMap],
   );
 
@@ -112,7 +119,7 @@ export const MinistryDetails: React.FC = () => {
         row
         label={t('What type of assignment are you expecting?')}
         options={[
-          { value: 'FIELD', label: t('Field') },
+          { value: 'FIELD', label: t('Field (Campus Ministry)') },
           { value: 'OFFICE', label: t('Office') },
         ]}
       />

@@ -3,7 +3,10 @@ import { Box, SxProps, Theme, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 import { useFormikContext } from 'formik';
 import { useTranslation } from 'react-i18next';
-import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
+import {
+  isUsGeographicLocation,
+  useGoalCalculatorConstants,
+} from 'src/hooks/useGoalCalculatorConstants';
 import { useFormatters } from '../../../Shared/useFormatters';
 import { GoalSettingsNumberField } from '../Fields/GoalSettingsNumberField';
 import { GoalSettingsSelect, SelectOption } from '../Fields/GoalSettingsSelect';
@@ -43,10 +46,10 @@ export const FinancialInformationSection: React.FC<
 
   const geographicLocationOptions = useMemo<SelectOption[]>(
     () =>
-      Array.from(goalGeographicConstantMap.keys(), (location) => ({
-        value: location,
-        label: location,
-      })),
+      // New staff goals are for US assignments only
+      Array.from(goalGeographicConstantMap.keys())
+        .filter(isUsGeographicLocation)
+        .map((location) => ({ value: location, label: location })),
     [goalGeographicConstantMap],
   );
 
