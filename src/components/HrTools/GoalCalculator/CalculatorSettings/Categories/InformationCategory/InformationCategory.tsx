@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Box } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import { TFunction, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useGetUserQuery } from 'src/components/User/GetUser.generated';
 import {
@@ -16,6 +16,75 @@ import { hasStaffSpouse } from '../../../Shared/calculateTotals';
 import { InformationCategoryFinancialForm } from './InformationCategoryForm/InformationCategoryFinancialForm';
 import { InformationCategoryPersonalForm } from './InformationCategoryForm/InformationCategoryPersonalForm';
 
+const informationSchema = (t: TFunction) =>
+  yup.object({
+    // Personal validation
+    firstName: yup.string(),
+    spouseFirstName: yup.string(),
+    lastName: yup.string(),
+    geographicLocation: yup.string(),
+    role: yup
+      .string()
+      .oneOf(
+        Object.values(GoalCalculationRole),
+        t('Role must be one of the options'),
+      ),
+    ministryLocation: yup.string(),
+    familySize: yup
+      .string()
+      .oneOf(
+        Object.values(MpdGoalBenefitsConstantSizeEnum),
+        t('Family Size must be one of the options'),
+      ),
+    benefitsPlan: yup
+      .string()
+      .oneOf(
+        Object.values(MpdGoalBenefitsConstantPlanEnum),
+        t('Benefits Plan must be one of the options'),
+      ),
+    yearsOnStaff: integer(t('Years on Staff'), t),
+    spouseYearsOnStaff: integer(t('Spouse Years on Staff'), t),
+    age: yup
+      .string()
+      .oneOf(
+        Object.values(GoalCalculationAge),
+        t('Age must be one of the options'),
+      ),
+    spouseAge: yup
+      .string()
+      .oneOf(
+        Object.values(GoalCalculationAge),
+        t('Spouse Age must be one of the options'),
+      ),
+    childrenNamesAges: yup.string(),
+
+    // Financial validation
+    netPaycheckAmount: amount(t('Net Payment Per Paycheck'), t),
+    spouseNetPaycheckAmount: amount(t('Spouse Net Payment Per Paycheck'), t),
+    taxesPercentage: percentage(t('Taxes'), t),
+    spouseTaxesPercentage: percentage(t('Spouse Taxes'), t),
+    secaExempt: yup.boolean(),
+    spouseSecaExempt: yup.boolean(),
+    rothContributionPercentage: percentage(t('Roth 403(b) Contributions'), t),
+    spouseRothContributionPercentage: percentage(
+      t('Spouse Roth 403(b) Contributions'),
+      t,
+    ),
+    traditionalContributionPercentage: percentage(
+      t('Traditional 403(b) Contributions'),
+      t,
+    ),
+    spouseTraditionalContributionPercentage: percentage(
+      t('Spouse Traditional 403(b) Contributions'),
+      t,
+    ),
+    mhaAmount: amount(t('Housing Allowance (MHA) Per Paycheck'), t),
+    spouseMhaAmount: amount(
+      t('Spouse Housing Allowance (MHA) Per Paycheck'),
+      t,
+    ),
+  });
+
 export const InformationCategory: React.FC = () => {
   const { t } = useTranslation();
   const { data: userData } = useGetUserQuery();
@@ -23,83 +92,7 @@ export const InformationCategory: React.FC = () => {
     goalCalculationResult: { data },
   } = useGoalCalculator();
 
-  const validationSchema = useMemo(
-    () =>
-      yup.object({
-        // Personal validation
-        firstName: yup.string(),
-        spouseFirstName: yup.string(),
-        lastName: yup.string(),
-        geographicLocation: yup.string(),
-        role: yup
-          .string()
-          .oneOf(
-            Object.values(GoalCalculationRole),
-            t('Role must be one of the options'),
-          ),
-        ministryLocation: yup.string(),
-        familySize: yup
-          .string()
-          .oneOf(
-            Object.values(MpdGoalBenefitsConstantSizeEnum),
-            t('Family Size must be one of the options'),
-          ),
-        benefitsPlan: yup
-          .string()
-          .oneOf(
-            Object.values(MpdGoalBenefitsConstantPlanEnum),
-            t('Benefits Plan must be one of the options'),
-          ),
-        yearsOnStaff: integer(t('Years on Staff'), t),
-        spouseYearsOnStaff: integer(t('Spouse Years on Staff'), t),
-        age: yup
-          .string()
-          .oneOf(
-            Object.values(GoalCalculationAge),
-            t('Age must be one of the options'),
-          ),
-        spouseAge: yup
-          .string()
-          .oneOf(
-            Object.values(GoalCalculationAge),
-            t('Spouse Age must be one of the options'),
-          ),
-        childrenNamesAges: yup.string(),
-
-        // Financial validation
-        netPaycheckAmount: amount(t('Net Payment Per Paycheck'), t),
-        spouseNetPaycheckAmount: amount(
-          t('Spouse Net Payment Per Paycheck'),
-          t,
-        ),
-        taxesPercentage: percentage(t('Taxes'), t),
-        spouseTaxesPercentage: percentage(t('Spouse Taxes'), t),
-        secaExempt: yup.boolean(),
-        spouseSecaExempt: yup.boolean(),
-        rothContributionPercentage: percentage(
-          t('Roth 403(b) Contributions'),
-          t,
-        ),
-        spouseRothContributionPercentage: percentage(
-          t('Spouse Roth 403(b) Contributions'),
-          t,
-        ),
-        traditionalContributionPercentage: percentage(
-          t('Traditional 403(b) Contributions'),
-          t,
-        ),
-        spouseTraditionalContributionPercentage: percentage(
-          t('Spouse Traditional 403(b) Contributions'),
-          t,
-        ),
-        mhaAmount: amount(t('Housing Allowance (MHA) Per Paycheck'), t),
-        spouseMhaAmount: amount(
-          t('Spouse Housing Allowance (MHA) Per Paycheck'),
-          t,
-        ),
-      }),
-    [t],
-  );
+  const validationSchema = useMemo(() => informationSchema(t), [t]);
 
   const hasSpouse = hasStaffSpouse(data?.goalCalculation.familySize);
   const firstName = data?.goalCalculation.firstName;

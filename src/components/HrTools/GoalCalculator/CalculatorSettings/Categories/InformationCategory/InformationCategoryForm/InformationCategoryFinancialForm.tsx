@@ -28,18 +28,8 @@ interface InformationCategoryFinancialFormProps {
   isSpouse?: boolean;
 }
 
-export const InformationCategoryFinancialForm: React.FC<
-  InformationCategoryFinancialFormProps
-> = ({ schema, isSpouse }) => {
+const FinancialFormIntro: React.FC<{ isSpouse?: boolean }> = ({ isSpouse }) => {
   const { t } = useTranslation();
-  const {
-    setRightPanelContent,
-    goalCalculationResult: { data },
-    isReadOnly,
-  } = useGoalCalculator();
-
-  const saveField = useSaveField();
-  const secaField = isSpouse ? 'spouseSecaExempt' : 'secaExempt';
 
   return (
     <>
@@ -80,6 +70,26 @@ export const InformationCategoryFinancialForm: React.FC<
           </Trans>
         )}
       </Typography>
+    </>
+  );
+};
+
+export const InformationCategoryFinancialForm: React.FC<
+  InformationCategoryFinancialFormProps
+> = ({ schema, isSpouse }) => {
+  const { t } = useTranslation();
+  const {
+    setRightPanelContent,
+    goalCalculationResult: { data },
+    isReadOnly,
+  } = useGoalCalculator();
+
+  const saveField = useSaveField();
+  const secaField = isSpouse ? 'spouseSecaExempt' : 'secaExempt';
+
+  return (
+    <>
+      <FinancialFormIntro isSpouse={isSpouse} />
       <Grid container spacing={3}>
         <Grid size={12}>
           <AutosaveTextField
