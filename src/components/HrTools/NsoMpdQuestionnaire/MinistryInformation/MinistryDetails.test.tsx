@@ -5,10 +5,16 @@ import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { MinistryDetails } from './MinistryDetails';
 
-const TestComponent: React.FC<{ onCall?: MockLinkCallHandler }> = ({
-  onCall,
-}) => (
-  <NsoMpdQuestionnaireTestWrapper onCall={onCall}>
+const TestComponent: React.FC<{
+  onCall?: MockLinkCallHandler;
+  newStaffQuestionnaire?: React.ComponentProps<
+    typeof NsoMpdQuestionnaireTestWrapper
+  >['newStaffQuestionnaire'];
+}> = ({ onCall, newStaffQuestionnaire }) => (
+  <NsoMpdQuestionnaireTestWrapper
+    onCall={onCall}
+    newStaffQuestionnaire={newStaffQuestionnaire}
+  >
     <MinistryDetails />
   </NsoMpdQuestionnaireTestWrapper>
 );
@@ -51,6 +57,26 @@ describe('MinistryDetails', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ['locked', { locked: true }],
+    ['submitted', { completed: true }],
+  ])(
+    'hides the best-guess box when the questionnaire is %s',
+    async (_, newStaffQuestionnaire) => {
+      const { getByRole, queryByText } = render(
+        <TestComponent newStaffQuestionnaire={newStaffQuestionnaire} />,
+      );
+
+      const location = getByRole('textbox', {
+        name: 'What city is your expected ministry assignment in?',
+      });
+      await waitFor(() => expect(location).toBeDisabled());
+      expect(
+        queryByText("No final placement yet? That's okay."),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('marks the location field as required', () => {
     const { getByRole } = render(<TestComponent />);

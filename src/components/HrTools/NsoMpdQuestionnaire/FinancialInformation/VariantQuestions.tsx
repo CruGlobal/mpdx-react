@@ -117,17 +117,22 @@ export const VariantQuestions: React.FC = () => {
                 spouseName,
               },
             )}
-            helperText={t('Please enter zero if you have not requested MHA.')}
+            helperText={t(
+              'Please enter zero if {{spouseName}} has not requested MHA.',
+              { spouseName },
+            )}
             startAdornment={<CurrencyAdornment />}
           />
           <NumberQuestion
             fieldName="staffConferenceTransfer"
             schema={schema}
             question={t(
-              'How much do you set aside automatically each month for biannual staff conference?',
+              'How much does {{spouseName}} set aside automatically each month for biannual staff conference?',
+              { spouseName },
             )}
             helperText={t(
-              'Please enter zero if you do not have a monthly amount taken out of your staff account for staff conference.',
+              'Please enter zero if {{spouseName}} does not have a monthly amount taken out of their staff account for staff conference.',
+              { spouseName },
             )}
             startAdornment={<CurrencyAdornment />}
           />
@@ -135,10 +140,12 @@ export const VariantQuestions: React.FC = () => {
             fieldName="accountTransfers"
             schema={schema}
             question={t(
-              'How much do you transfer in giving to other staff each month from your staff account?',
+              'How much does {{spouseName}} transfer in giving to other staff each month from their staff account?',
+              { spouseName },
             )}
             helperText={t(
-              'Please enter zero if you do not transfer money from your staff account each month as giving to other staff.',
+              'Please enter zero if {{spouseName}} does not transfer money from their staff account each month as giving to other staff.',
+              { spouseName },
             )}
             startAdornment={<CurrencyAdornment />}
           />

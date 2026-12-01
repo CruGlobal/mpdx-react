@@ -13,6 +13,7 @@ import * as yup from 'yup';
 import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
 import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
 import { LabeledField } from '../Shared/LabeledField';
+import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { RadioQuestion } from '../Shared/RadioQuestion';
 import { SelectQuestion } from '../Shared/SelectQuestion';
 import { useQuestionnaireAutoSave } from '../Shared/useQuestionnaireAutoSave';
@@ -20,6 +21,7 @@ import { useOneAppMinistries } from './useOneAppMinistries';
 
 export const MinistryDetails: React.FC = () => {
   const { t } = useTranslation();
+  const { readOnly } = useNsoMpdQuestionnaire();
   const { goalGeographicConstantMap, loading } = useGoalCalculatorConstants();
   const { ministries, loading: ministriesLoading } = useOneAppMinistries();
   const ministriesUnavailable = !ministriesLoading && ministries.length === 0;
@@ -65,12 +67,14 @@ export const MinistryDetails: React.FC = () => {
 
   return (
     <Stack spacing={4}>
-      <Alert severity="info">
-        <AlertTitle>{t("No final placement yet? That's okay.")}</AlertTitle>
-        {t(
-          'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
-        )}
-      </Alert>
+      {!readOnly && (
+        <Alert severity="info">
+          <AlertTitle>{t("No final placement yet? That's okay.")}</AlertTitle>
+          {t(
+            'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+          )}
+        </Alert>
+      )}
 
       <SelectQuestion
         fieldName="ministryName"
