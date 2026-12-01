@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { NewStaffQuestionnaire } from '../NsoMpdQuestionnaireContext';
 
 /**
@@ -15,3 +16,11 @@ export const withSolidMonthlySupportPrefill = (
       questionnaire.calculatedSolidMonthlySupport ??
       null,
   };
+
+export const useSolidMonthlySupportPrefill = (
+  questionnaire: NewStaffQuestionnaire | undefined,
+): NewStaffQuestionnaire =>
+  useMemo(
+    () => withSolidMonthlySupportPrefill(questionnaire ?? null),
+    [questionnaire],
+  );

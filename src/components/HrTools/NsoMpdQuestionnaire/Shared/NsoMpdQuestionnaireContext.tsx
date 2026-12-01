@@ -16,7 +16,7 @@ import {
 } from './NewStaffQuestionnaire.generated';
 import { useUpdateNewStaffQuestionnaireMutation } from './UpdateNewStaffQuestionnaire.generated';
 import { getHasSpouse } from './helpers/getHasSpouse';
-import { withSolidMonthlySupportPrefill } from './helpers/withSolidMonthlySupportPrefill';
+import { useSolidMonthlySupportPrefill } from './helpers/withSolidMonthlySupportPrefill';
 import { getCompletionPercentage } from './stepCompletion';
 import { NsoMpdQuestionnaireStep, useSteps } from './useSteps';
 
@@ -74,12 +74,8 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
   const { data: questionnaireData, loading } = useNewStaffQuestionnaireQuery({
     variables: { accountListId },
   });
-  const questionnaire = useMemo(
-    () =>
-      withSolidMonthlySupportPrefill(
-        questionnaireData?.newStaffQuestionnaire ?? null,
-      ),
-    [questionnaireData],
+  const questionnaire = useSolidMonthlySupportPrefill(
+    questionnaireData?.newStaffQuestionnaire,
   );
   // Past the deadline nothing saves either, so a locked questionnaire reads like a submitted one
   const readOnly = !!(questionnaire?.completed || questionnaire?.locked);
