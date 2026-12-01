@@ -8,6 +8,7 @@ import { useLocale } from 'src/hooks/useLocale';
 import { dateFormat } from 'src/lib/intlFormat';
 import { deadlineFormat } from '../../Shared/questionnaireDeadline';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
+import { getTrainingDisplayName } from '../Shared/helpers/getTrainingDisplayName';
 
 const DateBox: React.FC<{
   icon: React.ReactNode;
@@ -43,8 +44,8 @@ export const TrainingDates: React.FC = () => {
     return null;
   }
 
-  const { trainingName, trainingStartDate, deadline, locked, completed } =
-    questionnaire;
+  const { trainingStartDate, deadline, locked, completed } = questionnaire;
+  const trainingName = getTrainingDisplayName(questionnaire.trainingName);
   const showTraining = !!trainingName && !!trainingStartDate;
   // A locked form explains itself on every step (DeadlineNotice); a submitted one has no due date
   const showDue = !!deadline && !locked && !completed;

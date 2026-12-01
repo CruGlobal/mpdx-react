@@ -51,6 +51,18 @@ describe('Summary of a submitted questionnaire', () => {
     );
   });
 
+  it('drops "Only" from the training name, since IBS attendees get their goal at NSO too', async () => {
+    const { findByText } = render(
+      <TestComponent trainingName="Winter 2027 NSO Only" />,
+    );
+
+    expect(
+      await findByText(
+        "You'll receive your support goal at Winter 2027 NSO that begins on Jan 5, 2027.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('leaves out the start date when the training has none', async () => {
     const { findByText } = render(<TestComponent trainingStartDate={null} />);
 

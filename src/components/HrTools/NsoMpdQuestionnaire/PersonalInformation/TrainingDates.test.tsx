@@ -38,6 +38,15 @@ describe('TrainingDates', () => {
     expect(getByText('Starting on Jan 5, 2027')).toBeInTheDocument();
   });
 
+  it('drops a trailing "Only" from the training name', async () => {
+    const { findByText } = renderDates({
+      trainingName: 'Winter 2027 NSO Only',
+      trainingStartDate: '2027-01-05',
+    });
+
+    expect(await findByText('Winter 2027 NSO')).toBeInTheDocument();
+  });
+
   it('leaves out the start date when there is no training name', async () => {
     const { findByText, queryByText } = renderDates({
       trainingName: null,

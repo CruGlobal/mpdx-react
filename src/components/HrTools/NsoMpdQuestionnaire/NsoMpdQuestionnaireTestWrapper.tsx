@@ -136,6 +136,7 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
                   { location: 'Atlanta, GA' },
                   { location: 'Miami, FL' },
                   { location: 'None' },
+                  { location: 'Singapore' },
                 ],
               },
             },
