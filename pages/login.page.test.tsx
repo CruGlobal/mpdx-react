@@ -35,7 +35,6 @@ const Components = ({ props, mutationSpy }: ComponentsProps) => (
 );
 
 describe('Login - OKTA', () => {
-  process.env.AUTH_PROVIDER = 'OKTA';
   const setHeaderMock = jest.fn();
   const context = {
     query: {
@@ -83,9 +82,7 @@ describe('Login - OKTA', () => {
       )) as GetServerSidePropsReturn;
 
       expect(props).toEqual({
-        signInAuthProviderId: 'okta',
         immediateSignIn: false,
-        isOkta: true,
       });
       expect(redirect).toBeUndefined();
     });
@@ -102,9 +99,7 @@ describe('Login - OKTA', () => {
       )) as GetServerSidePropsReturn;
 
       expect(props).toEqual({
-        signInAuthProviderId: 'okta',
         immediateSignIn: false,
-        isOkta: true,
       });
       expect(redirect).toBeUndefined();
     });
@@ -117,9 +112,7 @@ describe('Login - OKTA', () => {
       )) as GetServerSidePropsReturn;
 
       expect(props).toEqual({
-        signInAuthProviderId: 'okta',
         immediateSignIn: true,
-        isOkta: true,
       });
       expect(redirect).toBeUndefined();
       expect(setHeaderMock).toHaveBeenCalledWith(
@@ -177,9 +170,7 @@ describe('Login - OKTA', () => {
     const { getByText } = render(
       <Components
         props={{
-          signInAuthProviderId: 'okta',
           immediateSignIn: false,
-          isOkta: true,
         }}
       />,
     );

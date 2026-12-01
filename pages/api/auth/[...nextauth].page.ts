@@ -60,29 +60,22 @@ if (AUTH_PROVIDER !== 'OKTA') {
   throw new Error('AUTH_PROVIDER environment variable needs to equal "OKTA"');
 }
 
-if (
-  AUTH_PROVIDER === 'OKTA' &&
-  (!OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET || !OKTA_ISSUER)
-) {
+if (!OKTA_CLIENT_ID || !OKTA_CLIENT_SECRET || !OKTA_ISSUER) {
   throw new Error(
     'OKTA_CLIENT_ID, OKTA_CLIENT_SECRET or OKTA_ISSUER envs not defined',
   );
 }
 
-const providersArray: NextAuthOptions['providers'] = [];
-
-if (AUTH_PROVIDER === 'OKTA') {
-  providersArray.push(
-    OktaProvider({
-      clientId: OKTA_CLIENT_ID ?? '',
-      clientSecret: OKTA_CLIENT_SECRET ?? '',
-      issuer: OKTA_ISSUER ?? '',
-      authorization: { params: { scope: 'openid email profile' } },
-      token: { params: { scope: 'openid email profile' } },
-      userinfo: { params: { scope: 'openid email profile' } },
-    }),
-  );
-}
+const providersArray: NextAuthOptions['providers'] = [
+  OktaProvider({
+    clientId: OKTA_CLIENT_ID ?? '',
+    clientSecret: OKTA_CLIENT_SECRET ?? '',
+    issuer: OKTA_ISSUER ?? '',
+    authorization: { params: { scope: 'openid email profile' } },
+    token: { params: { scope: 'openid email profile' } },
+    userinfo: { params: { scope: 'openid email profile' } },
+  }),
+];
 
 const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
   const options: NextAuthOptions = {
@@ -197,7 +190,7 @@ const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
         if (url.startsWith(baseUrl)) {
           return url;
         }
-        if (url === 'signOut' && AUTH_PROVIDER === 'OKTA') {
+        if (url === 'signOut') {
           return `https://signon.okta.com/login/signout?fromURI=${encodeURIComponent(
             process.env.OKTA_SIGNOUT_REDIRECT_URL ?? '',
           )}`;

@@ -51,4 +51,32 @@ describe('NextAuth startup guards', () => {
       );
     },
   );
+
+  describe('options', () => {
+    const getOptions = () => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { default: Auth } = require('./[...nextauth].page');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const NextAuth = require('next-auth') as jest.Mock;
+      Auth({}, {});
+      return NextAuth.mock.calls[0][2];
+    };
+
+    it('configures only the Okta provider', () => {
+      expect(getOptions().providers).toEqual([{ id: 'okta' }]);
+    });
+
+    it('sends sign out to the Okta sign-out URL', () => {
+      process.env.OKTA_SIGNOUT_REDIRECT_URL = 'https://mpdx.org/login';
+
+      expect(
+        getOptions().callbacks.redirect({
+          url: 'signOut',
+          baseUrl: 'https://mpdx.org',
+        }),
+      ).toBe(
+        'https://signon.okta.com/login/signout?fromURI=https%3A%2F%2Fmpdx.org%2Flogin',
+      );
+    });
+  });
 });
