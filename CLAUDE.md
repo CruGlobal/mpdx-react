@@ -168,10 +168,7 @@ return <h1>{t('Dashboard')}</h1>;
 
 ## Authentication & Environment
 
-The app supports two auth providers via `AUTH_PROVIDER` env var:
-
-- `OKTA` (default) - requires `OKTA_*` variables
-- `API_OAUTH` - requires `API_OAUTH_*` variables
+The app signs in with Okta (`AUTH_PROVIDER=OKTA`), which requires the `OKTA_*` variables.
 
 Critical environment setup:
 
