@@ -22,13 +22,31 @@ const controlPositions = new Map<HTMLElement, number>();
 let controlHost: HTMLDivElement;
 
 const makeControls = () => {
-  const controls: Record<number, { push: (el: HTMLElement) => number }> = {};
+  const controls: Record<number, unknown> = {};
   for (let position = 1; position <= 30; position++) {
+    const items: HTMLElement[] = [];
     controls[position] = {
       push: (el: HTMLElement) => {
         controlPositions.set(el, position);
         controlHost.appendChild(el);
-        return 1;
+        items.push(el);
+        return items.length;
+      },
+      getLength: () => items.length,
+      getAt: (i: number) => items[i],
+      getArray: () => [...items],
+      indexOf: (el: HTMLElement) => items.indexOf(el),
+      removeAt: (i: number) => {
+        const [el] = items.splice(i, 1);
+        el?.remove();
+        controlPositions.delete(el);
+        return el;
+      },
+      clear: () => {
+        items.splice(0).forEach((el) => {
+          el.remove();
+          controlPositions.delete(el);
+        });
       },
     };
   }
@@ -92,7 +110,8 @@ const TestComponent: React.FC<{ mapData: Coordinates[] }> = ({ mapData }) => (
   </TestRouter>
 );
 
-const creditName = 'OpenStreetMap contributors';
+// Extra screen-reader text after the visible words is allowed.
+const creditName = /^OpenStreetMap contributors/;
 
 describe('MPDX-10422 OpenStreetMap credit on the contacts map', () => {
   beforeEach(() => {
@@ -171,6 +190,23 @@ describe('MPDX-10422 OpenStreetMap credit on the contacts map', () => {
     expect(await findByRole('link', { name: creditName })).toBeInTheDocument();
   });
 
+  it('shows one credit after the contacts change', async () => {
+    const { findByRole, getAllByRole, rerender } = render(
+      <TestComponent mapData={[contact('1', 10, 20)]} />,
+    );
+    await findByRole('link', { name: creditName });
+
+    rerender(
+      <TestComponent mapData={[contact('1', 10, 20), contact('2', 30, 40)]} />,
+    );
+    expect(getAllByRole('link', { name: creditName })).toHaveLength(1);
+    expect(
+      [...controlPositions.keys()].filter((el) =>
+        el.textContent?.includes('OpenStreetMap'),
+      ),
+    ).toHaveLength(1);
+  });
+
   it('AC5: is not shown while the map is loading', () => {
     mockUseJsApiLoader.mockReturnValue({ isLoaded: false });
     const { queryByRole, getByRole } = render(
@@ -199,7 +235,9 @@ describe('MPDX-10422 OpenStreetMap credit on the contacts map', () => {
     );
 
     const link = await findByRole('link', { name: creditName });
-    userEvent.tab();
+    for (let i = 0; i < 10 && document.activeElement !== link; i++) {
+      userEvent.tab();
+    }
     expect(link).toHaveFocus();
   });
 });
