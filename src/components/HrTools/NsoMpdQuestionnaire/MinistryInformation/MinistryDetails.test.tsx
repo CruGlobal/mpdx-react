@@ -39,6 +39,19 @@ describe('MinistryDetails', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells staff without a final placement to answer with their best guess', () => {
+    const { getByText } = render(<TestComponent />);
+
+    expect(
+      getByText("No final placement yet? That's okay."),
+    ).toBeInTheDocument();
+    expect(
+      getByText(
+        'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('marks the location field as required', () => {
     const { getByRole } = render(<TestComponent />);
 

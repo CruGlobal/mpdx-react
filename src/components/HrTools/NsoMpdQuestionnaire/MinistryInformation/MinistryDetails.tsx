@@ -1,7 +1,13 @@
 import React, { useMemo } from 'react';
 import LocationOn from '@mui/icons-material/LocationOn';
 import MuseumSharp from '@mui/icons-material/MuseumSharp';
-import { CircularProgress, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  AlertTitle,
+  CircularProgress,
+  Stack,
+  TextField,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
@@ -59,6 +65,13 @@ export const MinistryDetails: React.FC = () => {
 
   return (
     <Stack spacing={4}>
+      <Alert severity="info">
+        <AlertTitle>{t("No final placement yet? That's okay.")}</AlertTitle>
+        {t(
+          'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+        )}
+      </Alert>
+
       <SelectQuestion
         fieldName="ministryName"
         schema={schema}
