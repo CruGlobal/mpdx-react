@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Formik } from 'formik';
 import {
   NsGoalCalculatorTestWrapper,
+  NsGoalCalculatorTestWrapperProps,
   defaultGoalCalculation,
 } from '../../NsGoalCalculatorTestWrapper';
 import { GoalSettingsSectionProps } from '../goalSettingsSectionProps';
@@ -20,10 +21,12 @@ const defaultProps: GoalSettingsSectionProps = {
   attendee: null,
 };
 
-const TestComponent: React.FC<Partial<GoalSettingsSectionProps>> = (
-  overrides,
-) => (
-  <NsGoalCalculatorTestWrapper>
+const TestComponent: React.FC<
+  Partial<GoalSettingsSectionProps> & {
+    constantsMock?: NsGoalCalculatorTestWrapperProps['constantsMock'];
+  }
+> = ({ constantsMock, ...overrides }) => (
+  <NsGoalCalculatorTestWrapper constantsMock={constantsMock}>
     <Formik
       initialValues={{
         annualRequestedSalary: 0,
@@ -152,6 +155,28 @@ describe('FinancialInformationSection', () => {
     expect(
       await findByRole('option', { name: 'Orlando, FL' }),
     ).toBeInTheDocument();
+  });
+
+  it('leaves international locations out of the geographic location options', async () => {
+    const { getByRole, findByRole, queryByRole } = render(
+      <TestComponent
+        constantsMock={{
+          mpdGoalGeographicConstants: [
+            { location: 'Orlando, FL', percentageMultiplier: 0.06 },
+            { location: 'Singapore', percentageMultiplier: 1.54 },
+          ],
+        }}
+      />,
+    );
+
+    userEvent.click(getByRole('combobox', { name: 'Geographic Location' }));
+
+    expect(
+      await findByRole('option', { name: 'Orlando, FL' }),
+    ).toBeInTheDocument();
+    expect(
+      queryByRole('option', { name: 'Singapore' }),
+    ).not.toBeInTheDocument();
   });
 
   it('clarifies that the Geographic Location field is the geographic multiplier', () => {

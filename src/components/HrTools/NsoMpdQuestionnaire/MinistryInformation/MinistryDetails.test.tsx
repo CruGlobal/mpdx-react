@@ -5,10 +5,16 @@ import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { MinistryDetails } from './MinistryDetails';
 
-const TestComponent: React.FC<{ onCall?: MockLinkCallHandler }> = ({
-  onCall,
-}) => (
-  <NsoMpdQuestionnaireTestWrapper onCall={onCall}>
+const TestComponent: React.FC<{
+  onCall?: MockLinkCallHandler;
+  newStaffQuestionnaire?: React.ComponentProps<
+    typeof NsoMpdQuestionnaireTestWrapper
+  >['newStaffQuestionnaire'];
+}> = ({ onCall, newStaffQuestionnaire }) => (
+  <NsoMpdQuestionnaireTestWrapper
+    onCall={onCall}
+    newStaffQuestionnaire={newStaffQuestionnaire}
+  >
     <MinistryDetails />
   </NsoMpdQuestionnaireTestWrapper>
 );
@@ -38,6 +44,39 @@ describe('MinistryDetails', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it('tells staff without a final placement to answer with their best guess', () => {
+    const { getByText } = render(<TestComponent />);
+
+    expect(
+      getByText("No final placement yet? That's okay."),
+    ).toBeInTheDocument();
+    expect(
+      getByText(
+        'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['locked', { locked: true }],
+    ['submitted', { completed: true }],
+  ])(
+    'hides the best-guess box when the questionnaire is %s',
+    async (_, newStaffQuestionnaire) => {
+      const { getByRole, queryByText } = render(
+        <TestComponent newStaffQuestionnaire={newStaffQuestionnaire} />,
+      );
+
+      const location = getByRole('textbox', {
+        name: 'What city is your expected ministry assignment in?',
+      });
+      await waitFor(() => expect(location).toBeDisabled());
+      expect(
+        queryByText("No final placement yet? That's okay."),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('marks the location field as required', () => {
     const { getByRole } = render(<TestComponent />);
@@ -101,10 +140,31 @@ describe('MinistryDetails', () => {
     expect(getByRole('option', { name: 'Miami, FL' })).toBeInTheDocument();
   });
 
-  it('offers Field and Office assignment types', () => {
+  it('leaves international locations out of the nearest-city options', async () => {
+    const { findByRole, queryByRole } = render(<TestComponent />);
+
+    const cityCombobox = await findByRole('combobox', {
+      name: 'Is your ministry assignment location within 50 miles of one of these cities?',
+    });
+    await waitFor(() =>
+      expect(cityCombobox).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    userEvent.click(cityCombobox);
+
+    expect(
+      await findByRole('option', { name: 'Atlanta, GA' }),
+    ).toBeInTheDocument();
+    expect(
+      queryByRole('option', { name: 'Singapore' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers Field (Campus Ministry) and Office assignment types', () => {
     const { getByRole } = render(<TestComponent />);
 
-    expect(getByRole('radio', { name: 'Field' })).toBeInTheDocument();
+    expect(
+      getByRole('radio', { name: 'Field (Campus Ministry)' }),
+    ).toBeInTheDocument();
     expect(getByRole('radio', { name: 'Office' })).toBeInTheDocument();
   });
 
@@ -112,7 +172,7 @@ describe('MinistryDetails', () => {
     const mutationSpy = jest.fn();
     const { getByRole } = render(<TestComponent onCall={mutationSpy} />);
 
-    userEvent.click(getByRole('radio', { name: 'Field' }));
+    userEvent.click(getByRole('radio', { name: 'Field (Campus Ministry)' }));
 
     await waitFor(() =>
       expect(mutationSpy).toHaveGraphqlOperation(
