@@ -44,9 +44,14 @@ What the terms ask for (read on 2026-12-01):
 
 ## Layout rules
 
-- The credit sits in Google's own credit row at the bottom-right of the map, to the
-  left of Google's "Map data ©" text. It is added as a Google Maps control at the
-  bottom-right position, so Google lays it out with its own credits.
+- The credit sits in the bottom-left corner of the map, on its own line just above
+  the Google logo, at every width. It is added as a Google Maps control at the
+  left-bottom position (`ControlPosition.LEFT_BOTTOM`), so Google lays it out above
+  its logo.
+- Changed on 2026-12-01, after the spec was approved: the spec first put the credit in
+  Google's credit row at the bottom-right. Google does not wrap that row, so on maps
+  narrower than about 560px the credit slid under the Google logo, and on a 375px
+  map part of it was cut off. Justin chose the bottom-left spot at every width.
 - It looks like Google's credit: small text on a light, see-through background.
 - It shows the whole time the map shows. No click, hover or dismiss.
 - At phone width (375px), laptop width with the filter panel open, and a wide screen,
@@ -60,7 +65,8 @@ What the terms ask for (read on 2026-12-01):
 2. "OpenStreetMap contributors" is a link to https://www.openstreetmap.org/copyright.
    It opens in a new tab and does not pass the opener (`rel` has `noopener` and
    `noreferrer`).
-3. The credit is a Google Maps control at the map's bottom-right position.
+3. The credit is a Google Maps control at the map's left-bottom position, just above
+   the Google logo.
 4. The credit shows even when no contact has a location yet.
 5. While the map is still loading, or if Google Maps fails to load, there is no credit
    (there is no map to credit).

@@ -18,13 +18,19 @@ import { Coordinates } from './coordinates';
 const mockUseJsApiLoader = jest.fn();
 let mockMapProps: GoogleMapProps;
 const fitBounds = jest.fn();
+// Values from Google's real ControlPosition enum
+const LEFT_BOTTOM = 6;
 const BOTTOM_RIGHT = 12;
+const bottomRightPush = jest.fn();
 const makeMap = (push = jest.fn()) => ({
   fitBounds,
-  controls: { [BOTTOM_RIGHT]: { push } },
+  controls: {
+    [LEFT_BOTTOM]: { push },
+    [BOTTOM_RIGHT]: { push: bottomRightPush },
+  },
 });
-const bottomRightPush = jest.fn();
-const mockMap = makeMap(bottomRightPush);
+const leftBottomPush = jest.fn();
+const mockMap = makeMap(leftBottomPush);
 
 jest.mock('@react-google-maps/api', () => ({
   useJsApiLoader: () => mockUseJsApiLoader(),
@@ -112,7 +118,7 @@ describe('ContactsMap', () => {
     window.google = {
       maps: {
         LatLngBounds: MockLatLngBounds,
-        ControlPosition: { BOTTOM_RIGHT },
+        ControlPosition: { LEFT_BOTTOM, BOTTOM_RIGHT },
       },
     } as unknown as typeof google;
   });
@@ -235,14 +241,15 @@ describe('ContactsMap', () => {
       );
       rerender(<TestComponent mapData={[]} />);
 
-      expect(bottomRightPush).toHaveBeenCalledTimes(1);
-      const control = bottomRightPush.mock.calls[0][0] as HTMLElement;
+      expect(leftBottomPush).toHaveBeenCalledTimes(1);
+      expect(bottomRightPush).not.toHaveBeenCalled();
+      const control = leftBottomPush.mock.calls[0][0] as HTMLElement;
       expect(control.querySelectorAll('a')).toHaveLength(1);
     });
 
     it('gives a new map its own credit', () => {
       render(<TestComponent mapData={firstPage} />);
-      const firstControl = bottomRightPush.mock.calls[0][0] as HTMLElement;
+      const firstControl = leftBottomPush.mock.calls[0][0] as HTMLElement;
 
       const secondPush = jest.fn();
       act(() => {
@@ -250,6 +257,7 @@ describe('ContactsMap', () => {
       });
 
       expect(secondPush).toHaveBeenCalledTimes(1);
+      expect(bottomRightPush).not.toHaveBeenCalled();
       const secondControl = secondPush.mock.calls[0][0] as HTMLElement;
       expect(secondControl).not.toBe(firstControl);
       expect(secondControl).toHaveTextContent(

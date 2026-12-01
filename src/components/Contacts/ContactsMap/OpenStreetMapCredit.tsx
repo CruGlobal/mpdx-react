@@ -44,7 +44,7 @@ export const useOpenStreetMapCredit = () => {
 
   const addCreditControl = useCallback((map: google.maps.Map) => {
     const div = document.createElement('div');
-    map.controls[window.google.maps.ControlPosition.BOTTOM_RIGHT].push(div);
+    map.controls[window.google.maps.ControlPosition.LEFT_BOTTOM].push(div);
     setContainer(div);
   }, []);
 
