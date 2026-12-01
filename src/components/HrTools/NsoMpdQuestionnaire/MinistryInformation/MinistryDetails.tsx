@@ -4,10 +4,8 @@ import MuseumSharp from '@mui/icons-material/MuseumSharp';
 import { CircularProgress, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
-import {
-  isUsGeographicLocation,
-  useGoalCalculatorConstants,
-} from 'src/hooks/useGoalCalculatorConstants';
+import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
+import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
 import { LabeledField } from '../Shared/LabeledField';
 import { RadioQuestion } from '../Shared/RadioQuestion';
 import { SelectQuestion } from '../Shared/SelectQuestion';

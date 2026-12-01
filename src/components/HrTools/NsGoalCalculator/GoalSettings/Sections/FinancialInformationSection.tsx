@@ -3,10 +3,8 @@ import { Box, SxProps, Theme, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 import { useFormikContext } from 'formik';
 import { useTranslation } from 'react-i18next';
-import {
-  isUsGeographicLocation,
-  useGoalCalculatorConstants,
-} from 'src/hooks/useGoalCalculatorConstants';
+import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
+import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
 import { useFormatters } from '../../../Shared/useFormatters';
 import { GoalSettingsNumberField } from '../Fields/GoalSettingsNumberField';
 import { GoalSettingsSelect, SelectOption } from '../Fields/GoalSettingsSelect';
