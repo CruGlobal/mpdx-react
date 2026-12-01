@@ -15,7 +15,6 @@ import {
   MarkerClusterer,
   useJsApiLoader,
 } from '@react-google-maps/api';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useContactPanel } from 'src/components/Shared/ContactPanelProvider/ContactPanelProvider';
 import { StatusEnum } from 'src/graphql/types.generated';
@@ -26,7 +25,7 @@ import {
   ContactsContext,
   ContactsType,
 } from '../ContactsContext/ContactsContext';
-import { OpenStreetMapCredit } from './OpenStreetMapCredit';
+import { OpenStreetMapCreditControl } from './OpenStreetMapCredit';
 
 const InlineTypography = styled(Typography)(() => ({
   display: 'inline',
@@ -184,7 +183,7 @@ export const ContactsMap: React.FC = ({}) => {
           {t('Zoom to Fit')}
         </ZoomToFitButton>
       )}
-      {creditControl && createPortal(<OpenStreetMapCredit />, creditControl)}
+      <OpenStreetMapCreditControl container={creditControl} />
       <GoogleMap
         mapContainerStyle={mapContainerStyle}
         id="map"

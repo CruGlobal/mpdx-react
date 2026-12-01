@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Link } from '@mui/material';
+import { createPortal } from 'react-dom';
 import { Trans, useTranslation } from 'react-i18next';
 
 export const OpenStreetMapCredit: React.FC = () => {
@@ -37,3 +38,8 @@ export const OpenStreetMapCredit: React.FC = () => {
     </Box>
   );
 };
+
+export const OpenStreetMapCreditControl: React.FC<{
+  container: HTMLElement | null;
+}> = ({ container }) =>
+  container ? createPortal(<OpenStreetMapCredit />, container) : null;
