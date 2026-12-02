@@ -8,10 +8,11 @@ disable-model-invocation: true
 Write answer-key tests for the spec at $ARGUMENTS.
 
 If the spec says "Risky: yes" and this session wrote the spec or saw the code
-discussion, do not write the tests yourself. Start a fresh agent (Agent tool),
-give it only the ticket, the spec and this skill, and keep its id. It commits
-the tests on a new branch answer-key/<KEY>, then switches back to the ticket
-branch, so the builders never see them.
+discussion, do not write the tests yourself. Start a fresh agent (Agent tool,
+not a fork), give it only the ticket, the spec and this skill, and keep its
+id. Whoever writes the tests for a risky spec, that agent or a fresh session,
+commits them on a new branch answer-key/<KEY>, then switches back to the
+ticket branch, so the builders never see them.
 
 1. Read the ticket and the spec. Do not plan the build yet.
 2. Write tests that prove the spec has been implemented. Do not implement
@@ -33,6 +34,8 @@ branch, so the builders never see them.
    the tests next to changed files.
 6. Commit them. Then read .claude/skills/implement/SKILL.md and follow it for
    this spec, without stopping. (Risky change: the fresh agent stops here and
-   reports to the session, which runs /implement.)
+   tells the session only the commit SHA, the test file paths and any question
+   only the developer or the BA can answer. The session then reads
+   .claude/skills/implement/SKILL.md and follows it.)
 
 Do not write a plan or app code.

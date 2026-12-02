@@ -185,7 +185,7 @@ Critical environment setup:
 - Builder agents write app code and never write or edit tests. The checker writes the unit tests and fix tests, updates existing tests the spec changes, and reviews; it never commits app code. The session writes the answer keys in `/answer-key` (for risky work, a fresh agent the session starts writes them), and `/agent-review:yolo-review` may fix code and tests together.
 - The developer approves each spec's plain-words part (what changes, scope, acceptance criteria), not code. A fresh agent checks the spec's Design notes against the ticket and the code.
 - Answer-key tests live in `src/answer-key/<KEY>/`. Never special-case inputs to make tests pass. Once the build starts, nobody edits an answer key without the developer's OK, given on a plain-words reason, not on the test code.
-- The session commits.
+- The session commits, except that for risky work the answer-key agent commits the answer keys.
 - At each step, post one line: what is done, what is next.
 - `/pr` runs `/agent-review:yolo-review` once the PR is up (config is in `.claude/review/`). The bot's approval lets a two-way-door PR merge on green.
 

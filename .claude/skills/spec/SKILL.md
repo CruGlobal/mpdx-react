@@ -11,6 +11,8 @@ Write a spec for ticket $ARGUMENTS.
    branch named for the ticket key (for example MPDX-1234); create it from the
    latest base branch if you are not on one.
 2. Use superpowers:brainstorming to write the spec. Ask one question at a time.
+   Where brainstorming asks the developer to approve the design, use step 5
+   below instead.
 3. If the change is visual (a layout, a new screen, anything that changes with
    the window size), build a throwaway mockup before the spec is final. Let the
    developer click through it at phone width, laptop width with any sidebar
@@ -30,12 +32,14 @@ Write a spec for ticket $ARGUMENTS.
    touches. It checks, by running things where it can: the spec covers the
    ticket and nothing more; every criterion is testable and has test inputs;
    the plain part has no code in it; the Design notes match how the code works
-   today. Fix what it finds. Then give the developer the sections above Design
-   notes and ask whether they say what the developer wants. The developer
-   answers about behaviour, not code. Then:
+   today; the Risky line matches the files the Design notes name. Fix what it
+   finds. Then give the developer the sections above Design notes and ask
+   whether they say what the developer wants. The developer answers about
+   behaviour, not code. Then:
    - Not clear: pause and research. Explain it in plain words, or point them
      to the screen in the app.
-   - Wrong: change it.
+   - Wrong: change it. If the change reaches Design notes, run the fresh-agent
+     check again.
    - A business question you cannot answer: add it to "Questions for the BA".
      Do not guess.
 6. If "Questions for the BA" is not empty, stop. Tell the developer to ask

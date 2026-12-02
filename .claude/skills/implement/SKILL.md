@@ -26,9 +26,13 @@ Anything else goes in the PR description.
    Fix the answer keys from its report and commit, before the build. The
    checker accepts a criterion the answer-key commit message says is left to
    its unit tests. Risky work: give the checker the answer-key agent's id. The
-   checker sends its report straight to that agent (SendMessage), not to you.
-   That agent fixes the tests on answer-key/<KEY> and commits. Wait until it
-   says the fixes are committed. A question
+   checker sends its report straight to that agent (SendMessage), not to you,
+   and tells you only whether it went out, how many findings, and, word for
+   word, any question only the developer or the BA can answer. That agent
+   fixes the tests on answer-key/<KEY>, commits, switches back to the ticket
+   branch, and tells you the new SHA, or that no fix was needed. Wait for that.
+   If its id is lost, start a fresh agent with the ticket, the spec, the
+   checker's report and this step instead. A question
    only the developer or the BA can answer: if the answer changes what gets
    built, stop and ask. If not, note it for the PR and keep going.
    Write down that commit's SHA now (the tip of answer-key/<KEY> for risky
