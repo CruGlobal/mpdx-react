@@ -96,6 +96,17 @@ describe('sameSitePath', () => {
       expect(sameSitePath(value, site)).toBeUndefined();
     });
 
+    it.each([
+      '/.//mpdx.org/contacts',
+      'https://mpdx.org//mpdx.org/contacts',
+      'https://mpdx.org/.//mpdx.org/contacts',
+    ])(
+      'refuses %j, whose path starts with // even though it lands back on this site',
+      (value) => {
+        expect(sameSitePath(value, site)).toBeUndefined();
+      },
+    );
+
     it.each([...notOnThisSite, 'contacts'])(
       'refuses %j, which is not a page on this site',
       (value) => {
@@ -111,7 +122,8 @@ describe('sameSitePath', () => {
   describe.each([
     'https://mpdx.org/',
     'https://mpdx.org/app/login',
-    'HTTPS://MPDX.ORG',
+    'mpdx.org',
+    'mpdx.org/app/login',
   ])('when the site URL is %j', (siteUrl) => {
     it('uses only its scheme, host and port', () => {
       expect(sameSitePath('https://mpdx.org/contacts?x=1', siteUrl)).toBe(
@@ -141,36 +153,54 @@ describe('sameSitePath', () => {
     });
   });
 
-  describe.each([undefined, '', 'not a url', 'mpdx.org', 'about:blank'])(
-    'when the site URL is %j, which has no usable address',
-    (siteUrl) => {
-      it.each(['/contacts?x=1#y', '/accountLists'])(
-        'still returns the path %j',
-        (value) => {
-          expect(sameSitePath(value, siteUrl)).toBe(value);
-        },
+  describe('when the site URL has no scheme', () => {
+    it('reads it as https, the way next-auth reads NEXTAUTH_URL', () => {
+      expect(sameSitePath('https://mpdx.org/contacts', 'mpdx.org')).toBe(
+        '/contacts',
       );
+      expect(
+        sameSitePath('https://localhost:3000/contacts', 'localhost:3000'),
+      ).toBe('/contacts');
+      expect(
+        sameSitePath('http://mpdx.org/contacts', 'mpdx.org'),
+      ).toBeUndefined();
+    });
+  });
 
-      it('returns the parsed path, without tabs', () => {
-        expect(sameSitePath('/con\ttacts', siteUrl)).toBe('/contacts');
-      });
+  describe.each([
+    undefined,
+    '',
+    'not a url',
+    'about:blank',
+    'HTTPS://MPDX.ORG',
+  ])('when the site URL is %j, which has no usable address', (siteUrl) => {
+    it.each(['/contacts?x=1#y', '/accountLists'])(
+      'still returns the path %j',
+      (value) => {
+        expect(sameSitePath(value, siteUrl)).toBe(value);
+      },
+    );
 
-      it.each([
-        'https://mpdx.org/contacts',
-        'https://evil.example.com/contacts',
-        '//evil.example.com',
-        '/\\evil.example.com',
-        '/\t/evil.example.com',
-        '/.//evil.example.com',
-        '/%2e//evil.example.com',
-        '/x/..//evil.example.com',
-        'contacts',
-        '',
-      ])('refuses %j', (value) => {
-        expect(sameSitePath(value, siteUrl)).toBeUndefined();
-      });
-    },
-  );
+    it('returns the parsed path, without tabs', () => {
+      expect(sameSitePath('/con\ttacts', siteUrl)).toBe('/contacts');
+    });
+
+    it.each([
+      'https://mpdx.org/contacts',
+      'https://evil.example.com/contacts',
+      '//evil.example.com',
+      '/\\evil.example.com',
+      '/\t/evil.example.com',
+      '/.//evil.example.com',
+      '/%2e//evil.example.com',
+      '/x/..//evil.example.com',
+      '/.//placeholder.invalid/x',
+      'contacts',
+      '',
+    ])('refuses %j', (value) => {
+      expect(sameSitePath(value, siteUrl)).toBeUndefined();
+    });
+  });
 });
 
 describe('sameOriginUrl', () => {

@@ -227,6 +227,7 @@ describe('Login - OKTA', () => {
       '/\\evil.example.com',
       'https://mpdx.org.evil.example.com/',
       'https://mpdx.org//evil.example.com',
+      '/.//mpdx.org/contacts',
     ])(
       'sends the person to the account list for ?redirect=%j',
       async (redirect) => {
@@ -286,6 +287,14 @@ describe('Login - OKTA', () => {
       expect(
         await redirectFor({ redirect: 'https://mpdx.org/contacts' }),
       ).toEqual(redirectTo('/accountLists'));
+    });
+
+    it('reads a NEXTAUTH_URL with no scheme as https, like next-auth', async () => {
+      setNextAuthUrl('mpdx.org');
+
+      expect(
+        await redirectFor({ redirect: 'https://mpdx.org/contacts' }),
+      ).toEqual(redirectTo('/contacts'));
     });
 
     it('accepts only paths when NEXTAUTH_URL is not set', async () => {
