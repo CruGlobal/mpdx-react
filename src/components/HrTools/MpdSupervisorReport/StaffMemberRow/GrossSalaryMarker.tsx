@@ -1,7 +1,7 @@
 import React from 'react';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import { Tooltip } from '@mui/material';
-import { iconLabelProps } from '../helpers';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 
 interface GrossSalaryMarkerProps {
   /** The grossSalaryWarning text; also the marker's accessible name */

@@ -3,6 +3,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltipIcon } from 'src/components/HrTools/Shared/InfoTooltipIcon';
 import { getLocalizedTaxStatus } from 'src/components/HrTools/Shared/getLocalizedTaxStatus';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import {
   geographicLocationNotApplicable,
@@ -16,7 +17,6 @@ import {
   getRowSpouseName,
   grossSalaryWarning,
   hasNewStaffSalary,
-  iconLabelProps,
   pendingField,
 } from '../helpers';
 import { GrossSalaryMarker } from './GrossSalaryMarker';
