@@ -58,6 +58,11 @@ describe('MPDX-10437 Support Item breakdown info icon', () => {
     expect(
       rowFor(utils, 'Reimbursable Expenses').querySelector('svg title'),
     ).toBeNull();
+    // A title attribute draws a native tooltip too
+    expect(icon).not.toHaveAttribute('title');
+    expect(
+      rowFor(utils, 'Reimbursable Expenses').querySelector('[title]'),
+    ).toBeNull();
   });
 
   it('AC2: is named by the tooltip text and shows one tooltip on hover', async () => {

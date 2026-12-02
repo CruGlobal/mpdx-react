@@ -42,11 +42,13 @@ const renderIcon = () => {
 describe('MPDX-10437 Additional Salary Request available balance icon', () => {
   it('AC4: has no SVG <title>, so the browser shows no native tooltip', () => {
     const { getByRole, container } = renderIcon();
+    const icon = getByRole('img', { name: iconName });
 
-    expect(
-      getByRole('img', { name: iconName }).querySelector('title'),
-    ).toBeNull();
+    expect(icon.querySelector('title')).toBeNull();
     expect(container.querySelector('svg title')).toBeNull();
+    // A title attribute draws a native tooltip too
+    expect(icon).not.toHaveAttribute('title');
+    expect(container.querySelector('[title]')).toBeNull();
   });
 
   it('AC5: is named "How the amount available..." and shows one breakdown tooltip on hover', async () => {
@@ -61,5 +63,11 @@ describe('MPDX-10437 Additional Salary Request available balance icon', () => {
     const tooltip = await findByRole('tooltip');
     expect(tooltip).toHaveTextContent('Primary balance of $1,500.00');
     expect(getAllByRole('tooltip')).toHaveLength(1);
+
+    // The breakdown describes the icon and does not replace its name
+    expect(icon).toHaveAccessibleName(iconName);
+    expect(icon).toHaveAccessibleDescription(
+      expect.stringContaining('Primary balance of $1,500.00'),
+    );
   });
 });
