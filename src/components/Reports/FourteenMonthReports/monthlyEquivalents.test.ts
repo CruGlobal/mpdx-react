@@ -192,6 +192,12 @@ describe('getSolidMonthlySupport', () => {
     expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
   });
 
+  it('counts a partner whose refunds outweigh their gifts at 0', () => {
+    const contact = buildContact({ gifts: [0, 0, 0, [-400], 0, 0, 100] });
+
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
+  });
+
   it('counts nothing for a contact who is not a financial partner', () => {
     const contact = buildContact({
       status: StatusEnum.PartnerSpecial,

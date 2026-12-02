@@ -126,16 +126,16 @@ const getContactSolidMonthlySupport = (
   if (rate === null) {
     return { amount: 0, unconverted: true };
   }
+  // Refunds can make the in-hand amount negative; a partner never counts below 0
   return {
-    amount: Math.min(Math.round(commitment * rate), inHand.amount),
+    amount: Math.max(0, Math.min(Math.round(commitment * rate), inHand.amount)),
     unconverted: false,
   };
 };
 
 /*
- * The In Hand Monthly Equivalent over 12 months, capped at the commitment, in the
- * report's currency. Gifts above the commitment and gifts from anyone who is not a
- * financial partner are special gifts and are left out.
+ * The In Hand Monthly Equivalent over 12 months, capped at the commitment and floored
+ * at 0, in the report's currency. Anyone who is not a financial partner counts 0.
  */
 export const getSolidMonthlySupport = (
   contact: Contact,

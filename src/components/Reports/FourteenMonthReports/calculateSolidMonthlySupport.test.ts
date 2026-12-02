@@ -55,6 +55,19 @@ describe('calculateSolidMonthlySupport', () => {
     });
   });
 
+  // mpdx_api's AccountList::SolidMonthlySupport spec has the same refund fixture and total.
+  it('counts a partner whose refunds outweigh their gifts as $0, not less', () => {
+    const contacts = [
+      buildContact({ name: 'Steady', gifts: [0, ...monthly(100, 12)] }),
+      buildContact({ name: 'Refunded', gifts: [0, 0, 0, [-400], 0, 0, 100] }),
+    ];
+
+    expect(calculateSolidMonthlySupport(contacts, 'USD')).toEqual({
+      amount: 100,
+      unconvertedPartners: [],
+    });
+  });
+
   it('is 0 with no contacts', () => {
     expect(calculateSolidMonthlySupport([], 'USD')).toEqual({
       amount: 0,
