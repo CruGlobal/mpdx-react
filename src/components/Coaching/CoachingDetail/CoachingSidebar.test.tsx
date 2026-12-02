@@ -186,6 +186,69 @@ describe('CoachingSidebar', () => {
       });
     });
 
+    describe('staff savings fund', () => {
+      it('displays the Staff Savings Fund balance', () => {
+        const { getByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            accountListMocks={{ savingsFundBalance: 2500.5 }}
+          />,
+        );
+
+        expect(getByTestId('SavingsFundBalance')).toHaveTextContent(
+          'Staff Savings Fund: $2,500.50',
+        );
+      });
+
+      it('displays a zero balance', () => {
+        const { getByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            accountListMocks={{ savingsFundBalance: 0 }}
+          />,
+        );
+
+        expect(getByTestId('SavingsFundBalance')).toHaveTextContent(
+          'Staff Savings Fund: $0',
+        );
+      });
+
+      it('hides the line when there is no Staff Savings Fund balance', () => {
+        const { queryByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            accountListMocks={{ savingsFundBalance: null }}
+          />,
+        );
+
+        expect(queryByTestId('SavingsFundBalance')).not.toBeInTheDocument();
+      });
+
+      it('hides the line when there is no account balance', () => {
+        const { queryByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            accountListMocks={{ savingsFundBalance: 2500 }}
+            hasNoAccountBalance
+          />,
+        );
+
+        expect(queryByTestId('SavingsFundBalance')).not.toBeInTheDocument();
+      });
+
+      it('hides the line while the balance is loading', () => {
+        const { queryByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            accountListMocks={{ savingsFundBalance: 2500 }}
+            balanceLoading
+          />,
+        );
+
+        expect(queryByTestId('SavingsFundBalance')).not.toBeInTheDocument();
+      });
+    });
+
     describe('staff ids', () => {
       it('displays comma-separated staff ids', () => {
         const { getByTestId } = render(

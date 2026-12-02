@@ -112,6 +112,12 @@ export const CoachingSidebar: React.FC<CoachingSidebarProps> = ({
     [accountListData],
   );
 
+  // SAA's Staff Savings Fund is in USD, whatever the list's currency.
+  const savingsFundBalance =
+    hasNoAccountBalance || balanceLoading
+      ? null
+      : accountListData?.savingsFundBalance;
+
   const formatOptionalDate = (isoDate: string | null | undefined): string =>
     isoDate ? dateFormat(DateTime.fromISO(isoDate), locale) : t('None');
 
@@ -170,6 +176,12 @@ export const CoachingSidebar: React.FC<CoachingSidebarProps> = ({
               locale,
             )}
         </SectionHeaderText>
+        {typeof savingsFundBalance === 'number' && (
+          <Typography data-testid="SavingsFundBalance">
+            {t('Staff Savings Fund:')}{' '}
+            {currencyFormat(savingsFundBalance, 'USD', locale)}
+          </Typography>
+        )}
         {hasNoAccountBalance && (
           <Typography>
             {t(
