@@ -196,7 +196,7 @@ describe('getIncompleteSteps', () => {
     ).toEqual([]);
   });
 
-  it('counts a blank solid monthly support as following the report once read only', () => {
+  it('counts a blank solid monthly support as following the report once submitted', () => {
     const seniorSpouse: Questionnaire = {
       ...completeSingle,
       variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
@@ -211,7 +211,13 @@ describe('getIncompleteSteps', () => {
     expect(getIncompleteSteps({ ...seniorSpouse, completed: true })).toEqual(
       [],
     );
-    expect(getIncompleteSteps({ ...seniorSpouse, locked: true })).toEqual([]);
+    expect(
+      getIncompleteSteps({ ...seniorSpouse, completed: true, locked: true }),
+    ).toEqual([]);
+    // Locked before it was submitted, the blank answer is just unanswered
+    expect(getIncompleteSteps({ ...seniorSpouse, locked: true })).toEqual([
+      NsoMpdQuestionnaireStepEnum.FinancialInformation,
+    ]);
   });
 
   it('ignores the Sosa-only healthcare dependents field for non-Sosa variants', () => {

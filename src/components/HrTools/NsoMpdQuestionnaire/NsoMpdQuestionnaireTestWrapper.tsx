@@ -75,8 +75,15 @@ export interface NsoMpdQuestionnaireTestWrapperProps {
   accountGeographicLocation?: string | null;
   /** The signed-in viewer's HR staff group. Defaults to New Staff. */
   usStaffGroup?: UsStaffGroupEnum;
-  /** The 14 Month Report amount, or the error the report raises. Defaults to null. */
-  calculatedSolidMonthlySupport?: number | null | GraphQLError;
+  /**
+   * The 14 Month Report amount, the error the report raises, or a promise of the amount to hold
+   * the report open. Defaults to null.
+   */
+  calculatedSolidMonthlySupport?:
+    | number
+    | null
+    | GraphQLError
+    | Promise<number | null>;
   children?: React.ReactNode;
 }
 
@@ -150,6 +157,11 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
               newStaffQuestionnaire: () => {
                 if (calculatedSolidMonthlySupport instanceof GraphQLError) {
                   throw calculatedSolidMonthlySupport;
+                }
+                if (calculatedSolidMonthlySupport instanceof Promise) {
+                  return calculatedSolidMonthlySupport.then((amount) => ({
+                    calculatedSolidMonthlySupport: amount,
+                  }));
                 }
                 return { calculatedSolidMonthlySupport };
               },

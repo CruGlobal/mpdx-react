@@ -10,7 +10,8 @@ export interface SolidMonthlySupportPrefill {
 }
 
 interface LoadedSolidMonthlySupportPrefill extends SolidMonthlySupportPrefill {
-  loading: boolean;
+  /** Whether the field waits on the report before it can show the prefill. */
+  solidMonthlySupportLoading: boolean;
 }
 
 /**
@@ -40,8 +41,9 @@ export const withSolidMonthlySupportPrefill = (
 /**
  * Loads the 14 Month Report amount in its own unbatched query, so a report error or timeout only
  * loses the prefill. Only the senior staff spouse variant is asked, and a read-only questionnaire
- * shows what was saved, so neither runs the report. `loading` holds the form until the report
- * settles, so the prefill never replaces an answer someone is typing.
+ * shows what was saved, so neither runs the report. `solidMonthlySupportLoading` holds an
+ * unanswered field until the report settles, so the prefill never replaces an answer someone is
+ * typing, while the rest of the form is ready.
  */
 export const useSolidMonthlySupportPrefill = (
   accountListId: string,
@@ -70,5 +72,9 @@ export const useSolidMonthlySupportPrefill = (
     [questionnaire, calculatedSolidMonthlySupport],
   );
 
-  return { ...prefill, loading };
+  return {
+    ...prefill,
+    solidMonthlySupportLoading:
+      loading && (questionnaire?.solidMonthlySupport ?? null) === null,
+  };
 };

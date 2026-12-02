@@ -53,6 +53,26 @@ describe('Summary solid monthly support', () => {
     );
   });
 
+  it('shows a blank answer as unanswered when the deadline locked it before it was submitted', async () => {
+    const { findByRole } = render(
+      <NsoMpdQuestionnaireTestWrapper
+        calculatedSolidMonthlySupport={7000}
+        newStaffQuestionnaire={{
+          variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+          completed: false,
+          locked: true,
+          solidMonthlySupport: null,
+        }}
+      >
+        <Summary />
+      </NsoMpdQuestionnaireTestWrapper>,
+    );
+
+    const row = await findSolidSupportRow(findByRole);
+    expect(row).toHaveTextContent('No value provided');
+    expect(row).not.toHaveTextContent('From the 14 Month Report');
+  });
+
   it('leaves the row out for a variant that is not asked', async () => {
     const { findByRole, queryByRole } = render(
       <NsoMpdQuestionnaireTestWrapper

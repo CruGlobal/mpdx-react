@@ -39,6 +39,8 @@ export type NsoMpdQuestionnaireType = {
   readOnly: boolean;
   /** Whether solid monthly support shows the 14 Month Report amount rather than a saved answer. */
   solidMonthlySupportPrefilled: boolean;
+  /** Whether solid monthly support is still waiting on the 14 Month Report for its prefill. */
+  solidMonthlySupportLoading: boolean;
   loading: boolean;
   isMutating: boolean;
   saveField: (
@@ -80,7 +82,7 @@ const useLoadedQuestionnaire = (accountListId: string) => {
     readOnly,
   );
 
-  return { ...prefill, readOnly, loading: loading || prefill.loading };
+  return { ...prefill, readOnly, loading };
 };
 
 export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
@@ -92,8 +94,13 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
 
   const accountListId = useAccountListId();
 
-  const { questionnaire, solidMonthlySupportPrefilled, readOnly, loading } =
-    useLoadedQuestionnaire(accountListId);
+  const {
+    questionnaire,
+    solidMonthlySupportPrefilled,
+    solidMonthlySupportLoading,
+    readOnly,
+    loading,
+  } = useLoadedQuestionnaire(accountListId);
 
   const hasSpouse = getHasSpouse(questionnaire?.maritalStatus);
 
@@ -184,6 +191,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       hasSpouse,
       readOnly,
       solidMonthlySupportPrefilled,
+      solidMonthlySupportLoading,
       loading,
       isMutating,
       saveField,
@@ -202,6 +210,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       hasSpouse,
       readOnly,
       solidMonthlySupportPrefilled,
+      solidMonthlySupportLoading,
       loading,
       isMutating,
       saveField,

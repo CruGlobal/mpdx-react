@@ -14,6 +14,7 @@ const mutationSpy = jest.fn();
 const question = 'How much solid monthly support has Jane raised?';
 const prefillHelp =
   "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.";
+const loadingHelp = 'Loading your 14 Month Report…';
 const neutralHelp =
   "Each partner's average monthly gift over the last 12 months, up to their commitment.";
 
@@ -60,14 +61,70 @@ describe('VariantQuestions solid monthly support', () => {
     ).toBe(position(question) + 1);
   });
 
-  // The form waits for the report, so the field never changes under someone typing in it
-  it('is prefilled from the 14 Month Report as soon as it shows and says so', async () => {
+  it('is prefilled from the 14 Month Report and says so', async () => {
     const { findByRole, getByText } = render(<TestComponent />);
 
-    expect(await findByRole('spinbutton', { name: question })).toHaveValue(
-      7000,
-    );
+    const field = await findByRole('spinbutton', { name: question });
+    await waitFor(() => expect(field).toHaveValue(7000));
+    expect(field).toBeEnabled();
     expect(getByText(prefillHelp)).toBeInTheDocument();
+  });
+
+  describe('while the 14 Month Report is loading', () => {
+    let resolveReport: (amount: number | null) => void;
+    let report: Promise<number | null>;
+
+    beforeEach(() => {
+      report = new Promise((resolve) => {
+        resolveReport = resolve;
+      });
+    });
+
+    it('shows the questions with the solid monthly support field held', async () => {
+      const { findByRole, getByRole, getByText } = render(
+        <TestComponent calculatedSolidMonthlySupport={report} />,
+      );
+
+      const field = await findByRole('spinbutton', { name: question });
+      expect(field).toBeDisabled();
+      expect(field).toHaveValue(null);
+      expect(getByText(loadingHelp)).toBeInTheDocument();
+      expect(
+        getByRole('spinbutton', {
+          name: "What is Jane's current annual requested MHA?",
+        }),
+      ).toBeEnabled();
+
+      await act(async () => resolveReport(7000));
+
+      await waitFor(() => expect(field).toHaveValue(7000));
+      expect(field).toBeEnabled();
+      expect(getByText(prefillHelp)).toBeInTheDocument();
+    });
+
+    it('keeps what someone typed when the report arrives', async () => {
+      const { findByRole, getByRole } = render(
+        <TestComponent
+          calculatedSolidMonthlySupport={report}
+          newStaffQuestionnaire={{ spouseMhaAmount: null }}
+        />,
+      );
+
+      const field = await findByRole('spinbutton', { name: question });
+      userEvent.type(field, '6500');
+      const mha = getByRole('spinbutton', {
+        name: "What is Jane's current annual requested MHA?",
+      });
+      userEvent.type(mha, '1200');
+
+      await act(async () => resolveReport(7000));
+
+      await waitFor(() => expect(field).toHaveValue(7000));
+      expect(mha).toHaveValue(1200);
+      expect(mutationSpy).not.toHaveGraphqlOperation(
+        'UpdateNewStaffQuestionnaire',
+      );
+    });
   });
 
   it('shows the amount the staff member entered without the prefill note', async () => {
@@ -92,9 +149,9 @@ describe('VariantQuestions solid monthly support', () => {
         'CalculatedSolidMonthlySupport',
       ),
     );
-    expect(await findByRole('spinbutton', { name: question })).toHaveValue(
-      null,
-    );
+    const field = await findByRole('spinbutton', { name: question });
+    await waitFor(() => expect(field).toBeEnabled());
+    expect(field).toHaveValue(null);
     expect(getByText(neutralHelp)).toBeInTheDocument();
     expect(queryByText(prefillHelp)).not.toBeInTheDocument();
   });
@@ -113,9 +170,9 @@ describe('VariantQuestions solid monthly support', () => {
         'CalculatedSolidMonthlySupport',
       ),
     );
-    expect(await findByRole('spinbutton', { name: question })).toHaveValue(
-      null,
-    );
+    const field = await findByRole('spinbutton', { name: question });
+    await waitFor(() => expect(field).toBeEnabled());
+    expect(field).toHaveValue(null);
     expect(
       getByText("What is Jane's current annual requested MHA?"),
     ).toBeInTheDocument();
