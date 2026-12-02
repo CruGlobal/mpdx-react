@@ -130,27 +130,6 @@ export const FinancialInformationSection: React.FC<
             />
           </FieldRow>
 
-          <FieldRow
-            label={t('Staff Conference Transfer')}
-            helperText={seniorStaffOnly}
-          >
-            <GoalSettingsNumberField
-              name="staffConferenceTransfer"
-              label={t('Staff Conference Transfer')}
-              personName={primaryName}
-              adornment="currency"
-            />
-          </FieldRow>
-
-          <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
-            <GoalSettingsNumberField
-              name="accountTransfers"
-              label={t('Account Transfers')}
-              personName={primaryName}
-              adornment="currency"
-            />
-          </FieldRow>
-
           <FieldRow label={t('Advocacy')} helperText={seniorStaffOnly}>
             <GoalSettingsNumberField
               name="advocacyTransfers"
@@ -163,6 +142,29 @@ export const FinancialInformationSection: React.FC<
       )}
 
       <ColumnHeaderRow columns={[sharedHeader]} />
+
+      {seniorStaff && (
+        <>
+          <FieldRow
+            label={t('Staff Conference Transfer')}
+            helperText={seniorStaffOnly}
+          >
+            <GoalSettingsNumberField
+              name="staffConferenceTransfer"
+              label={t('Staff Conference Transfer')}
+              adornment="currency"
+            />
+          </FieldRow>
+
+          <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
+            <GoalSettingsNumberField
+              name="accountTransfers"
+              label={t('Account Transfers')}
+              adornment="currency"
+            />
+          </FieldRow>
+        </>
+      )}
 
       <FieldRow
         label={t('Geographic Location')}
