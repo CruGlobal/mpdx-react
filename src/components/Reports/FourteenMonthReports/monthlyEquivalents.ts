@@ -2,7 +2,6 @@ import { StatusEnum } from 'src/graphql/types.generated';
 import { Contact } from './Layout/Table/TableHead/TableHead';
 
 const SOLID_MONTHLY_SUPPORT_MONTHS = 12;
-const MAX_MISSED_MONTHS = 2;
 
 interface InHandMonthlyEquivalent {
   amount: number;
@@ -104,51 +103,6 @@ export const getInHandMonthlyEquivalent = (
   return { amount: Math.round(total / numMonths), months, numMonths };
 };
 
-// Extra months of the commitment given in each month, to the nearest month, so a doubled
-// month still counts when the partner gives a little under their commitment or the
-// month's exchange rate was a little low. Without a committed amount in the report's
-// currency there is nothing to measure against, so none.
-const getExtraMonths = (contact: Contact, committed: number | null): number[] =>
-  contact.months.map(({ total }) =>
-    committed ? Math.max(0, Math.round(total / committed) - 1) : 0,
-  );
-
-/*
- * Only partners who give monthly or more often are expected to give every month. An
- * empty month next to a month that holds at least one extra month of the commitment
- * counts as given: a gift that slips from the 31st to the 1st empties one month and
- * doubles the next. Each extra month of giving makes up for one empty month.
- */
-const missedTooManyMonths = (
-  contact: Contact,
-  numMonths: number,
-  committed: number | null,
-): boolean => {
-  if (parseFloat(contact.pledgeFrequency ?? '') > 1) {
-    return false;
-  }
-  // Includes the current month and the oldest month, so gifts that slipped across the
-  // window's edges still count
-  const extraMonths = getExtraMonths(contact, committed);
-  let missedMonths = 0;
-  // contact.months is newest first, and the current month (index 0) is outside the window
-  for (let index = 1; index <= numMonths; index++) {
-    if ((contact.months[index]?.total ?? 0) > 0) {
-      continue;
-    }
-    // A late gift lands in the newer month, so try that one first
-    const neighbor = [index - 1, index + 1].find(
-      (other) => (extraMonths[other] ?? 0) > 0,
-    );
-    if (neighbor === undefined) {
-      missedMonths++;
-    } else {
-      extraMonths[neighbor]--;
-    }
-  }
-  return missedMonths > MAX_MISSED_MONTHS;
-};
-
 interface ContactSolidMonthlySupport {
   amount: number;
   // Counted at 0 because the commitment could not be converted to the report's currency
@@ -165,20 +119,15 @@ const getContactSolidMonthlySupport = (
     contact,
     SOLID_MONTHLY_SUPPORT_MONTHS,
   );
-  const notCounted = { amount: 0, unconverted: false };
   if (commitment === null || inHand === null) {
-    return notCounted;
+    return { amount: 0, unconverted: false };
   }
   const rate = getCommitmentRate(contact, currency, reportRate);
-  const committed = rate === null ? null : commitment * rate;
-  if (missedTooManyMonths(contact, inHand.numMonths, committed)) {
-    return notCounted;
-  }
-  if (committed === null) {
+  if (rate === null) {
     return { amount: 0, unconverted: true };
   }
   return {
-    amount: Math.min(Math.round(committed), inHand.amount),
+    amount: Math.min(Math.round(commitment * rate), inHand.amount),
     unconverted: false,
   };
 };
