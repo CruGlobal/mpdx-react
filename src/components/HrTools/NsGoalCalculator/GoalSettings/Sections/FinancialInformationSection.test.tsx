@@ -111,7 +111,10 @@ describe('FinancialInformationSection', () => {
       queryByRole('spinbutton', { name: 'MHA Amount' }),
     ).not.toBeInTheDocument();
     expect(
-      queryByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+      queryByRole('spinbutton', { name: /Staff Conference Transfer/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      queryByRole('spinbutton', { name: /Account Transfers/ }),
     ).not.toBeInTheDocument();
     expect(queryByText('Senior Staff Only')).not.toBeInTheDocument();
   });
@@ -121,15 +124,37 @@ describe('FinancialInformationSection', () => {
 
     expect(getByRole('spinbutton', { name: 'MHA Amount' })).toBeInTheDocument();
     expect(
-      getByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+      getByRole('spinbutton', { name: 'Staff Conference Transfer' }),
     ).toBeInTheDocument();
     expect(
-      getByRole('spinbutton', { name: 'Account Transfers — John' }),
+      getByRole('spinbutton', { name: 'Account Transfers' }),
     ).toBeInTheDocument();
     expect(
       getByRole('spinbutton', { name: 'Advocacy — John' }),
     ).toBeInTheDocument();
     expect(getAllByText('Senior Staff Only')).toHaveLength(4);
+  });
+
+  it('shows the staff conference and account transfer rows as household amounts', () => {
+    const { getByRole, getByText } = render(<TestComponent seniorStaff />);
+
+    const isBefore = (first: Element, second: Element) =>
+      Boolean(
+        first.compareDocumentPosition(second) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    const sharedHeader = getByText('John (Joining) & Jane (Senior)');
+    const advocacy = getByRole('spinbutton', { name: 'Advocacy — John' });
+    const conference = getByRole('spinbutton', {
+      name: 'Staff Conference Transfer',
+    });
+    const transfers = getByRole('spinbutton', { name: 'Account Transfers' });
+    const location = getByRole('combobox', { name: 'Geographic Location' });
+
+    expect(isBefore(advocacy, sharedHeader)).toBe(true);
+    expect(isBefore(sharedHeader, conference)).toBe(true);
+    expect(isBefore(conference, transfers)).toBe(true);
+    expect(isBefore(transfers, location)).toBe(true);
   });
 
   it('renders the calculated monthly 403(b) amount from the calculations prop', () => {
