@@ -16,6 +16,12 @@ const parseOrigin = (url: string | undefined): string | undefined => {
   }
 };
 
+// Must read NEXTAUTH_URL the way next-auth's utils/parse-url does, so both agree on the site.
+const parseSiteOrigin = (siteUrl: string | undefined): string | undefined =>
+  parseOrigin(
+    siteUrl && !siteUrl.startsWith('http') ? `https://${siteUrl}` : siteUrl,
+  );
+
 const parseOnOrigin = (value: string, origin: string): URL | undefined => {
   try {
     const parsed = value.startsWith('/')
@@ -28,8 +34,7 @@ const parseOnOrigin = (value: string, origin: string): URL | undefined => {
 };
 
 // The result is always a path that a browser resolves on the site's origin, so it never starts
-// with `//` or `/\`. Normalizing can still produce a leading `//` (`/.//host`), so the result is
-// checked again before it is returned.
+// with `//` or `/\`, even when normalizing produces one (`/.//host` becomes `//host`).
 export const sameSitePath = (
   value: string | undefined,
   siteUrl: string | undefined,
@@ -37,7 +42,7 @@ export const sameSitePath = (
   if (value === undefined) {
     return undefined;
   }
-  const siteOrigin = parseOrigin(siteUrl);
+  const siteOrigin = parseSiteOrigin(siteUrl);
   if (!siteOrigin && !value.startsWith('/')) {
     return undefined;
   }
@@ -47,7 +52,12 @@ export const sameSitePath = (
     return undefined;
   }
   const path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  return path.startsWith('/') && parseOnOrigin(path, origin) ? path : undefined;
+  const leavesSite =
+    !path.startsWith('/') ||
+    path.startsWith('//') ||
+    path.startsWith('/\\') ||
+    !parseOnOrigin(path, origin);
+  return leavesSite ? undefined : path;
 };
 
 export const sameOriginUrl = (
