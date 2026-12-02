@@ -78,5 +78,43 @@ describe('NextAuth startup guards', () => {
         'https://signon.okta.com/login/signout?fromURI=https%3A%2F%2Fmpdx.org%2Flogin',
       );
     });
+
+    describe('redirect after sign-in', () => {
+      const redirect = (url: string, baseUrl = 'https://mpdx.org') =>
+        getOptions().callbacks.redirect({ url, baseUrl });
+
+      it('returns an address on this site', () => {
+        expect(redirect('https://mpdx.org/login?redirect=%2Fcontacts')).toBe(
+          'https://mpdx.org/login?redirect=%2Fcontacts',
+        );
+      });
+
+      it('joins a path to baseUrl', () => {
+        expect(redirect('/accountLists/abc?x=1#y')).toBe(
+          'https://mpdx.org/accountLists/abc?x=1#y',
+        );
+      });
+
+      it.each([
+        'https://mpdx.org.evil.example.com/',
+        'https://mpdx.org@evil.example.com/',
+        '//evil.example.com',
+        '/\\evil.example.com',
+        'https://mpdx.org:8443/accountLists',
+        '//[',
+        '',
+      ])('returns baseUrl for %j', (url) => {
+        expect(redirect(url)).toBe('https://mpdx.org');
+      });
+
+      it('compares against the baseUrl it is given', () => {
+        expect(
+          redirect('http://localhost:3000/login', 'http://localhost:3000'),
+        ).toBe('http://localhost:3000/login');
+        expect(
+          redirect('https://mpdx.org/login', 'http://localhost:3000'),
+        ).toBe('http://localhost:3000');
+      });
+    });
   });
 });

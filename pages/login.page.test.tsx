@@ -166,6 +166,140 @@ describe('Login - OKTA', () => {
     });
   });
 
+  describe('Active session, where to send the person', () => {
+    const originalNextAuthUrl = process.env.NEXTAUTH_URL;
+
+    const setNextAuthUrl = (value: string | undefined) => {
+      if (value === undefined) {
+        delete process.env.NEXTAUTH_URL;
+      } else {
+        process.env.NEXTAUTH_URL = value;
+      }
+    };
+
+    const redirectFor = async (
+      query: Record<string, string | string[]>,
+      cookie = '',
+    ) => {
+      const result = (await getServerSideProps({
+        query,
+        res: { setHeader: jest.fn() },
+        req: { headers: { cookie } },
+      } as unknown as GetServerSidePropsContext)) as GetServerSidePropsReturn;
+      return result.redirect;
+    };
+
+    const redirectTo = (destination: string) => ({
+      destination,
+      permanent: false,
+    });
+
+    beforeEach(() => {
+      setNextAuthUrl('https://mpdx.org');
+      (getSession as jest.Mock).mockResolvedValue({
+        apiToken: 'apiToken',
+      });
+    });
+
+    afterAll(() => {
+      setNextAuthUrl(originalNextAuthUrl);
+    });
+
+    it('sends the person to a ?redirect= path with its query and hash', async () => {
+      expect(
+        await redirectFor({
+          redirect: '/accountLists/abc/contacts?filters=%7B%7D#top',
+        }),
+      ).toEqual(redirectTo('/accountLists/abc/contacts?filters=%7B%7D#top'));
+    });
+
+    it('sends the person to the path of a full MPDX address', async () => {
+      expect(
+        await redirectFor({
+          redirect: 'https://mpdx.org/accountLists/abc/contacts?filters=%7B%7D',
+        }),
+      ).toEqual(redirectTo('/accountLists/abc/contacts?filters=%7B%7D'));
+    });
+
+    it.each([
+      'https://evil.example.com/path',
+      '//evil.example.com',
+      '/\\evil.example.com',
+      'https://mpdx.org.evil.example.com/',
+      'https://mpdx.org//evil.example.com',
+    ])(
+      'sends the person to the account list for ?redirect=%j',
+      async (redirect) => {
+        expect(await redirectFor({ redirect })).toEqual(
+          redirectTo('/accountLists'),
+        );
+      },
+    );
+
+    it('checks only the first of two ?redirect= values', async () => {
+      expect(
+        await redirectFor({
+          redirect: ['/contacts', 'https://evil.example.com'],
+        }),
+      ).toEqual(redirectTo('/contacts'));
+      expect(
+        await redirectFor({
+          redirect: ['https://evil.example.com', '/contacts'],
+        }),
+      ).toEqual(redirectTo('/accountLists'));
+    });
+
+    it('prefers a same-site redirect-url cookie over ?redirect=', async () => {
+      expect(
+        await redirectFor(
+          { redirect: '/contacts' },
+          'mpdx-handoff.redirect-url=/',
+        ),
+      ).toEqual(redirectTo('/'));
+    });
+
+    it.each([
+      'https://evil.example.com',
+      '//evil.example.com',
+      'https://mpdx.org.evil.example.com/',
+      '',
+    ])(
+      'ignores a redirect-url cookie of %j and uses ?redirect=',
+      async (cookieValue) => {
+        const cookie = `mpdx-handoff.redirect-url=${cookieValue};other=value`;
+
+        expect(await redirectFor({ redirect: '/contacts' }, cookie)).toEqual(
+          redirectTo('/contacts'),
+        );
+        expect(await redirectFor({}, cookie)).toEqual(
+          redirectTo('/accountLists'),
+        );
+      },
+    );
+
+    it('reads NEXTAUTH_URL on each request', async () => {
+      setNextAuthUrl('http://localhost:3000');
+
+      expect(
+        await redirectFor({ redirect: 'http://localhost:3000/contacts' }),
+      ).toEqual(redirectTo('/contacts'));
+      expect(
+        await redirectFor({ redirect: 'https://mpdx.org/contacts' }),
+      ).toEqual(redirectTo('/accountLists'));
+    });
+
+    it('accepts only paths when NEXTAUTH_URL is not set', async () => {
+      setNextAuthUrl(undefined);
+
+      expect(await redirectFor({ redirect: '/contacts' })).toEqual(
+        redirectTo('/contacts'),
+      );
+      expect(
+        await redirectFor({ redirect: 'https://mpdx.org/contacts' }),
+      ).toEqual(redirectTo('/accountLists'));
+    });
+  });
+
   it('renders create account help text', () => {
     const { getByText } = render(
       <Components
