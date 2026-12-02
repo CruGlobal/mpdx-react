@@ -775,10 +775,10 @@ describe('GoalSettingsForm', () => {
         await findByRole('spinbutton', { name: 'MHA Amount' }),
       ).toBeInTheDocument();
       expect(
-        getByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        getByRole('spinbutton', { name: 'Staff Conference Transfer' }),
       ).toBeInTheDocument();
       expect(
-        getByRole('spinbutton', { name: 'Account Transfers — John' }),
+        getByRole('spinbutton', { name: 'Account Transfers' }),
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', { name: 'Advocacy — John' }),
@@ -797,7 +797,7 @@ describe('GoalSettingsForm', () => {
         queryByRole('spinbutton', { name: 'MHA Amount' }),
       ).not.toBeInTheDocument();
       expect(
-        queryByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        queryByRole('spinbutton', { name: /Staff Conference Transfer/ }),
       ).not.toBeInTheDocument();
     });
 
@@ -815,7 +815,7 @@ describe('GoalSettingsForm', () => {
         ).not.toBeInTheDocument(),
       );
       expect(
-        queryByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        queryByRole('spinbutton', { name: /Staff Conference Transfer/ }),
       ).not.toBeInTheDocument();
     });
 
