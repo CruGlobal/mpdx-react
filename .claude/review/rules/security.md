@@ -89,14 +89,9 @@ data to the caller's own account lists. Client-side gating is UX only:
   authentication check.
 - The `jwt` callback fetches `admin` / `developer` from the API via `GetUserAccess`. These flags come
   from the server; never set them from client input.
-- The `API_OAUTH` provider declares `checks: ['pkce', 'state']` — removing either is a critical
-  finding. Its `userinfo.request()` returns hardcoded placeholder values on purpose (the API returns
-  the real user through the `apiOauthSignIn` mutation); don't "fix" it by trusting that object.
-- `pages/api/auth/apiOauthSignIn.ts` is a **hand-committed generated file** because `apiOauthSignIn`
-  exists only on the staging API, not production, "for security reasons". Regenerating or moving it
-  into a `.graphql` file will break the production build.
-- Startup guards throw when `AUTH_PROVIDER` is not exactly `OKTA` or `API_OAUTH`, or when the
-  matching `OKTA_*` / `API_OAUTH_*` variables are missing. Keep them.
+- Okta is the only sign-in provider. Startup guards throw when `AUTH_PROVIDER` is not exactly
+  `OKTA` (`next.config.ts` sets it to `OKTA` at build time when it is unset), or when
+  `OKTA_CLIENT_ID`, `OKTA_CLIENT_SECRET` or `OKTA_ISSUER` is missing. Keep them.
 
 **Impersonation — `pages/api/auth/impersonate/**`, `pages/api/auth/helpers.ts`\*\*
 
@@ -151,8 +146,7 @@ after use, or adds a new handoff cookie without an expiry push, is a finding.
 **Environment variables**
 
 Server-only in this repo: `API_URL`, `REST_API_URL`, `JWT_SECRET`, `OKTA_CLIENT_ID`,
-`OKTA_CLIENT_SECRET`, `OKTA_ISSUER`, `OKTA_SIGNOUT_REDIRECT_URL`, `API_OAUTH_CLIENT_ID`,
-`API_OAUTH_CLIENT_SECRET`, `API_OAUTH_ISSUER_*`, `API_OAUTH_SCOPE`, `AUTH_PROVIDER`.
+`OKTA_CLIENT_SECRET`, `OKTA_ISSUER`, `OKTA_SIGNOUT_REDIRECT_URL`, `AUTH_PROVIDER`.
 
 - Any new `NEXT_PUBLIC_`-prefixed variable, or any of the above referenced from a module reachable
   from the browser bundle, is a finding.
