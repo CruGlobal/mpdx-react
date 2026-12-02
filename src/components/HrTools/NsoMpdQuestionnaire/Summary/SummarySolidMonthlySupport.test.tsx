@@ -28,7 +28,7 @@ describe('Summary solid monthly support', () => {
     await waitFor(() => expect(row).toHaveTextContent('$7,000'));
   });
 
-  it('shows what was saved, not the report, once submitted', async () => {
+  it('says a blank answer follows the report, without the live amount, once submitted', async () => {
     const mutationSpy = jest.fn();
     const { findByRole } = render(
       <NsoMpdQuestionnaireTestWrapper
@@ -46,7 +46,7 @@ describe('Summary solid monthly support', () => {
     );
 
     expect(await findSolidSupportRow(findByRole)).toHaveTextContent(
-      'No value provided',
+      'From the 14 Month Report',
     );
     expect(mutationSpy).not.toHaveGraphqlOperation(
       'CalculatedSolidMonthlySupport',

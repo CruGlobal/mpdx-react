@@ -7,6 +7,7 @@ import {
   NsoMpdQuestionnaireTestWrapper,
   NsoMpdQuestionnaireTestWrapperProps,
 } from '../NsoMpdQuestionnaireTestWrapper';
+import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { VariantQuestions } from './VariantQuestions';
 
 const mutationSpy = jest.fn();
@@ -15,6 +16,12 @@ const prefillHelp =
   "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.";
 const neutralHelp =
   "Each partner's average monthly gift over the last 12 months, up to their commitment.";
+
+// Like the questionnaire page, show the questions only once loading is done
+const LoadedVariantQuestions: React.FC = () => {
+  const { loading } = useNsoMpdQuestionnaire();
+  return loading ? null : <VariantQuestions />;
+};
 
 const TestComponent: React.FC<
   Pick<
@@ -31,7 +38,7 @@ const TestComponent: React.FC<
       ...newStaffQuestionnaire,
     }}
   >
-    <VariantQuestions />
+    <LoadedVariantQuestions />
   </NsoMpdQuestionnaireTestWrapper>
 );
 
@@ -53,12 +60,14 @@ describe('VariantQuestions solid monthly support', () => {
     ).toBe(position(question) + 1);
   });
 
-  it('is prefilled from the 14 Month Report and says so', async () => {
-    const { findByRole, findByText } = render(<TestComponent />);
+  // The form waits for the report, so the field never changes under someone typing in it
+  it('is prefilled from the 14 Month Report as soon as it shows and says so', async () => {
+    const { findByRole, getByText } = render(<TestComponent />);
 
-    const field = await findByRole('spinbutton', { name: question });
-    await waitFor(() => expect(field).toHaveValue(7000));
-    expect(await findByText(prefillHelp)).toBeInTheDocument();
+    expect(await findByRole('spinbutton', { name: question })).toHaveValue(
+      7000,
+    );
+    expect(getByText(prefillHelp)).toBeInTheDocument();
   });
 
   it('shows the amount the staff member entered without the prefill note', async () => {

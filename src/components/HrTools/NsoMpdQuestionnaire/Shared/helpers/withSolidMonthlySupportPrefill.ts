@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { NewStaffQuestionnaireVariantEnum } from 'src/graphql/types.generated';
-import { useAccountListId } from 'src/hooks/useAccountListId';
 import { useCalculatedSolidMonthlySupportQuery } from '../CalculatedSolidMonthlySupport.generated';
 import { NewStaffQuestionnaire } from '../NsoMpdQuestionnaireContext';
 
@@ -8,6 +7,10 @@ export interface SolidMonthlySupportPrefill {
   questionnaire: NewStaffQuestionnaire;
   /** Whether the answer shown is the 14 Month Report amount rather than a saved one. */
   solidMonthlySupportPrefilled: boolean;
+}
+
+interface LoadedSolidMonthlySupportPrefill extends SolidMonthlySupportPrefill {
+  loading: boolean;
 }
 
 /**
@@ -35,28 +38,30 @@ export const withSolidMonthlySupportPrefill = (
 };
 
 /**
- * Loads the 14 Month Report amount in its own query, so a report error or timeout only loses the
- * prefill. Only the senior staff spouse variant is asked, and a read-only questionnaire shows what
- * was saved, so neither runs the report.
+ * Loads the 14 Month Report amount in its own unbatched query, so a report error or timeout only
+ * loses the prefill. Only the senior staff spouse variant is asked, and a read-only questionnaire
+ * shows what was saved, so neither runs the report. `loading` holds the form until the report
+ * settles, so the prefill never replaces an answer someone is typing.
  */
 export const useSolidMonthlySupportPrefill = (
+  accountListId: string,
   questionnaire: NewStaffQuestionnaire | undefined,
   readOnly: boolean,
-): SolidMonthlySupportPrefill => {
-  const accountListId = useAccountListId();
+): LoadedSolidMonthlySupportPrefill => {
   const asked =
     questionnaire?.variant ===
     NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff;
 
-  const { data } = useCalculatedSolidMonthlySupportQuery({
+  const { data, loading } = useCalculatedSolidMonthlySupportQuery({
     variables: { accountListId },
     skip: readOnly || !asked,
+    context: { doNotBatch: true },
   });
   const calculatedSolidMonthlySupport = readOnly
     ? null
     : data?.newStaffQuestionnaire?.calculatedSolidMonthlySupport;
 
-  return useMemo(
+  const prefill = useMemo(
     () =>
       withSolidMonthlySupportPrefill(
         questionnaire ?? null,
@@ -64,4 +69,6 @@ export const useSolidMonthlySupportPrefill = (
       ),
     [questionnaire, calculatedSolidMonthlySupport],
   );
+
+  return { ...prefill, loading };
 };

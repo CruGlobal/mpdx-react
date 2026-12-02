@@ -1,5 +1,6 @@
 import { TFunction } from 'react-i18next';
 import { NewStaffQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
+import { solidMonthlySupportFollowsReport } from '../Shared/helpers/solidMonthlySupportFollowsReport';
 import { SummaryRow } from './SummarySection';
 
 type FormatMoney = (value?: number | null) => string | null;
@@ -38,7 +39,9 @@ export const getSpouseSeniorStaffRows = (
     },
     {
       label: t('Solid monthly support raised'),
-      value: formatMoney(solidMonthlySupport),
+      value: solidMonthlySupportFollowsReport(questionnaire)
+        ? t('From the 14 Month Report')
+        : formatMoney(solidMonthlySupport),
     },
     {
       label: t('Staff conference monthly set-aside'),

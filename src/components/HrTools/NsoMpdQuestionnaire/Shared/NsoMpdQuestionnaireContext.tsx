@@ -74,9 +74,13 @@ const useLoadedQuestionnaire = (accountListId: string) => {
   const readOnly = !!(
     savedQuestionnaire?.completed || savedQuestionnaire?.locked
   );
-  const prefill = useSolidMonthlySupportPrefill(savedQuestionnaire, readOnly);
+  const prefill = useSolidMonthlySupportPrefill(
+    accountListId,
+    savedQuestionnaire,
+    readOnly,
+  );
 
-  return { ...prefill, readOnly, loading };
+  return { ...prefill, readOnly, loading: loading || prefill.loading };
 };
 
 export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
