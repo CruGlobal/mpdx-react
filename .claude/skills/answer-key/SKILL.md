@@ -8,10 +8,10 @@ disable-model-invocation: true
 Write answer-key tests for the spec at $ARGUMENTS.
 
 If the spec says "Risky: yes" and this session wrote the spec or saw the code
-discussion, stop. Tell the developer to start a fresh session and run this skill
-there. A fresh session goes on: it commits the tests on a new branch
-answer-key/<KEY>, then switches back to the ticket branch, so the builder never
-sees them.
+discussion, do not write the tests yourself. Start a fresh agent (Agent tool),
+give it only the ticket, the spec and this skill, and keep its id. It commits
+the tests on a new branch answer-key/<KEY>, then switches back to the ticket
+branch, so the builders never see them.
 
 1. Read the ticket and the spec. Do not plan the build yet.
 2. Write tests that prove the spec has been implemented. Do not implement
@@ -32,7 +32,7 @@ sees them.
    checker's unit tests. Do not push until /pr: pre-push runs the typecheck and
    the tests next to changed files.
 6. Commit them. Then read .claude/skills/implement/SKILL.md and follow it for
-   this spec, without stopping. (Risky change: stop here instead, and tell the
-   developer to run /implement in their main session.)
+   this spec, without stopping. (Risky change: the fresh agent stops here and
+   reports to the session, which runs /implement.)
 
 Do not write a plan or app code.
