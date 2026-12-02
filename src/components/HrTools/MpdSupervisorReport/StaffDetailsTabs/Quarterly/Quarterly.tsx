@@ -32,6 +32,7 @@ import {
   getQuarterLabel,
   healthColor,
   healthLabel,
+  iconLabelProps,
   quarterAmountLabel,
 } from '../../helpers';
 import { useQuarterlyPayrollHistoryQuery } from './QuarterlyPayrollHistory.generated';
@@ -204,7 +205,7 @@ const QuarterChips: React.FC<QuarterChipsProps> = ({ quarterHistory }) => {
                       <InfoOutlined
                         fontSize="medium"
                         tabIndex={0}
-                        titleAccess={t('Payroll started this quarter')}
+                        {...iconLabelProps(t('Payroll started this quarter'))}
                         color="inherit"
                         sx={{ ml: 'auto' }}
                       />
