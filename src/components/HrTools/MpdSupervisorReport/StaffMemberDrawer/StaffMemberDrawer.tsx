@@ -13,6 +13,7 @@ import {
 import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltipIcon } from 'src/components/HrTools/Shared/InfoTooltipIcon';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import theme from 'src/theme';
 import { GeographicLocationSelect } from '../GeographicLocationSelect/GeographicLocationSelect';
@@ -45,7 +46,6 @@ import {
   getLocalizedAssignmentCategoryGroup,
   grossSalaryWarning,
   hasNewStaffSalary,
-  iconLabelProps,
   missingBenchmarkMessage,
   pendingField,
 } from '../helpers';

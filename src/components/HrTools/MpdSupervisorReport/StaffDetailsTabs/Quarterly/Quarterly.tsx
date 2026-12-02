@@ -20,6 +20,7 @@ import { visuallyHidden } from '@mui/utils';
 import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import { DynamicComponentPlaceholder } from 'src/components/DynamicPlaceholders/DynamicComponentPlaceholder';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import {
   MpdUserPersonTypeEnum,
@@ -32,7 +33,6 @@ import {
   getQuarterLabel,
   healthColor,
   healthLabel,
-  iconLabelProps,
   quarterAmountLabel,
 } from '../../helpers';
 import { useQuarterlyPayrollHistoryQuery } from './QuarterlyPayrollHistory.generated';
