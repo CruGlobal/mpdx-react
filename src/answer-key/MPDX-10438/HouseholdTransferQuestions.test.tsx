@@ -79,16 +79,13 @@ describe('MPDX-10438 questionnaire: household staff conference and transfers', (
   });
 
   it('AC3: the info box names only the salary, 403(b) and MHA questions for the spouse', async () => {
-    const { findByText, getByRole } = render(<TestComponent />);
+    const { findByRole, getByRole } = render(<TestComponent />);
 
-    expect(
-      await findByText(
-        "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for Jane.",
-      ),
-    ).toBeInTheDocument();
-    expect(getByRole('alert')).not.toHaveTextContent(
-      'Answer the questions below for Jane.',
+    const alert = await findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for Jane.",
     );
+    expect(alert).not.toHaveTextContent('Answer the questions below for Jane.');
     expect(
       getByRole('spinbutton', {
         name: "What is Jane's current requested annual salary?",
@@ -106,15 +103,18 @@ describe('MPDX-10438 questionnaire: household staff conference and transfers', (
     ).toBeInTheDocument();
   });
 
-  it('AC3: the info box falls back to "your spouse" when the first name is blank', async () => {
-    const { findByText } = render(<TestComponent spouseFirstName={null} />);
+  it.each([null, ''])(
+    'AC3: the info box falls back to "your spouse" when the first name is %p',
+    async (spouseFirstName) => {
+      const { findByRole } = render(
+        <TestComponent spouseFirstName={spouseFirstName} />,
+      );
 
-    expect(
-      await findByText(
+      expect(await findByRole('alert')).toHaveTextContent(
         "Because you're married or engaged to senior staff, we need your spouse's current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for your spouse.",
-      ),
-    ).toBeInTheDocument();
-  });
+      );
+    },
+  );
 
   it('AC4: saves the staff conference answer to staffConferenceTransfer', async () => {
     const mutationSpy = jest.fn();

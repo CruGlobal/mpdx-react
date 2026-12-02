@@ -91,7 +91,9 @@ describe('MPDX-10438 Goal Settings: household staff conference and transfers', (
   });
 
   it('AC7: names the two inputs without a person and keeps the Senior Staff Only note', () => {
-    const { getByRole, queryByRole, getByText } = render(<TestComponent />);
+    const { getByRole, queryByRole, getByText, getAllByText } = render(
+      <TestComponent />,
+    );
 
     expect(
       getByRole('spinbutton', { name: 'Staff Conference Transfer' }),
@@ -106,14 +108,17 @@ describe('MPDX-10438 Goal Settings: household staff conference and transfers', (
       queryByRole('spinbutton', { name: /^Account Transfers — / }),
     ).not.toBeInTheDocument();
 
-    const conferenceLabel = getByText('Staff Conference Transfer');
-    expect(conferenceLabel.parentElement).toHaveTextContent(
-      'Staff Conference TransferSenior Staff Only',
+    // Both moved rows keep their note: two "Senior Staff Only" notes sit
+    // between the shared household header and Geographic Location
+    const sharedHeader = getByText(SHARED_HEADER);
+    const geographicLocation = getByRole('combobox', {
+      name: 'Geographic Location',
+    });
+    const householdNotes = getAllByText('Senior Staff Only').filter(
+      (note) =>
+        isBefore(sharedHeader, note) && isBefore(note, geographicLocation),
     );
-    const transfersLabel = getByText('Account Transfers');
-    expect(transfersLabel.parentElement).toHaveTextContent(
-      'Account TransfersSenior Staff Only',
-    );
+    expect(householdNotes).toHaveLength(2);
   });
 
   it('AC8: hides both inputs when the spouse is not senior staff', () => {
