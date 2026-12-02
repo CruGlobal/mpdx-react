@@ -45,6 +45,7 @@ import {
   getLocalizedAssignmentCategoryGroup,
   grossSalaryWarning,
   hasNewStaffSalary,
+  iconLabelProps,
   missingBenchmarkMessage,
   pendingField,
 } from '../helpers';
@@ -228,7 +229,7 @@ export const StaffMemberDrawer: React.FC = () => {
               label={t('New Staff Monthly Salary')}
               labelAdornment={
                 // describeChild announces the explanation as the icon's
-                // description while titleAccess stays its accessible name
+                // description while iconLabelProps stays its accessible name
                 <Tooltip
                   title={
                     newStaffSalaryApplies
@@ -239,11 +240,11 @@ export const StaffMemberDrawer: React.FC = () => {
                 >
                   <InfoTooltipIcon
                     tabIndex={0}
-                    titleAccess={
+                    {...iconLabelProps(
                       newStaffSalaryApplies
                         ? t('How New Staff Monthly Salary is calculated')
-                        : t('Why New Staff Monthly Salary does not apply')
-                    }
+                        : t('Why New Staff Monthly Salary does not apply'),
+                    )}
                   />
                 </Tooltip>
               }
