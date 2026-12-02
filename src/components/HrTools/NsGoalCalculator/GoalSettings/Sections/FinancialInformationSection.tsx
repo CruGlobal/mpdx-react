@@ -13,6 +13,35 @@ import { useGoalSettingsPreview } from '../GoalSettingsPreviewContext';
 import { GoalSettingsFormValues } from '../goalSettingsFormValues';
 import { GoalSettingsSectionProps } from '../goalSettingsSectionProps';
 
+// Household-level amounts, so the fields carry no person name
+const HouseholdTransferRows: React.FC = () => {
+  const { t } = useTranslation();
+  const seniorStaffOnly = t('Senior Staff Only');
+
+  return (
+    <>
+      <FieldRow
+        label={t('Staff Conference Transfer')}
+        helperText={seniorStaffOnly}
+      >
+        <GoalSettingsNumberField
+          name="staffConferenceTransfer"
+          label={t('Staff Conference Transfer')}
+          adornment="currency"
+        />
+      </FieldRow>
+
+      <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
+        <GoalSettingsNumberField
+          name="accountTransfers"
+          label={t('Account Transfers')}
+          adornment="currency"
+        />
+      </FieldRow>
+    </>
+  );
+};
+
 export const FinancialInformationSection: React.FC<
   GoalSettingsSectionProps
 > = ({
@@ -143,28 +172,7 @@ export const FinancialInformationSection: React.FC<
 
       <ColumnHeaderRow columns={[sharedHeader]} />
 
-      {seniorStaff && (
-        <>
-          <FieldRow
-            label={t('Staff Conference Transfer')}
-            helperText={seniorStaffOnly}
-          >
-            <GoalSettingsNumberField
-              name="staffConferenceTransfer"
-              label={t('Staff Conference Transfer')}
-              adornment="currency"
-            />
-          </FieldRow>
-
-          <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
-            <GoalSettingsNumberField
-              name="accountTransfers"
-              label={t('Account Transfers')}
-              adornment="currency"
-            />
-          </FieldRow>
-        </>
-      )}
+      {seniorStaff && <HouseholdTransferRows />}
 
       <FieldRow
         label={t('Geographic Location')}
