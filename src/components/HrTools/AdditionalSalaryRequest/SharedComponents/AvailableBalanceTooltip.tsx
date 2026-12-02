@@ -9,6 +9,7 @@ import {
 import { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltipIcon } from 'src/components/HrTools/Shared/InfoTooltipIcon';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { AsrStatusEnum } from 'src/graphql/types.generated';
 import { useAdditionalSalaryRequest } from '../Shared/AdditionalSalaryRequestContext';
@@ -80,7 +81,7 @@ export const AvailableBalanceTooltip: React.FC = () => {
     </>
   );
 
-  // describeChild announces the breakdown as the icon's description while titleAccess stays its
+  // describeChild announces the breakdown as the icon's description while iconLabelProps stays its
   // accessible name
   const tooltip = (
     <Tooltip
@@ -96,8 +97,8 @@ export const AvailableBalanceTooltip: React.FC = () => {
     >
       <InfoTooltipIcon
         tabIndex={0}
-        titleAccess={t(
-          'How the amount available for this request is calculated',
+        {...iconLabelProps(
+          t('How the amount available for this request is calculated'),
         )}
         onClick={touchScreen ? () => setTouchOpen((open) => !open) : undefined}
       />
