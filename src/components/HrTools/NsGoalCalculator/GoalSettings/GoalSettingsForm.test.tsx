@@ -775,14 +775,46 @@ describe('GoalSettingsForm', () => {
         await findByRole('spinbutton', { name: 'MHA Amount' }),
       ).toBeInTheDocument();
       expect(
-        getByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        getByRole('spinbutton', { name: 'Staff Conference Transfer' }),
       ).toBeInTheDocument();
       expect(
-        getByRole('spinbutton', { name: 'Account Transfers — John' }),
+        getByRole('spinbutton', { name: 'Account Transfers' }),
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', { name: 'Advocacy — John' }),
       ).toBeInTheDocument();
+    });
+
+    it('saves the household staff conference and account transfer amounts', async () => {
+      const { findByRole, getByRole } = render(
+        <TestComponent goalCalculationMock={seniorStaffMock} />,
+      );
+
+      const conference = await findByRole('spinbutton', {
+        name: 'Staff Conference Transfer',
+      });
+      userEvent.clear(conference);
+      userEvent.type(conference, '150');
+      const transfers = getByRole('spinbutton', { name: 'Account Transfers' });
+      userEvent.clear(transfers);
+      userEvent.type(transfers, '75');
+      userEvent.click(getByRole('button', { name: 'Save' }));
+
+      await waitFor(() =>
+        expect(mutationSpy).toHaveGraphqlOperation(
+          'UpdateNewStaffGoalCalculation',
+          {
+            input: {
+              accountListId,
+              id: 'goal-calculation-1',
+              attributes: {
+                staffConferenceTransfer: 150,
+                accountTransfers: 75,
+              },
+            },
+          },
+        ),
+      );
     });
 
     it('hides the senior-staff-only fields when there is no spouse', async () => {
@@ -797,7 +829,7 @@ describe('GoalSettingsForm', () => {
         queryByRole('spinbutton', { name: 'MHA Amount' }),
       ).not.toBeInTheDocument();
       expect(
-        queryByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        queryByRole('spinbutton', { name: /Staff Conference Transfer/ }),
       ).not.toBeInTheDocument();
     });
 
@@ -815,7 +847,7 @@ describe('GoalSettingsForm', () => {
         ).not.toBeInTheDocument(),
       );
       expect(
-        queryByRole('spinbutton', { name: 'Staff Conference Transfer — John' }),
+        queryByRole('spinbutton', { name: /Staff Conference Transfer/ }),
       ).not.toBeInTheDocument();
     });
 
