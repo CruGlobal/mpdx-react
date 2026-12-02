@@ -112,8 +112,10 @@ None.
 - One shared helper in `pages/api/auth/` (so it stays under code-owner review; the login page
   itself has no CODEOWNERS entry). Its name is left to the builder.
 - Login page:
-  - Site origin: `new URL(process.env.NEXTAUTH_URL).origin`. If `NEXTAUTH_URL` is unset or
-    does not parse, there is no site origin, and only paths are accepted.
+  - Site origin: `NEXTAUTH_URL` read the way next-auth's `utils/parse-url` reads it (prefix
+    `https://` when it does not start with `http`), then parsed for its scheme, host and port.
+    If `NEXTAUTH_URL` is unset or does not parse, there is no site origin, and only paths are
+    accepted.
   - A value is safe when it either starts with `/` and resolves on the site origin (or on a
     placeholder origin when there is no site origin), or is a full address (it parses with
     `new URL(value)`, no base) whose origin is exactly the site origin. A value with neither
