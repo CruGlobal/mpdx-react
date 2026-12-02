@@ -31,8 +31,9 @@ Anything else goes in the PR description.
    word, any question only the developer or the BA can answer. That agent
    fixes the tests on answer-key/<KEY>, commits, switches back to the ticket
    branch, and tells you the new SHA, or that no fix was needed. Wait for that.
-   If its id is lost, start a fresh agent with the ticket, the spec, the
-   checker's report and this step instead. A question
+   If its id is lost, start a new answer-key agent the way /answer-key says
+   (a fresh agent, not a fork, with the ticket, the spec and that skill), and
+   give the checker the new id to resend its report. A question
    only the developer or the BA can answer: if the answer changes what gets
    built, stop and ask. If not, note it for the PR and keep going.
    Write down that commit's SHA now (the tip of answer-key/<KEY> for risky

@@ -33,9 +33,11 @@ ticket branch, so the builders never see them.
    checker's unit tests. Do not push until /pr: pre-push runs the typecheck and
    the tests next to changed files.
 6. Commit them. Then read .claude/skills/implement/SKILL.md and follow it for
-   this spec, without stopping. (Risky change: the fresh agent stops here and
-   tells the session only the commit SHA, the test file paths and any question
-   only the developer or the BA can answer. The session then reads
-   .claude/skills/implement/SKILL.md and follows it.)
+   this spec, without stopping. (Risky change: whoever wrote the tests stops
+   here. A fresh agent tells the session only the commit SHA, the test file
+   paths and any question only the developer or the BA can answer; the
+   session then reads .claude/skills/implement/SKILL.md and follows it. A
+   fresh session tells the developer to run /implement in their main
+   session.)
 
 Do not write a plan or app code.
