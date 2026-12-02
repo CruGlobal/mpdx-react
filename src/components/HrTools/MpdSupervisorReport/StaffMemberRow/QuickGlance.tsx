@@ -16,6 +16,7 @@ import {
   getRowSpouseName,
   grossSalaryWarning,
   hasNewStaffSalary,
+  iconLabelProps,
   pendingField,
 } from '../helpers';
 import { GrossSalaryMarker } from './GrossSalaryMarker';
@@ -61,7 +62,7 @@ const ReasonTooltip: React.FC<ReasonTooltipProps> = ({
   reasonLabel,
 }) => (
   <Tooltip title={reason} describeChild>
-    <InfoTooltipIcon tabIndex={0} titleAccess={reasonLabel} />
+    <InfoTooltipIcon tabIndex={0} {...iconLabelProps(reasonLabel)} />
   </Tooltip>
 );
 
