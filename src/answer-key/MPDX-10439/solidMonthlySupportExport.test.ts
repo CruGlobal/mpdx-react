@@ -54,6 +54,25 @@ describe('MPDX-10439 Solid Monthly Support is a plain 12-month average', () => {
     expect(solidMonthlySupport([contact])).toBe(25);
   });
 
+  it('AC3: counts a partner who gave only once, in the oldest month, at their total over 12', () => {
+    const contact = buildContact({
+      pledgeAmount: 120,
+      gifts: [0, ...monthly(0, 11), 120],
+    });
+
+    // $120 over 12 months, with 11 months missed
+    expect(solidMonthlySupport([contact])).toBe(10);
+  });
+
+  it('AC2: leaves the current month out of the average', () => {
+    const contact = buildContact({
+      gifts: [100, ...monthly(100, 9), 0, 0, 0],
+    });
+
+    // $900 over the 12 full months
+    expect(solidMonthlySupport([contact])).toBe(75);
+  });
+
   it('AC4: counts a weekly partner who stopped 3 months ago at their 12-month average', () => {
     const contact = buildContact({
       pledgeAmount: 25,
@@ -63,6 +82,17 @@ describe('MPDX-10439 Solid Monthly Support is a plain 12-month average', () => {
 
     // $972 over 12 months, under the $109 commitment
     expect(solidMonthlySupport([contact])).toBe(81);
+  });
+
+  it('averages over the commitment frequency when it is longer than 12 months', () => {
+    const contact = buildContact({
+      pledgeAmount: 2400,
+      pledgeFrequency: '24.0',
+      gifts: [0, 0, 0, 1200],
+    });
+
+    // $1,200 over 24 months, under the $100 a month commitment
+    expect(solidMonthlySupport([contact])).toBe(50);
   });
 
   it('AC5: counts a partner who gave nothing in the 12 months at 0', () => {

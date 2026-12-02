@@ -35,7 +35,7 @@ same total as this row. It changes the same way in its own PR under the same tic
 ## Out of scope
 
 - How each part is worked out: the current month and gifts before the window are
-  still left out, gifts above the commitment are still left out, commitments are
+  still left out, the average is still capped at the commitment, commitments are
   still converted the same way, and non-financial partners and partners with no
   commitment amount or frequency still count $0.
 - The report's on-screen table and its other columns.
