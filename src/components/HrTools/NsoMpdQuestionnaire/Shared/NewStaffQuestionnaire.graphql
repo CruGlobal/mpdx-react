@@ -43,6 +43,7 @@ fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   spousePhoneNumber
   spouseRequestedAnnualSalary
   solidMonthlySupport
+  solidMonthlySupportOverridden
   staffConferenceTransfer
   studentLoanMonthlyPayment
 }

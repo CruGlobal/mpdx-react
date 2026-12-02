@@ -34,7 +34,7 @@ const formatNumber = (value?: number | null): string | null =>
 export const useSummarySections = (): SummarySectionData[] => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { questionnaire, hasSpouse } = useNsoMpdQuestionnaire();
+  const { questionnaire, hasSpouse, readOnly } = useNsoMpdQuestionnaire();
 
   return useMemo<SummarySectionData[]>(() => {
     const {
@@ -144,7 +144,7 @@ export const useSummarySections = (): SummarySectionData[] => {
               ]
             : []),
           ...(isSpouseSeniorStaff
-            ? getSpouseSeniorStaffRows(questionnaire, t, formatMoney)
+            ? getSpouseSeniorStaffRows(questionnaire, t, formatMoney, readOnly)
             : []),
           {
             label: t('Student loan monthly payment'),
@@ -194,5 +194,5 @@ export const useSummarySections = (): SummarySectionData[] => {
             rows: section.rows.map((row) => ({ ...row, required: true })),
           },
     );
-  }, [questionnaire, hasSpouse, t, locale]);
+  }, [questionnaire, hasSpouse, readOnly, t, locale]);
 };

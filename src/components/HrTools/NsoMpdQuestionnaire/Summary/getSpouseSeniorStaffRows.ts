@@ -5,17 +5,23 @@ import { SummaryRow } from './SummarySection';
 
 type FormatMoney = (value?: number | null) => string | null;
 
-/** The financial rows only a household with a senior staff spouse is asked. */
+/**
+ * The financial rows only a household with a senior staff spouse is asked. Once the questionnaire is
+ * read-only, solid monthly support notes when an MPD coach changed the goal's amount, since the row
+ * still shows the staff answer.
+ */
 export const getSpouseSeniorStaffRows = (
   questionnaire: NewStaffQuestionnaire,
   t: TFunction,
   formatMoney: FormatMoney,
+  readOnly: boolean,
 ): SummaryRow[] => {
   const {
     spouseRequestedAnnualSalary,
     spouseContribution403bPercentage,
     spouseMhaAmount,
     solidMonthlySupport,
+    solidMonthlySupportOverridden,
     staffConferenceTransfer,
     accountTransfers,
   } = questionnaire ?? {};
@@ -42,6 +48,10 @@ export const getSpouseSeniorStaffRows = (
       value: solidMonthlySupportFollowsReport(questionnaire)
         ? t('From the 14 Month Report')
         : formatMoney(solidMonthlySupport),
+      note:
+        readOnly && solidMonthlySupportOverridden
+          ? t('Your MPD coach updated this amount.')
+          : undefined,
     },
     {
       label: t('Staff conference monthly set-aside'),

@@ -46,6 +46,7 @@ export const newStaffQuestionnaireMock: DeepPartial<
   studentLoanMonthlyPayment: null,
   carLoanMonthlyPayment: null,
   creditCardDebtMonthlyPayment: null,
+  solidMonthlySupportOverridden: false,
 };
 
 type MinistryMock = { name: string; children: { name: string }[] };
