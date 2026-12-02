@@ -1,4 +1,10 @@
-import { Button, CardContent, TableCell, TableRow } from '@mui/material';
+import {
+  Button,
+  CardContent,
+  TableCell,
+  TableRow,
+  Typography,
+} from '@mui/material';
 import { styled } from '@mui/material/styles';
 
 export const HeaderRow = styled(TableRow)({
@@ -28,5 +34,9 @@ export const ContentContainer = styled(CardContent)(({ theme }) => ({
 }));
 
 export const LoadMoreButton = styled(Button)(({ theme }) => ({
+  margin: theme.spacing(1),
+}));
+
+export const SectionHeaderText = styled(Typography)(({ theme }) => ({
   margin: theme.spacing(1),
 }));

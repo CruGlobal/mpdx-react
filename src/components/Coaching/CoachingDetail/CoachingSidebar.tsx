@@ -25,7 +25,9 @@ import {
   LoadAccountListCoachingDetailQuery,
   LoadCoachingDetailQuery,
 } from './LoadCoachingDetail.generated';
+import { SidebarBalance } from './SidebarBalance';
 import { getLastNewsletter } from './helpers';
+import { SectionHeaderText } from './styledComponents/styledComponents';
 
 const Container = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -61,10 +63,6 @@ const ContentContainer = styled('div')({
 const MonthlyWeeklyButtonGroup = styled(ButtonGroup)(({ theme }) => ({
   margin: theme.spacing(2, 0),
   color: theme.palette.primary.contrastText,
-}));
-
-const SectionHeaderText = styled(Typography)(({ theme }) => ({
-  margin: theme.spacing(1),
 }));
 
 const StyledUserIcon = styled(AccountCircleIcon)(({ theme }) => ({
@@ -159,24 +157,11 @@ export const CoachingSidebar: React.FC<CoachingSidebarProps> = ({
             {t('Monthly')}
           </Button>
         </MonthlyWeeklyButtonGroup>
-        <SectionHeaderText variant="h5" data-testid="Balance">
-          {t('Balance:')}{' '}
-          {accountListData &&
-            !hasNoAccountBalance &&
-            !balanceLoading &&
-            currencyFormat(
-              accountListData.balance,
-              accountListData.currency,
-              locale,
-            )}
-        </SectionHeaderText>
-        {hasNoAccountBalance && (
-          <Typography>
-            {t(
-              'Your designation is not connected to a staff account, so there is no account balance to show.',
-            )}
-          </Typography>
-        )}
+        <SidebarBalance
+          hasNoAccountBalance={hasNoAccountBalance}
+          balanceLoading={balanceLoading}
+          accountListData={accountListData}
+        />
         <Typography>{t('Staff IDs:')}</Typography>
         <Typography data-testid="StaffIds">
           {staffIds.length ? staffIds.join(', ') : t('None')}
