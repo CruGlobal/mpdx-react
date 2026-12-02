@@ -76,13 +76,22 @@ const useLoadedQuestionnaire = (accountListId: string) => {
   const readOnly = !!(
     savedQuestionnaire?.completed || savedQuestionnaire?.locked
   );
-  const prefill = useSolidMonthlySupportPrefill(
+  const {
+    questionnaire,
+    solidMonthlySupportPrefilled,
+    solidMonthlySupportLoading,
+  } = useSolidMonthlySupportPrefill(
     accountListId,
     savedQuestionnaire,
     readOnly,
   );
+  // One stable object, so the context changes only when a flag does
+  const solidMonthlySupport = useMemo(
+    () => ({ solidMonthlySupportPrefilled, solidMonthlySupportLoading }),
+    [solidMonthlySupportPrefilled, solidMonthlySupportLoading],
+  );
 
-  return { ...prefill, readOnly, loading };
+  return { questionnaire, solidMonthlySupport, readOnly, loading };
 };
 
 export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
@@ -94,13 +103,8 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
 
   const accountListId = useAccountListId();
 
-  const {
-    questionnaire,
-    solidMonthlySupportPrefilled,
-    solidMonthlySupportLoading,
-    readOnly,
-    loading,
-  } = useLoadedQuestionnaire(accountListId);
+  const { questionnaire, solidMonthlySupport, readOnly, loading } =
+    useLoadedQuestionnaire(accountListId);
 
   const hasSpouse = getHasSpouse(questionnaire?.maritalStatus);
 
@@ -190,8 +194,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
-      solidMonthlySupportPrefilled,
-      solidMonthlySupportLoading,
+      ...solidMonthlySupport,
       loading,
       isMutating,
       saveField,
@@ -209,8 +212,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
-      solidMonthlySupportPrefilled,
-      solidMonthlySupportLoading,
+      solidMonthlySupport,
       loading,
       isMutating,
       saveField,
