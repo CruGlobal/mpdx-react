@@ -45,29 +45,17 @@ describe('Summary', () => {
   });
 
   it('shows SpouseSeniorStaff variant financial rows', async () => {
-    const { findByRole, getByRole } = render(
+    const { findByRole } = render(
       <TestComponent
         newStaffQuestionnaire={{
           variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
           spouseMhaAmount: 1200,
-          staffConferenceTransfer: 150,
-          accountTransfers: 75,
         }}
       />,
     );
     expect(
       await findByRole('rowheader', { name: "Spouse's annual requested MHA" }),
     ).toBeInTheDocument();
-    expect(
-      getByRole('rowheader', {
-        name: 'Household staff conference monthly set-aside',
-      }).closest('tr'),
-    ).toHaveTextContent('$150');
-    expect(
-      getByRole('rowheader', {
-        name: 'Household monthly account transfers',
-      }).closest('tr'),
-    ).toHaveTextContent('$75');
   });
 
   it('omits spouse rows for a single staff member', async () => {

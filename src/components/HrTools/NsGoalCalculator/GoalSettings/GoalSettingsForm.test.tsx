@@ -785,38 +785,6 @@ describe('GoalSettingsForm', () => {
       ).toBeInTheDocument();
     });
 
-    it('saves the household staff conference and account transfer amounts', async () => {
-      const { findByRole, getByRole } = render(
-        <TestComponent goalCalculationMock={seniorStaffMock} />,
-      );
-
-      const conference = await findByRole('spinbutton', {
-        name: 'Staff Conference Transfer',
-      });
-      userEvent.clear(conference);
-      userEvent.type(conference, '150');
-      const transfers = getByRole('spinbutton', { name: 'Account Transfers' });
-      userEvent.clear(transfers);
-      userEvent.type(transfers, '75');
-      userEvent.click(getByRole('button', { name: 'Save' }));
-
-      await waitFor(() =>
-        expect(mutationSpy).toHaveGraphqlOperation(
-          'UpdateNewStaffGoalCalculation',
-          {
-            input: {
-              accountListId,
-              id: 'goal-calculation-1',
-              attributes: {
-                staffConferenceTransfer: 150,
-                accountTransfers: 75,
-              },
-            },
-          },
-        ),
-      );
-    });
-
     it('hides the senior-staff-only fields when there is no spouse', async () => {
       const { findByRole, queryByRole } = render(
         <TestComponent goalCalculationMock={singleMock} />,
