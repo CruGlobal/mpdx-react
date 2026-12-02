@@ -14,6 +14,7 @@ import {
   OktaSignInMutation,
   OktaSignInMutationVariables,
 } from './oktaSignIn.generated';
+import { sameOriginUrl } from './sameSiteRedirect';
 
 declare module 'next-auth' {
   interface Session {
@@ -187,18 +188,12 @@ const Auth = (req: NextApiRequest, res: NextApiResponse): Promise<void> => {
         };
       },
       redirect({ url, baseUrl }) {
-        if (url.startsWith(baseUrl)) {
-          return url;
-        }
         if (url === 'signOut') {
           return `https://signon.okta.com/login/signout?fromURI=${encodeURIComponent(
             process.env.OKTA_SIGNOUT_REDIRECT_URL ?? '',
           )}`;
         }
-        if (url.startsWith('/')) {
-          return new URL(url, baseUrl).toString();
-        }
-        return baseUrl;
+        return sameOriginUrl(url, baseUrl) ?? baseUrl;
       },
     },
     logger: {
