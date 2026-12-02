@@ -19,14 +19,6 @@ export type ManagedStaffMember =
 export const pendingField = missingValue;
 
 /**
- * Names an icon that sits inside a Tooltip. Use this, not `titleAccess`: its
- * SVG <title> shows a second, native tooltip. Without `titleAccess` SvgIcon
- * sets `aria-hidden`, so the role and `aria-hidden={false}` keep the name.
- */
-export const iconLabelProps = (label: string) =>
-  ({ role: 'img', 'aria-hidden': false, 'aria-label': label }) as const;
-
-/**
  * The MPDX-10069 warning for a staff member whose Monthly Gross Salary is
  * below their New Staff Monthly Salary, or null when it is not (or a benchmark
  * is missing). Shared by the staff row and the drawer so both say the same.
