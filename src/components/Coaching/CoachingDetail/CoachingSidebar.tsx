@@ -25,7 +25,9 @@ import {
   LoadAccountListCoachingDetailQuery,
   LoadCoachingDetailQuery,
 } from './LoadCoachingDetail.generated';
+import { SidebarBalance } from './SidebarBalance';
 import { getLastNewsletter } from './helpers';
+import { SectionHeaderText } from './styledComponents/styledComponents';
 
 const Container = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -61,10 +63,6 @@ const ContentContainer = styled('div')({
 const MonthlyWeeklyButtonGroup = styled(ButtonGroup)(({ theme }) => ({
   margin: theme.spacing(2, 0),
   color: theme.palette.primary.contrastText,
-}));
-
-const SectionHeaderText = styled(Typography)(({ theme }) => ({
-  margin: theme.spacing(1),
 }));
 
 const StyledUserIcon = styled(AccountCircleIcon)(({ theme }) => ({
@@ -111,12 +109,6 @@ export const CoachingSidebar: React.FC<CoachingSidebarProps> = ({
         .filter((number) => number.length > 0) ?? [],
     [accountListData],
   );
-
-  // SAA's Staff Savings Fund is in USD, whatever the list's currency.
-  const savingsFundBalance =
-    hasNoAccountBalance || balanceLoading
-      ? null
-      : accountListData?.savingsFundBalance;
 
   const formatOptionalDate = (isoDate: string | null | undefined): string =>
     isoDate ? dateFormat(DateTime.fromISO(isoDate), locale) : t('None');
@@ -165,30 +157,11 @@ export const CoachingSidebar: React.FC<CoachingSidebarProps> = ({
             {t('Monthly')}
           </Button>
         </MonthlyWeeklyButtonGroup>
-        <SectionHeaderText variant="h5" data-testid="Balance">
-          {t('Balance:')}{' '}
-          {accountListData &&
-            !hasNoAccountBalance &&
-            !balanceLoading &&
-            currencyFormat(
-              accountListData.balance,
-              accountListData.currency,
-              locale,
-            )}
-        </SectionHeaderText>
-        {typeof savingsFundBalance === 'number' && (
-          <Typography data-testid="SavingsFundBalance">
-            {t('Staff Savings Fund:')}{' '}
-            {currencyFormat(savingsFundBalance, 'USD', locale)}
-          </Typography>
-        )}
-        {hasNoAccountBalance && (
-          <Typography>
-            {t(
-              'Your designation is not connected to a staff account, so there is no account balance to show.',
-            )}
-          </Typography>
-        )}
+        <SidebarBalance
+          hasNoAccountBalance={hasNoAccountBalance}
+          balanceLoading={balanceLoading}
+          accountListData={accountListData}
+        />
         <Typography>{t('Staff IDs:')}</Typography>
         <Typography data-testid="StaffIds">
           {staffIds.length ? staffIds.join(', ') : t('None')}
