@@ -37,6 +37,7 @@ const emptyValues: GoalSettingsFormValues = {
   carLoanMonthlyPayment: '',
   creditCardDebtMonthlyPayment: '',
   otherExpenses: '',
+  solidMonthlySupport: '',
   benefitsPlan: '',
   healthcareDependentsCount: '',
   ministryLocation: '',

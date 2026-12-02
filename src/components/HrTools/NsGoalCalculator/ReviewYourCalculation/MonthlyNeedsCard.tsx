@@ -171,7 +171,7 @@ export const MonthlyNeedsCard: React.FC<MonthlyNeedsCardProps> = ({
         line: '18',
         category: t('Monthly Support to be Developed'),
         description: t('Subtract line 17 from line 16'),
-        amount: calculations.monthlyGoal - supportRaised,
+        amount: Math.max(0, calculations.monthlyGoal - supportRaised),
         bold: true,
       },
     ];

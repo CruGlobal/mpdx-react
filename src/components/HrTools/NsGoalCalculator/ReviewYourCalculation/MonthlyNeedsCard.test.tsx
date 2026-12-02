@@ -113,19 +113,21 @@ describe('MonthlyNeedsCard', () => {
     });
   });
 
-  it('shows a negative line 18 when support raised exceeds the goal', () => {
+  it('stops line 18 at $0 when support raised exceeds the goal, like the PDF and summary card', () => {
     const calculations = buildCalculations({
       monthlyGoal: 18134,
       supportRaised: 20000,
     });
-    const { getByText } = render(
+    const { getByRole, queryByText } = render(
       <MonthlyNeedsCard
         calculations={calculations}
         columnLabel="John & Jane"
       />,
     );
 
-    // Line 18 = line 16 ($18,134) minus line 17 ($20,000): over-raised.
-    expect(getByText('-$1,866.00')).toBeInTheDocument();
+    // Line 16 ($18,134) minus line 17 ($20,000) is over-raised, which leaves nothing to develop
+    const line18 = getByRole('cell', { name: '18' }).closest('tr');
+    expect(line18).toHaveTextContent('$0.00');
+    expect(queryByText('-$1,866.00')).not.toBeInTheDocument();
   });
 });
