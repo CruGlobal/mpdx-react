@@ -2,6 +2,7 @@ import { NewStaffQuestionnaireVariantEnum } from 'src/graphql/types.generated';
 import { safeProgressRatio } from '../../Shared/helpers/safeProgressRatio';
 import { NsoMpdQuestionnaireStepEnum } from '../NsoMpdQuestionnaireHelper';
 import { NewStaffQuestionnaireQuery } from './NewStaffQuestionnaire.generated';
+import { solidMonthlySupportFollowsReport } from './helpers/solidMonthlySupportFollowsReport';
 
 type NewStaffQuestionnaire =
   NewStaffQuestionnaireQuery['newStaffQuestionnaire'];
@@ -46,6 +47,7 @@ const variantRequiredFields: Partial<
     'spouseRequestedAnnualSalary',
     'spouseContribution403bPercentage',
     'spouseMhaAmount',
+    'solidMonthlySupport',
     'staffConferenceTransfer',
     'accountTransfers',
   ],
@@ -64,7 +66,13 @@ const getRequiredFields = (
   if (step !== NsoMpdQuestionnaireStepEnum.FinancialInformation) {
     return baseFields;
   }
-  const variantFields = variantRequiredFields[questionnaire.variant] ?? [];
+  const variantFields = (
+    variantRequiredFields[questionnaire.variant] ?? []
+  ).filter(
+    (field) =>
+      field !== 'solidMonthlySupport' ||
+      !solidMonthlySupportFollowsReport(questionnaire),
+  );
   return [...baseFields, ...variantFields];
 };
 

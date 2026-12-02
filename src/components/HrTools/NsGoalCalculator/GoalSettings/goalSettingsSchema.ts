@@ -95,6 +95,7 @@ export const getGoalSettingsSchema = (t: TFunction) =>
     accountTransfers: optionalAmount(t('Account Transfers'), t),
     advocacyTransfers: optionalAmount(t('Advocacy Transfers'), t),
     otherExpenses: optionalAmount(t('Other Expenses'), t),
+    solidMonthlySupport: optionalAmount(t('Solid Monthly Support'), t),
     studentLoanMonthlyPayment: optionalAmount(t('Student Loan Payment'), t),
     carLoanMonthlyPayment: optionalAmount(t('Car Loan Payment'), t),
     creditCardDebtMonthlyPayment: optionalAmount(

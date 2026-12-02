@@ -13,6 +13,60 @@ import { useGoalSettingsPreview } from '../GoalSettingsPreviewContext';
 import { GoalSettingsFormValues } from '../goalSettingsFormValues';
 import { GoalSettingsSectionProps } from '../goalSettingsSectionProps';
 
+interface CalculatedAmountProps {
+  label: string;
+  amount: number;
+  calculating: boolean;
+}
+
+const CalculatedAmount: React.FC<CalculatedAmountProps> = ({
+  label,
+  amount,
+  calculating,
+}) => {
+  const { formatCurrency } = useFormatters();
+
+  return (
+    <Typography
+      variant="body1"
+      aria-busy={calculating}
+      sx={{ opacity: calculating ? 0.56 : 1 }}
+    >
+      <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
+        {label}
+      </Box>
+      {formatCurrency(amount)}
+    </Typography>
+  );
+};
+
+/** Line 17. Scenario goals have no account list, so no calculated amount and no row. */
+const SolidMonthlySupportRow: React.FC<{ calculated?: number | null }> = ({
+  calculated,
+}) => {
+  const { t } = useTranslation();
+  const { formatCurrency } = useFormatters();
+
+  if (typeof calculated !== 'number') {
+    return null;
+  }
+  return (
+    <FieldRow
+      label={t('Solid Monthly Support')}
+      helperText={t(
+        'Line 17. Leave blank to use the amount from the 14 Month Report: {{amount}}',
+        { amount: formatCurrency(calculated) },
+      )}
+    >
+      <GoalSettingsNumberField
+        name="solidMonthlySupport"
+        label={t('Solid Monthly Support')}
+        adornment="currency"
+      />
+    </FieldRow>
+  );
+};
+
 export const FinancialInformationSection: React.FC<
   GoalSettingsSectionProps
 > = ({
@@ -25,7 +79,6 @@ export const FinancialInformationSection: React.FC<
   sharedHeader,
 }) => {
   const { t } = useTranslation();
-  const { formatCurrency } = useFormatters();
   const seniorStaffOnly = t('Senior Staff Only');
 
   const preview = useGoalSettingsPreview();
@@ -96,27 +149,17 @@ export const FinancialInformationSection: React.FC<
         label={t('403(b) Amount')}
         helperText={t('Calculated monthly amount')}
       >
-        <Typography
-          variant="body1"
-          aria-busy={calculating}
-          sx={{ opacity: calculating ? 0.56 : 1 }}
-        >
-          <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
-            {t('403(b) Amount — {{name}}', { name: primaryName })}
-          </Box>
-          {formatCurrency(contributing403bAmount)}
-        </Typography>
+        <CalculatedAmount
+          label={t('403(b) Amount — {{name}}', { name: primaryName })}
+          amount={contributing403bAmount}
+          calculating={calculating}
+        />
         {hasSpouse && (
-          <Typography
-            variant="body1"
-            aria-busy={calculating}
-            sx={{ opacity: calculating ? 0.56 : 1 }}
-          >
-            <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
-              {t('403(b) Amount — {{name}}', { name: spouseName })}
-            </Box>
-            {formatCurrency(spouseContributing403bAmount)}
-          </Typography>
+          <CalculatedAmount
+            label={t('403(b) Amount — {{name}}', { name: spouseName })}
+            amount={spouseContributing403bAmount}
+            calculating={calculating}
+          />
         )}
       </FieldRow>
 
@@ -209,6 +252,10 @@ export const FinancialInformationSection: React.FC<
           adornment="currency"
         />
       </FieldRow>
+
+      <SolidMonthlySupportRow
+        calculated={calculations.calculatedSolidMonthlySupport}
+      />
     </Section>
   );
 };
