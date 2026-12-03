@@ -36,26 +36,27 @@ export const useBenefitsPlanReset = (
     }
 
     // Clear benefits plan if it's not compatible with selected family size
-    if (familySize && benefitsPlan) {
-      const isPlanValid = planOptions.some(([plan]) => plan === benefitsPlan);
-      if (isPlanValid) {
-        attemptedReset.current = null;
-      } else {
-        const reset = `${familySize}:${benefitsPlan}`;
-        if (attemptedReset.current === reset) {
-          return;
-        }
-        attemptedReset.current = reset;
-
-        // The global Apollo error link already shows and reports mutation errors.
-        // Catch them here so RUM doesn't also log an unhandled rejection.
-        saveField({ benefitsPlan: null })
-          .then(() => {
-            attemptedReset.current = null;
-          })
-          .catch(() => {});
-      }
+    if (!familySize || !benefitsPlan) {
+      return;
     }
+    if (planOptions.some(([plan]) => plan === benefitsPlan)) {
+      attemptedReset.current = null;
+      return;
+    }
+
+    const reset = `${familySize}:${benefitsPlan}`;
+    if (attemptedReset.current === reset) {
+      return;
+    }
+    attemptedReset.current = reset;
+
+    // The global Apollo error link already shows and reports mutation errors.
+    // Catch them here so RUM doesn't also log an unhandled rejection.
+    saveField({ benefitsPlan: null })
+      .then(() => {
+        attemptedReset.current = null;
+      })
+      .catch(() => {});
   }, [
     isReadOnly,
     constantsLoading,
