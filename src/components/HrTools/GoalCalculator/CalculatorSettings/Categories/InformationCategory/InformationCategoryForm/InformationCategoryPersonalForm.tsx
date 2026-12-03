@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import InfoIcon from '@mui/icons-material/Info';
 import {
   Autocomplete,
@@ -26,6 +26,7 @@ import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { AutosaveTextField } from '../../Autosave/AutosaveTextField';
 import { useSaveField } from '../../Autosave/useSaveField';
 import { BenefitsPlanHelperPanel } from '../InformationHelperPanel/BenefitsPlanHelperPanel';
+import { useBenefitsPlanReset } from './useBenefitsPlanReset';
 
 interface InformationCategoryPersonalFormProps {
   schema: yup.Schema;
@@ -46,12 +47,7 @@ export const InformationCategoryPersonalForm: React.FC<
     goalCalculationResult: { data },
     isReadOnly,
     setRightPanelContent,
-    constants: {
-      goalGeographicConstantMap,
-      goalBenefitsPlans,
-      loading: constantsLoading,
-      unavailable: constantsUnavailable,
-    },
+    constants: { goalGeographicConstantMap, goalBenefitsPlans },
   } = useGoalCalculator();
   const { geographicLocation, familySize, benefitsPlan } =
     data?.goalCalculation || {};
@@ -71,10 +67,6 @@ export const InformationCategoryPersonalForm: React.FC<
   }, [goalBenefitsPlans]);
 
   const saveField = useSaveField();
-  // The benefits plan reset that is saving or has failed, so that a failed
-  // save's rollback doesn't start the same reset again in a loop. Cleared once
-  // the plan is valid again, so a later family size change can try once more
-  const attemptedReset = useRef<string | null>(null);
 
   const planOptions = useMemo(() => {
     const plans = new Map<MpdGoalBenefitsConstantPlanEnum, string>();
@@ -91,45 +83,7 @@ export const InformationCategoryPersonalForm: React.FC<
     return Array.from(plans.entries());
   }, [goalBenefitsPlans, familySize, t]);
 
-  useEffect(() => {
-    // Read-only goals reject mutations, so don't try to fix an incompatible
-    // plan. While the constants are loading (e.g. switching to a new
-    // calculation year's constants) or unavailable (no constants are seeded
-    // for the year), the plan options are empty, not invalid, so clearing the
-    // saved plan would be silent data loss.
-    if (isReadOnly || constantsLoading || constantsUnavailable) {
-      return;
-    }
-
-    // Clear benefits plan if it's not compatible with selected family size
-    if (familySize && benefitsPlan) {
-      const isPlanValid = planOptions.some(([plan]) => plan === benefitsPlan);
-      if (isPlanValid) {
-        attemptedReset.current = null;
-      } else {
-        const reset = `${familySize}:${benefitsPlan}`;
-        if (attemptedReset.current === reset) {
-          return;
-        }
-        attemptedReset.current = reset;
-
-        // The global Apollo error link already shows and reports mutation errors.
-        // Catch them here so RUM doesn't also log an unhandled rejection.
-        saveField({ benefitsPlan: null })
-          .then(() => {
-            attemptedReset.current = null;
-          })
-          .catch(() => {});
-      }
-    }
-  }, [
-    isReadOnly,
-    constantsLoading,
-    constantsUnavailable,
-    familySize,
-    benefitsPlan,
-    planOptions,
-  ]);
+  useBenefitsPlanReset(familySize, benefitsPlan, planOptions);
 
   return (
     <>
