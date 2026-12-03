@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import InfoIcon from '@mui/icons-material/Info';
 import {
   Autocomplete,
@@ -71,6 +71,9 @@ export const InformationCategoryPersonalForm: React.FC<
   }, [goalBenefitsPlans]);
 
   const saveField = useSaveField();
+  // The benefits plan reset that is saving or has failed, so that a failed
+  // save's rollback doesn't start the same reset again in a loop
+  const attemptedReset = useRef<string | null>(null);
 
   const planOptions = useMemo(() => {
     const plans = new Map<MpdGoalBenefitsConstantPlanEnum, string>();
@@ -101,7 +104,19 @@ export const InformationCategoryPersonalForm: React.FC<
     if (familySize && benefitsPlan) {
       const isPlanValid = planOptions.some(([plan]) => plan === benefitsPlan);
       if (!isPlanValid) {
-        saveField({ benefitsPlan: null });
+        const reset = `${familySize}:${benefitsPlan}`;
+        if (attemptedReset.current === reset) {
+          return;
+        }
+        attemptedReset.current = reset;
+
+        // The global Apollo error link already shows and reports mutation errors.
+        // Catch them here so RUM doesn't also log an unhandled rejection.
+        saveField({ benefitsPlan: null })
+          .then(() => {
+            attemptedReset.current = null;
+          })
+          .catch(() => {});
       }
     }
   }, [
