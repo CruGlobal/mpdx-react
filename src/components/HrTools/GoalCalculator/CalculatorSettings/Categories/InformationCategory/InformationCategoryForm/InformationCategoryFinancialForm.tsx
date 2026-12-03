@@ -70,6 +70,10 @@ export const InformationCategoryFinancialForm: React.FC<
 
   const saveField = useSaveField();
   const secaField = isSpouse ? 'spouseSecaExempt' : 'secaExempt';
+  // The global Apollo error link already shows and reports mutation errors.
+  // Catch them here so RUM doesn't also log an unhandled rejection.
+  const saveSeca = (value: string) =>
+    saveField({ [secaField]: value === 'true' }).catch(() => {});
 
   return (
     <>
@@ -110,9 +114,7 @@ export const InformationCategoryFinancialForm: React.FC<
         <Grid size={12}>
           <TextField
             value={data?.goalCalculation[secaField]?.toString() ?? ''}
-            onChange={(event) => {
-              saveField({ [secaField]: event.target.value === 'true' });
-            }}
+            onChange={(event) => saveSeca(event.target.value)}
             fullWidth
             size="small"
             select
