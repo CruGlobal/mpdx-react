@@ -39,6 +39,12 @@
 /.yarnrc.yml                              @jbirdjavi @jeff-clay @EJTison
 /.yarn/releases/                          @jbirdjavi @jeff-clay @EJTison
 
+# Dependencies: a new or changed package runs code at install and build time
+/package.json                             @jbirdjavi @jeff-clay @EJTison
+/yarn.lock                                @jbirdjavi @jeff-clay @EJTison
+/.pnp.cjs                                 @jbirdjavi @jeff-clay @EJTison
+/.pnp.loader.mjs                          @jbirdjavi @jeff-clay @EJTison
+
 # agent-review's address step commits these outcome logs on PR branches; no owner, so they never make a PR one-way-door
 /.claude/review/learnings/feedback/*.jsonl
 /.claude/review/learnings/feedback.jsonl
