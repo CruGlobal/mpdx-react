@@ -53,7 +53,13 @@ Switching back to Lump Sum has three bugs:
   over blocking every time). Without the fallback the user can't get back to
   Lump Sum until a page reload.
 - The toggle's message clears on the next Lump Sum or Line Item click, and
-  shows again if that attempt fails too.
+  shows again if that attempt fails too. It also clears when the line item
+  total changes, so it never claims an amount is over the max after the user
+  has fixed it.
+- Screen readers: the toggle's message has `role="alert"`, so a blocked click
+  is announced. When the line item "over the max" message has the same text,
+  the toggle's message shows in its place (once), so the blocked click still
+  announces.
 - `directInputSchema` uses `.min(0)`, so a saved 0 passes the check.
 
 ## Acceptance criteria
