@@ -26,7 +26,12 @@ already reports it. Found while building MPDX-10394.
    `DirectionButtons` calls `handleDiscard()` without awaiting it. Added
    12/3 by Manager after the #2343 review found it (#2343 finding #4).
 
-In all three, catch the rejection and do nothing else, with the same comment the
+4. `src/components/HrTools/AdditionalSalaryRequest/MainPages/InProgress/InProgressDisplay.tsx`:
+   the "Discard & Start Over" button calls `handleDeleteRequest` with no
+   catch. Found by the build's checker while reviewing item 3 (same feature,
+   same bug); folded in as a should-fix.
+
+In all four, catch the rejection and do nothing else, with the same comment the
 earlier fixes used. Catch at these call sites, not inside the shared save
 functions, so other callers that await them still see a rejection.
 
@@ -51,6 +56,9 @@ functions, so other callers that await them still see a rejection.
    unhandled promise rejection.
 6. ASR Discard: confirming Discard still deletes the request
    (`handleDeleteRequest(requestId, false)`), as today.
+7. ASR in-progress page: when deleting fails, "Discard & Start Over" leaves no
+   unhandled promise rejection, and it still calls
+   `handleDeleteRequest(requestId, false)`.
 
 Risky: no
 
