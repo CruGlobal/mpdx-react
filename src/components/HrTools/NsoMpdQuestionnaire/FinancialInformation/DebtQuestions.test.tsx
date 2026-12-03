@@ -1,8 +1,19 @@
 import React from 'react';
+import { ThemeProvider } from '@mui/material/styles';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
 import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
-import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
+import { SnackbarProvider } from 'notistack';
+import TestRouter from '__tests__/util/TestRouter';
+import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
+import theme from 'src/theme';
+import {
+  NsoMpdQuestionnaireTestWrapper,
+  newStaffQuestionnaireMock,
+} from '../NsoMpdQuestionnaireTestWrapper';
+import { NewStaffQuestionnaireQuery } from '../Shared/NewStaffQuestionnaire.generated';
+import { NsoMpdQuestionnaireProvider } from '../Shared/NsoMpdQuestionnaireContext';
 import { DebtQuestions } from './DebtQuestions';
 
 const mutationSpy = jest.fn();
@@ -19,6 +30,32 @@ const TestComponent: React.FC<{
   >
     <DebtQuestions />
   </NsoMpdQuestionnaireTestWrapper>
+);
+
+const FailingSaveComponent: React.FC = () => (
+  <ThemeProvider theme={theme}>
+    <TestRouter>
+      <GqlMockedProvider<{ NewStaffQuestionnaire: NewStaffQuestionnaireQuery }>
+        mocks={{
+          NewStaffQuestionnaire: {
+            newStaffQuestionnaire: { ...newStaffQuestionnaireMock },
+          },
+          UpdateNewStaffQuestionnaire: {
+            updateNewStaffQuestionnaire: () => {
+              throw new GraphQLError('Server error');
+            },
+          },
+        }}
+        onCall={mutationSpy}
+      >
+        <SnackbarProvider>
+          <NsoMpdQuestionnaireProvider>
+            <DebtQuestions />
+          </NsoMpdQuestionnaireProvider>
+        </SnackbarProvider>
+      </GqlMockedProvider>
+    </TestRouter>
+  </ThemeProvider>
 );
 
 const studentLoanQuestion =
@@ -222,5 +259,29 @@ describe('DebtQuestions', () => {
       expect(getByRole('radio', { name: 'Yes' })).toBeDisabled(),
     );
     expect(getByRole('radio', { name: 'No' })).toBeDisabled();
+  });
+
+  // Jest fails a test that leaves a rejected promise unhandled
+  it('catches a failed save when the user has no debt', async () => {
+    const { findByRole } = render(<FailingSaveComponent />);
+
+    userEvent.click(await findByRole('radio', { name: 'No' }));
+
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNewStaffQuestionnaire',
+        {
+          input: {
+            attributes: {
+              studentLoanMonthlyPayment: 0,
+              carLoanMonthlyPayment: 0,
+              creditCardDebtMonthlyPayment: 0,
+            },
+          },
+        },
+      ),
+    );
+    // Let the rejected save settle so an unhandled rejection would surface
+    await new Promise((resolve) => setTimeout(resolve, 50));
   });
 });
