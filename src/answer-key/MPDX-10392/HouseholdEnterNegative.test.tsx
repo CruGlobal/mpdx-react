@@ -67,8 +67,17 @@ describe('MPDX-10392 Enter on the monthly budget override', () => {
     );
     expect(
       getByRole('spinbutton', { name: 'Total monthly budget' }),
-    ).toBeInTheDocument();
+    ).toHaveValue(-100);
     expect(getByText('Amount must be positive')).toBeInTheDocument();
+
+    // The user can fix the amount and save it with Enter
+    userEvent.clear(field);
+    userEvent.type(field, '500{enter}');
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation('UpdateHouseholdDirectInput', {
+        directInput: 500,
+      }),
+    );
   });
 
   // Criterion 3
@@ -83,9 +92,11 @@ describe('MPDX-10392 Enter on the monthly budget override', () => {
         directInput: 1234,
       }),
     );
-    expect(
-      queryByRole('spinbutton', { name: 'Total monthly budget' }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        queryByRole('spinbutton', { name: 'Total monthly budget' }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   // Criterion 4
