@@ -21,7 +21,12 @@ already reports it. Found while building MPDX-10394.
    the `saveField({ electionType403b: value })` call when the 403(b) choice
    changes.
 
-In both, catch the rejection and do nothing else, with the same comment the
+3. `src/components/HrTools/AdditionalSalaryRequest/RequestPage/RequestPage.tsx`:
+   `handleDiscard` awaits `handleDeleteRequest` with no catch, and
+   `DirectionButtons` calls `handleDiscard()` without awaiting it. Added
+   12/3 by Manager after the #2343 review found it (#2343 finding #4).
+
+In all three, catch the rejection and do nothing else, with the same comment the
 earlier fixes used. Catch at these call sites, not inside the shared save
 functions, so other callers that await them still see a rejection.
 
@@ -42,6 +47,10 @@ functions, so other callers that await them still see a rejection.
    different choice leaves no unhandled promise rejection.
 4. ASR 403(b) question: picking a choice still sends
    `UpdateAdditionalSalaryRequest` with that `electionType403b`, as today.
+5. ASR Discard: when deleting the request fails, confirming Discard leaves no
+   unhandled promise rejection.
+6. ASR Discard: confirming Discard still deletes the request
+   (`handleDeleteRequest(requestId, false)`), as today.
 
 Risky: no
 
