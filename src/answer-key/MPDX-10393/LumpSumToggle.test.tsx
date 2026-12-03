@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
@@ -34,9 +34,18 @@ const withDirectInput = (
 interface GridProps {
   categoryId: string;
   maxTotal?: number;
+  /** Shows a "Raise max" button that changes the max to this amount */
+  raisedMaxTotal?: number;
 }
 
-const Grid: React.FC<GridProps> = ({ categoryId, maxTotal }) => {
+const Grid: React.FC<GridProps> = ({
+  categoryId,
+  maxTotal: initialMaxTotal,
+  raisedMaxTotal,
+}) => {
+  // Kept in state so the max can change without remounting the provider,
+  // which would load the goal again in a fresh cache
+  const [maxTotal, setMaxTotal] = useState(initialMaxTotal);
   const {
     goalCalculationResult: { data },
   } = useGoalCalculator();
@@ -46,7 +55,12 @@ const Grid: React.FC<GridProps> = ({ categoryId, maxTotal }) => {
     );
 
   return category ? (
-    <GoalCalculatorGrid maxTotal={maxTotal} category={category} />
+    <>
+      <GoalCalculatorGrid maxTotal={maxTotal} category={category} />
+      {raisedMaxTotal !== undefined && (
+        <button onClick={() => setMaxTotal(raisedMaxTotal)}>Raise max</button>
+      )}
+    </>
   ) : null;
 };
 
@@ -277,26 +291,20 @@ describe('MPDX-10393 switching back to Lump Sum', () => {
   // Criterion 7
   it('clears the message on the next click that saves', async () => {
     const mutationSpy = jest.fn();
-    const { findByRole, getByRole, getAllByText, queryByText, rerender } =
-      render(
-        <TestComponent
-          mutationSpy={mutationSpy}
-          categoryId={ministryId}
-          maxTotal={100}
-        />,
-      );
+    const { findByRole, getByRole, getAllByText, queryByText } = render(
+      <TestComponent
+        mutationSpy={mutationSpy}
+        categoryId={ministryId}
+        maxTotal={100}
+        raisedMaxTotal={2000}
+      />,
+    );
 
     userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
     await settle();
     expect(getAllByText('Total must be less than $100')).toHaveLength(1);
 
-    rerender(
-      <TestComponent
-        mutationSpy={mutationSpy}
-        categoryId={ministryId}
-        maxTotal={2000}
-      />,
-    );
+    userEvent.click(getByRole('button', { name: 'Raise max' }));
     userEvent.click(getByRole('button', { name: 'Lump Sum' }));
 
     await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([1450]));
