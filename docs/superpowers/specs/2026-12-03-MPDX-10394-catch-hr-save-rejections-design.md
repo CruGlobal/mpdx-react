@@ -30,7 +30,9 @@ error link already reports it. These places still have the bug.
    type and the "new ASR" flag do not change, and the step does not advance.
 
 For items 1 to 3, catch the rejection and do nothing else, with the same
-comment #2153 used. The error link already tells the user.
+comment #2153 used. The error link already tells the user. Catch at the listed
+call sites, not inside shared save functions (`saveField`, the NSO context's
+save), so other callers that await them still see a rejection.
 
 ## Out of scope
 

@@ -15,8 +15,15 @@ import {
 } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/AdditionalSalaryRequestContext';
 import { defaultCompleteFormValues } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/CompleteForm.mock';
 import { PageEnum } from 'src/components/HrTools/Shared/CalculationReports/Shared/sharedTypes';
+import { AsrStatusEnum } from 'src/graphql/types.generated';
 import i18n from 'src/lib/i18n';
 import theme from 'src/theme';
+
+const mockEnqueue = jest.fn();
+jest.mock('notistack', () => ({
+  ...jest.requireActual('notistack'),
+  useSnackbar: () => ({ enqueueSnackbar: mockEnqueue }),
+}));
 
 jest.mock(
   'src/components/HrTools/AdditionalSalaryRequest/Shared/AdditionalSalaryRequestContext',
@@ -136,29 +143,61 @@ describe('MPDX-10394 ASR Continue when creating the request fails', () => {
   });
 
   // Criterion 4. Jest fails the test if the rejection is left unhandled.
-  it('stays on the first step and says the request could not be started', async () => {
-    const { getByRole, findByText } = render(<TestComponent createFails />);
+  it.each([
+    { name: 'no request yet', latestAdditionalSalaryRequest: null },
+    {
+      name: 'the latest request is Approved and Paid',
+      latestAdditionalSalaryRequest: {
+        id: 'old-request',
+        status: AsrStatusEnum.ApprovedAndPaid,
+        calculations: {
+          currentSalaryCap: 0,
+          combinedCap: 0,
+          approvalThreshold: 0,
+          ytdAsrAmount: 0,
+        },
+        spouseCalculations: null,
+        progressiveApprovalTier: null,
+        progressiveApprovalTierReason: null,
+      },
+    },
+  ])(
+    'stays on the first step and says the request could not be started ($name)',
+    async ({ latestAdditionalSalaryRequest }) => {
+      mockUseAdditionalSalaryRequest.mockReturnValue({
+        ...contextValue,
+        requestData: { latestAdditionalSalaryRequest },
+      } as unknown as ReturnType<typeof useAdditionalSalaryRequest>);
+      const { getByRole } = render(<TestComponent createFails />);
 
-    userEvent.click(getByRole('button', { name: /continue/i }));
+      userEvent.click(getByRole('button', { name: /continue/i }));
 
-    expect(await findByText(errorMessage)).toBeInTheDocument();
-    expect(mutationSpy).toHaveGraphqlOperation('CreateAdditionalSalaryRequest');
-    expect(handleNextStep).not.toHaveBeenCalled();
-    expect(setPageType).not.toHaveBeenCalled();
-    expect(setIsNewAsr).not.toHaveBeenCalled();
-  });
+      await waitFor(() =>
+        expect(mockEnqueue).toHaveBeenCalledWith(errorMessage, {
+          variant: 'error',
+        }),
+      );
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'CreateAdditionalSalaryRequest',
+      );
+      expect(handleNextStep).not.toHaveBeenCalled();
+      expect(setPageType).not.toHaveBeenCalled();
+      expect(setIsNewAsr).not.toHaveBeenCalled();
+    },
+  );
 
   // Criterion 5
   it('moves on with no error when creating the request works', async () => {
-    const { getByRole, queryByText } = render(
-      <TestComponent createFails={false} />,
-    );
+    const { getByRole } = render(<TestComponent createFails={false} />);
 
     userEvent.click(getByRole('button', { name: /continue/i }));
 
     await waitFor(() => expect(handleNextStep).toHaveBeenCalled());
     expect(setPageType).toHaveBeenCalledWith(PageEnum.New);
     expect(setIsNewAsr).toHaveBeenCalledWith(true);
-    expect(queryByText(errorMessage)).not.toBeInTheDocument();
+    expect(mockEnqueue).not.toHaveBeenCalledWith(
+      errorMessage,
+      expect.anything(),
+    );
   });
 });
