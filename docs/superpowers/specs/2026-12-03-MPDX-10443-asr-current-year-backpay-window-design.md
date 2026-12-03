@@ -1,0 +1,114 @@
+# MPDX-10443: gray out current-year backpay on the ASR from 12/29 through February
+
+Ticket: [MPDX-10443](https://jira.cru.org/browse/MPDX-10443)
+
+## Why
+
+Payroll (email, 12/2/2026) asked to turn off "Backpay for Current Year" on the
+Additional Salary Request (ASR) until after February, because it is too early
+in a year to claim that year's short pay. On the form this is the first row,
+"Current year's ({{year}}) salary not received due to inadequate support"
+(API field `currentYearSalaryNotReceived`).
+
+The API owns the dates. The mpdx_api side of this ticket adds
+`currentYearBackpayAllowed: Boolean!` to the `AdditionalSalaryRequest` type:
+`false` from the end of the year-end cutoff (12/28, Eastern) through the end of
+February, every year, and `true` the rest of the year. The API also refuses to
+submit an ASR with a non-zero current-year amount in that window. Autosave of a
+draft is not blocked.
+
+## In scope
+
+1. Ask for `currentYearBackpayAllowed` in the `AdditionalSalaryRequestDetailsFields`
+   fragment (`AdditionalSalaryRequest.graphql`) and regenerate.
+2. On the ASR form's Additional Salary Request step
+   (`CompleteForm/AdditionalSalaryRequest/AdditionalSalaryRequest.tsx`), when
+   `currentYearBackpayAllowed` is `false`:
+   - The current-year field is grayed out (disabled), not hidden.
+   - A note sits directly under the field: "From 12/29 through the end of
+     February, put last year's short pay in Previous Year's Salary Not
+     Received. This field opens again March 1."
+   - Previous Year's field stays open.
+3. A leftover draft amount. When `currentYearBackpayAllowed` is `false` and the
+   saved request already has a non-zero current-year amount (entered before
+   12/29):
+   - The field stays editable (not grayed out) while the saved amount is
+     non-zero, so the person can clear it.
+   - A red message sits under the field instead of the note: "Move this amount
+     to Previous Year's Salary Not Received. This year's salary not received
+     can't be requested from 12/29 through the end of February."
+   - Nothing zeroes the amount for them.
+   - Once the field saves as $0 (or blank), it grays out and shows the normal
+     note.
+4. Submit is blocked in the form, not only by the API: while
+   `currentYearBackpayAllowed` is `false` and the current-year value is not $0,
+   the form has an error on `currentYearSalaryNotReceived`, so Submit does not
+   go through. The form's error alert (`ValidationAlert`) adds a line: "Move
+   this year's salary not received to Previous Year's Salary Not Received."
+   Autosave of the field is not blocked (the rule is on the whole form, not on
+   the field's own schema), so typing $0 still saves.
+5. The spouse's request works the same way (it uses the same query with
+   `isSpouse`).
+
+## Out of scope
+
+- The date math. The form never checks the date; it only reads
+  `currentYearBackpayAllowed`.
+- The read-only view of a request (`PageEnum.View`) and the submit/summary
+  modal. They keep showing the saved current-year amount as today, with no note.
+- The row label's year, which comes from the browser's date
+  (`DateTime.now().year`). From 12/29 to 12/31 it still shows that year; the
+  field is grayed out then, so it is left as is.
+- Any change outside the window. With `currentYearBackpayAllowed: true` the form
+  is exactly as today.
+
+## Acceptance criteria
+
+1. With `currentYearBackpayAllowed: false` and a saved current-year amount of 0,
+   the current-year input is disabled and the note text is shown under it.
+2. In that state the note is the input's accessible description
+   (`aria-describedby`).
+3. In that state the Previous Year's input is enabled.
+4. With `currentYearBackpayAllowed: true`, the current-year input is enabled
+   and neither the note nor the move message is shown.
+5. With `currentYearBackpayAllowed: false` and a saved current-year amount that
+   is not 0, the current-year input is enabled, the move message is shown, and
+   the note is not.
+6. In the state from 5, clicking Submit does not call the submit mutation, and
+   the error alert shows "Move this year's salary not received to Previous
+   Year's Salary Not Received."
+7. In the state from 5, after the person changes the field to 0, the move
+   message is gone and the update mutation saves 0 for
+   `currentYearSalaryNotReceived`. (Once the saved amount is 0, criterion 1
+   applies.)
+8. In the read-only view, a request with `currentYearBackpayAllowed: false` and
+   a non-zero current-year amount shows that amount as today, with no note and
+   no move message.
+9. With `currentYearBackpayAllowed: true`, Submit with a current-year amount
+   still calls the submit mutation as today.
+
+Risky: no
+
+## Decided (pane, Jeff can overrule)
+
+- Wording of the move message and the alert line (above).
+- The note and the move message sit in the Amount cell under the input, in
+  `body2`. The note is `text.secondary`; the move message is `error` red. A
+  grayed-out input's own helper text is too faint to read, so the note is its
+  own text, linked with `aria-describedby`.
+- "Leftover" is judged by the saved amount (the query), not the value being
+  typed, so the field does not lock while the person is typing in it.
+- The form blocks Submit itself (criterion 6) so the person sees a clear reason
+  before the API's refusal.
+- No mockup: the layout reuses the existing table cell; screenshots cover it.
+
+## Decisions (Manager, 12/3/2026)
+
+- A leftover current-year amount: the field stays editable only while it holds
+  that non-zero amount, with the red move message; once it is $0 it grays out
+  with the normal note. No move button.
+- "grayed out" (American spelling) in UI text, specs and the PR.
+
+## Questions for the BA
+
+None.
