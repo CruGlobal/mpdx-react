@@ -126,73 +126,99 @@ export const useAdditionalSalaryRequestForm = (
 
   const validationSchema = useMemo(
     () =>
-      yup.object({
-        ...Object.fromEntries(
-          fieldConfig.map((field) => [
-            field.key,
-            createCurrencyValidation(field.label, getMaxForField(field)),
-          ]),
-        ),
-        phoneNumber: phoneNumber(i18n.t).required(
-          i18n.t('Phone Number is required.'),
-        ),
-        emailAddress: yup
-          .string()
-          .required(t('Email address is required'))
-          .email(t('Please enter a valid email address')),
-        totalAdditionalSalaryRequested: yup
-          .number()
-          .test(
-            'total-above-zero',
-            t('Enter an amount in at least one category before submitting.'),
-            function () {
-              return getTotal(this.parent as CompleteFormValues) > 0;
-            },
-          )
-          .test(
-            'total-within-remaining-allowable-salary',
-            overBalanceMessage,
-            function () {
-              const total = getTotal(this.parent as CompleteFormValues);
-
-              if (total >= 0) {
-                lastValidTotalRef.current = total;
-              }
-
-              return lastValidTotalRef.current <= availableAccountBalance;
-            },
+      yup
+        .object({
+          ...Object.fromEntries(
+            fieldConfig.map((field) => [
+              field.key,
+              createCurrencyValidation(field.label, getMaxForField(field)),
+            ]),
           ),
-        additionalInfo: yup
-          .string()
-          .test(
-            'required-when-exceeds-cap',
-            t('Additional info is required for requests exceeding your cap.'),
-            function (value) {
-              if (
-                requestData?.latestAdditionalSalaryRequest
-                  ?.progressiveApprovalTierReason ===
-                ProgressiveApprovalTierReasonEnum.BoardCapException
-              ) {
+          phoneNumber: phoneNumber(i18n.t).required(
+            i18n.t('Phone Number is required.'),
+          ),
+          emailAddress: yup
+            .string()
+            .required(t('Email address is required'))
+            .email(t('Please enter a valid email address')),
+          totalAdditionalSalaryRequested: yup
+            .number()
+            .test(
+              'total-above-zero',
+              t('Enter an amount in at least one category before submitting.'),
+              function () {
+                return getTotal(this.parent as CompleteFormValues) > 0;
+              },
+            )
+            .test(
+              'total-within-remaining-allowable-salary',
+              overBalanceMessage,
+              function () {
+                const total = getTotal(this.parent as CompleteFormValues);
+
+                if (total >= 0) {
+                  lastValidTotalRef.current = total;
+                }
+
+                return lastValidTotalRef.current <= availableAccountBalance;
+              },
+            ),
+          additionalInfo: yup
+            .string()
+            .test(
+              'required-when-exceeds-cap',
+              t('Additional info is required for requests exceeding your cap.'),
+              function (value) {
+                if (
+                  requestData?.latestAdditionalSalaryRequest
+                    ?.progressiveApprovalTierReason ===
+                  ProgressiveApprovalTierReasonEnum.BoardCapException
+                ) {
+                  return true;
+                }
+                const nonBackpayTotal = getNonBackpayTotal(
+                  this.parent as CompleteFormValues,
+                );
+
+                if (
+                  exceedsApprovalThreshold(approvalThreshold, nonBackpayTotal)
+                ) {
+                  return !!value && value.trim().length > 0;
+                }
                 return true;
-              }
-              const nonBackpayTotal = getNonBackpayTotal(
-                this.parent as CompleteFormValues,
-              );
-
-              if (
-                exceedsApprovalThreshold(approvalThreshold, nonBackpayTotal)
-              ) {
-                return !!value && value.trim().length > 0;
-              }
+              },
+            ),
+          electionType403b: yup
+            .string()
+            .required(
+              t(
+                'Please select how you would like to contribute to your 403(b).',
+              ),
+            ),
+        })
+        .test(
+          // On the whole form, not the field, so autosave of the field still
+          // works while the current-year backpay window is closed
+          'current-year-backpay-window',
+          function (values) {
+            if (
+              requestData?.latestAdditionalSalaryRequest
+                ?.currentYearBackpayAllowed !== false ||
+              !Number(
+                (values as Partial<CompleteFormValues>)
+                  .currentYearSalaryNotReceived,
+              )
+            ) {
               return true;
-            },
-          ),
-        electionType403b: yup
-          .string()
-          .required(
-            t('Please select how you would like to contribute to your 403(b).'),
-          ),
-      }),
+            }
+            return this.createError({
+              path: 'currentYearSalaryNotReceived',
+              message: t(
+                "Move this year's salary not received to Previous Year's Salary Not Received.",
+              ),
+            });
+          },
+        ),
     [
       createCurrencyValidation,
       fieldConfig,
