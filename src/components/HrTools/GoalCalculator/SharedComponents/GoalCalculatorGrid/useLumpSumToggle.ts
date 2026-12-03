@@ -42,6 +42,10 @@ export const useLumpSumToggle = ({
   );
   const [toggleError, setToggleError] = useState<string | null>(null);
 
+  // Round to cents so line items that add up to the max, such as
+  // 26.35 + 7.77 + 15.88 = 50.00000000000001, still pass the max check
+  const roundedTotal = Math.round(totalAmount * 100) / 100;
+
   useEffect(() => {
     if (typeof directInput === 'number') {
       setLumpSumValue(directInput);
@@ -76,21 +80,21 @@ export const useLumpSumToggle = ({
     // Restore the latest saved lump sum, falling back to the line item total
     // when there isn't one or it fails the check (the max may have changed)
     const candidates =
-      lumpSumValue === null ? [totalAmount] : [lumpSumValue, totalAmount];
+      lumpSumValue === null ? [roundedTotal] : [lumpSumValue, roundedTotal];
     const amount = candidates.find(
       (candidate) => getLumpSumError(candidate) === null,
     );
 
     // Like the Total field, save nothing when the amount fails the check
     if (amount === undefined) {
-      setToggleError(getLumpSumError(totalAmount));
+      setToggleError(getLumpSumError(roundedTotal));
       return;
     }
     saveDirectInput(amount).catch(() => {});
   };
 
   const maxError =
-    typeof maxTotal === 'number' && totalAmount > maxTotal
+    typeof maxTotal === 'number' && roundedTotal > maxTotal
       ? t('Total must be less than {{max}}', {
           max: currencyFormat(maxTotal, 'USD', locale),
         })

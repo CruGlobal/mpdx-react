@@ -132,6 +132,34 @@ describe('GoalCalculatorGrid Lump Sum toggle', () => {
     expect(getAllByText('Total must be less than $100')).toHaveLength(1);
   });
 
+  it('saves line items that add up to exactly the max', async () => {
+    const [lineItem] =
+      goalCalculationMock.ministryFamily.primaryBudgetCategories[0]
+        .subBudgetCategories;
+    const mutationSpy = jest.fn();
+    const { findByRole, queryByText } = render(
+      <GoalCalculatorTestWrapper
+        onCall={mutationSpy}
+        goalCalculation={withMinistryCategory({
+          directInput: null,
+          // Adds up to 50.00000000000001 in floating point
+          subBudgetCategories: [26.35, 7.77, 15.88].map((amount, index) => ({
+            ...lineItem,
+            id: `sub-max-${index}`,
+            amount,
+          })),
+        })}
+      >
+        <TestComponent maxTotal={50} />
+      </GoalCalculatorTestWrapper>,
+    );
+
+    userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
+
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([50]));
+    expect(queryByText('Total must be less than $50')).not.toBeInTheDocument();
+  });
+
   it('clears the message when the line item total drops under the max', async () => {
     const { findByRole, getByRole, queryByText } = render(
       <GoalCalculatorTestWrapper>
