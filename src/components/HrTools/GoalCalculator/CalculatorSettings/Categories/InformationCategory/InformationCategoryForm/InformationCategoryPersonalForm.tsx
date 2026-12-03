@@ -101,7 +101,9 @@ export const InformationCategoryPersonalForm: React.FC<
     if (familySize && benefitsPlan) {
       const isPlanValid = planOptions.some(([plan]) => plan === benefitsPlan);
       if (!isPlanValid) {
-        saveField({ benefitsPlan: null });
+        // The global Apollo error link already shows and reports mutation errors.
+        // Catch them here so RUM doesn't also log an unhandled rejection.
+        saveField({ benefitsPlan: null }).catch(() => {});
       }
     }
   }, [
@@ -162,7 +164,7 @@ export const InformationCategoryPersonalForm: React.FC<
               disableClearable
               value={geographicLocation ?? GEOGRAPHIC_LOCATION_NONE}
               onChange={(_, newValue) =>
-                saveField({ geographicLocation: newValue })
+                saveField({ geographicLocation: newValue }).catch(() => {})
               }
               disabled={!data || isReadOnly}
               size="small"
