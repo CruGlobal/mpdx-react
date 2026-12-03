@@ -2,7 +2,7 @@ import React from 'react';
 import { ThemeProvider } from '@emotion/react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Formik } from 'formik';
+import { Formik, useFormikContext } from 'formik';
 import { GraphQLError } from 'graphql';
 import { SnackbarProvider } from 'notistack';
 import TestRouter from '__tests__/util/TestRouter';
@@ -10,6 +10,7 @@ import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
 import { CompleteFormValues } from 'src/components/HrTools/AdditionalSalaryRequest/AdditionalSalaryRequest';
 import { Deduction } from 'src/components/HrTools/AdditionalSalaryRequest/CompleteForm/Deduction/Deduction';
 import { AdditionalSalaryRequestProvider } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/AdditionalSalaryRequestContext';
+import { useSaveField } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/AutoSave/useSaveField';
 import { defaultCompleteFormValues } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/CompleteForm.mock';
 import { PageEnum } from 'src/components/HrTools/Shared/CalculationReports/Shared/sharedTypes';
 import { ElectionType403bEnum } from 'src/graphql/types.generated';
@@ -22,6 +23,7 @@ const mutationSpy = jest.fn();
 
 interface TestComponentProps {
   saveFails: boolean;
+  children?: React.ReactNode;
 }
 
 const initialValues: CompleteFormValues = {
@@ -29,7 +31,10 @@ const initialValues: CompleteFormValues = {
   electionType403b: ElectionType403bEnum.None,
 };
 
-const TestComponent: React.FC<TestComponentProps> = ({ saveFails }) => (
+const TestComponent: React.FC<TestComponentProps> = ({
+  saveFails,
+  children,
+}) => (
   <ThemeProvider theme={theme}>
     <SnackbarProvider>
       <TestRouter router={{ query: { accountListId: 'account-list-1' } }}>
@@ -58,7 +63,10 @@ const TestComponent: React.FC<TestComponentProps> = ({ saveFails }) => (
             initialPageType={PageEnum.New}
           >
             <Formik initialValues={initialValues} onSubmit={() => {}}>
-              <Deduction />
+              <>
+                <Deduction />
+                {children}
+              </>
             </Formik>
           </AdditionalSalaryRequestProvider>
         </GqlMockedProvider>
@@ -100,6 +108,28 @@ describe('MPDX-10451 ASR 403(b) election type', () => {
       ),
     );
     await settle();
+  });
+
+  it('still rejects from the shared save, so other callers see the failure', async () => {
+    let saveField: ReturnType<typeof useSaveField> | undefined;
+    const SaveFieldProbe: React.FC = () => {
+      const { values } = useFormikContext<CompleteFormValues>();
+      saveField = useSaveField({ formValues: values });
+      return null;
+    };
+    render(
+      <TestComponent saveFails>
+        <SaveFieldProbe />
+      </TestComponent>,
+    );
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation('AdditionalSalaryRequest'),
+    );
+    await settle();
+
+    await expect(
+      saveField?.({ electionType403b: ElectionType403bEnum.Pretax }),
+    ).rejects.toThrow('Server error');
   });
 
   it('saves the picked 403(b) choice', async () => {
