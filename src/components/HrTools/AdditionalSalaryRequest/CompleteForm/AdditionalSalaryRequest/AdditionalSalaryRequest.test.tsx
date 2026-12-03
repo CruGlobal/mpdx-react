@@ -213,7 +213,7 @@ describe('AdditionalSalaryRequest', () => {
 
   describe('current-year backpay window', () => {
     const note =
-      "From 12/29 through the end of February, put last year's short pay in Previous Year's Salary Not Received. This field opens again March 1.";
+      "Opens March 1, 2020. Put any 2019 short pay in Previous year's (2019) salary not received, below.";
     const moveMessage =
       "Move this amount to Previous Year's Salary Not Received. This year's salary not received can't be requested from 12/29 through the end of February.";
     const currentYearName = /current year's .*salary not received/i;
