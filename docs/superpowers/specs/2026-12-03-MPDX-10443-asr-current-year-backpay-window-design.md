@@ -58,6 +58,13 @@ draft is not blocked.
    not received due to inadequate support", with `asrYear - 1`. These labels
    show on the form and on its read-only view (the same table). When there is
    no request yet, the labels fall back to the browser's year, as today.
+7. A year notice near the top of the form. On the New and Edit form pages,
+   under the name and cap summary, an info alert shows only when the request's
+   `asrYear` is greater than the browser's calendar year (12/29 to 12/31):
+   "Requests submitted after December 28 count toward {{year}}." with
+   `{{year}}` = `asrYear`. (No salary cap sentence: backpay amounts don't
+   count toward the cap.)
+   No request, or `asrYear` equal to the calendar year: no notice.
 
 ## Out of scope
 
@@ -103,6 +110,11 @@ draft is not blocked.
     due to inadequate support", whatever the browser's date is.
 11. In the read-only view with `asrYear: 2027`, both labels show those same
     years.
+12. On the form with the browser date 12/30/2026 and `asrYear: 2027`, the
+    notice "Requests submitted after December 28 count toward 2027." is
+    shown.
+13. With `asrYear` equal to the browser's year (for example both 2026), the
+    notice is not shown.
 
 Risky: no
 
@@ -121,6 +133,9 @@ Risky: no
 - The form blocks Submit itself (criterion 6) so the person sees a clear reason
   before the API's refusal.
 - No mockup: the layout reuses the existing table cell; screenshots cover it.
+- The year notice is an MUI `Alert severity="info"` on the New and Edit form
+  pages only, not the read-only view, since it speaks to a request being
+  filled in.
 
 ## Decisions (Manager, 12/3/2026)
 
@@ -131,6 +146,8 @@ Risky: no
 - (Jeff OK'd) Use the API's `asrYear` for the years in the current and
   previous year salary-not-received labels (previous = `asrYear - 1`) instead
   of the browser date (in scope item 6).
+- (Jeff OK'd) The year notice (in scope item 7). Its wording may change after
+  Jeff and Payroll review it.
 
 ## Questions for the BA
 
