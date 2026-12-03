@@ -1,6 +1,7 @@
 import React from 'react';
 import { ThemeProvider } from '@emotion/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
 import { SnackbarProvider } from 'notistack';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
@@ -9,7 +10,10 @@ import { HcmQuery } from 'src/components/HrTools/Shared/HcmData/Hcm.generated';
 import { AsrStatusEnum } from 'src/graphql/types.generated';
 import theme from 'src/theme';
 import { StaffAccountIdQuery } from '../../../Shared/StaffAccountId.generated';
-import { AdditionalSalaryRequestQuery } from '../../AdditionalSalaryRequest.generated';
+import {
+  AdditionalSalaryRequestQuery,
+  DeleteAdditionalSalaryRequestMutation,
+} from '../../AdditionalSalaryRequest.generated';
 import { AdditionalSalaryRequestProvider } from '../../Shared/AdditionalSalaryRequestContext';
 import { InProgressDisplay } from './InProgressDisplay';
 
@@ -25,11 +29,13 @@ jest.mock('notistack', () => ({
 interface TestComponentProps {
   withSpouse?: boolean;
   isSpouse?: boolean;
+  deleteFails?: boolean;
 }
 
 const TestComponent: React.FC<TestComponentProps> = ({
   withSpouse = false,
   isSpouse = false,
+  deleteFails = false,
 }) => {
   const hcmData = {
     hcm: withSpouse
@@ -69,11 +75,19 @@ const TestComponent: React.FC<TestComponentProps> = ({
             Hcm: HcmQuery;
             AdditionalSalaryRequest: AdditionalSalaryRequestQuery;
             StaffAccountId: StaffAccountIdQuery;
+            DeleteAdditionalSalaryRequest: DeleteAdditionalSalaryRequestMutation;
           }>
             mocks={{
               Hcm: hcmData,
               AdditionalSalaryRequest: additionalSalaryRequestData,
               StaffAccountId: staffAccountIdData,
+              ...(deleteFails && {
+                DeleteAdditionalSalaryRequest: {
+                  deleteAdditionalSalaryRequest: (() => {
+                    throw new GraphQLError('Delete failed');
+                  }) as never,
+                },
+              }),
             }}
             onCall={mutationSpy}
           >
@@ -139,6 +153,26 @@ describe('InProgressDisplay', () => {
         { variant: 'success' },
       );
     });
+  });
+
+  it('catches a failed Discard & Start Over', async () => {
+    const { getByRole } = render(<TestComponent deleteFails />);
+
+    userEvent.click(getByRole('button', { name: 'Discard & Start Over' }));
+
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'DeleteAdditionalSalaryRequest',
+        { id: 'request-1' },
+      ),
+    );
+    // Jest fails the test on an unhandled rejection, so give the rejected
+    // delete time to surface before the test ends
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mockEnqueue).not.toHaveBeenCalledWith(
+      'Additional Salary Request discarded successfully.',
+      expect.anything(),
+    );
   });
 
   describe('isSpouse=true', () => {
