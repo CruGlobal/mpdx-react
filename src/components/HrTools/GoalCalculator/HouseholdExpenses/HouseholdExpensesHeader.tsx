@@ -119,6 +119,11 @@ export const HouseholdExpensesHeader: React.FC = () => {
   };
 
   const handleDirectInputSave = () => {
+    // Enter calls this too, so it must follow the same rule as the Save button
+    if (directInputInvalid) {
+      return;
+    }
+
     setDirectInput(directInputFieldValue).catch(() => {});
     setEditing(false);
   };
