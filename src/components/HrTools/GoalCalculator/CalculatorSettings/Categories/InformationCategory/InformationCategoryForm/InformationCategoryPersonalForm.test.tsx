@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
 import {
   GoalCalculatorTestWrapper,
@@ -45,10 +46,12 @@ const SavedPlan: React.FC = () => {
 
 interface TestComponentProps {
   constants?: ConstantsState;
+  resetFails?: boolean;
 }
 
 const TestComponent: React.FC<TestComponentProps> = ({
   constants = 'loaded',
+  resetFails = false,
 }) => {
   // The server's copy of the goal. Married with no children only offers the
   // Base plan, so Select doesn't fit.
@@ -73,6 +76,9 @@ const TestComponent: React.FC<TestComponentProps> = ({
               input: { attributes },
             }: { input: { attributes: GoalCalculationUpdateInput } },
           ) => {
+            if (resetFails && attributes.benefitsPlan === null) {
+              throw new GraphQLError('Server error');
+            }
             Object.assign(saved, attributes);
             return { goalCalculation: { ...saved } };
           },
@@ -172,5 +178,36 @@ describe('InformationCategoryPersonalForm benefits plan reset', () => {
     );
     await settle();
     expect(resetCalls()).toHaveLength(2);
+  });
+
+  it('tries a failed reset again after the plan fits a family size in between', async () => {
+    const { getByRole, findByRole, getByTestId } = render(
+      <TestComponent resetFails />,
+    );
+
+    // The first reset fails and rolls back, so the goal keeps Select
+    await waitFor(() => expect(resetCalls()).toHaveLength(1));
+    await settle();
+
+    // Married with 1-2 children offers Select, so the plan fits there
+    userEvent.click(getByRole('combobox', { name: 'Family Size' }));
+    userEvent.click(
+      await findByRole('option', { name: 'Married with 1-2 children' }),
+    );
+    await settle();
+    expect(resetCalls()).toHaveLength(1);
+
+    // Back to Married with no children, where Select doesn't fit again
+    userEvent.click(getByRole('combobox', { name: 'Family Size' }));
+    userEvent.click(
+      await findByRole('option', { name: 'Married with no children' }),
+    );
+
+    await waitFor(() => expect(resetCalls()).toHaveLength(2));
+    await settle();
+    expect(resetCalls()).toHaveLength(2);
+    expect(getByTestId('saved-plan')).toHaveTextContent(
+      MpdGoalBenefitsConstantPlanEnum.Select,
+    );
   });
 });
