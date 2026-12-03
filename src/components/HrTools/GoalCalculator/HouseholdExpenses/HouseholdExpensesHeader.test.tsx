@@ -160,7 +160,27 @@ describe('HouseholdExpensesHeader', () => {
       userEvent.clear(directInputTextfield);
       userEvent.type(directInputTextfield, '-1');
       expect(getByRole('button', { name: 'Save' })).toBeDisabled();
+      // Enter must follow the same rule as the Save button
+      userEvent.type(directInputTextfield, '{enter}');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mutationSpy).not.toHaveGraphqlOperation(
+        'UpdateHouseholdDirectInput',
+      );
+      expect(directInputTextfield).toHaveValue(-1);
       expect(getByText('Amount must be positive')).toBeInTheDocument();
+    });
+
+    it('enter should save once a negative amount is fixed', async () => {
+      const { findByRole, findByText } = render(<TestComponent />);
+      userEvent.click(
+        await findByRole('button', { name: 'Edit monthly budget' }),
+      );
+      const directInputTextfield = await findByRole('spinbutton');
+      userEvent.clear(directInputTextfield);
+      userEvent.type(directInputTextfield, '-1{enter}');
+      userEvent.clear(directInputTextfield);
+      userEvent.type(directInputTextfield, '2500{enter}');
+      expect(await findByText('$2,500')).toBeInTheDocument();
     });
 
     it('cancel should abort setting override', async () => {
