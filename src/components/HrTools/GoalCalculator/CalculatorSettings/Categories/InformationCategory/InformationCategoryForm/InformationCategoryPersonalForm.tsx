@@ -134,7 +134,7 @@ export const InformationCategoryPersonalForm: React.FC<
               disableClearable
               value={geographicLocation ?? GEOGRAPHIC_LOCATION_NONE}
               onChange={(_, newValue) =>
-                saveField({ geographicLocation: newValue })
+                saveField({ geographicLocation: newValue }).catch(() => {})
               }
               disabled={!data || isReadOnly}
               size="small"

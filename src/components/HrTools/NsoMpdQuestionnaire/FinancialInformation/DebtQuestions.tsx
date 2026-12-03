@@ -63,11 +63,13 @@ export const DebtQuestions: React.FC = () => {
     const value = event.target.value;
     setHasDebt(value);
     if (value === 'No') {
+      // The global Apollo error link already shows and reports mutation errors.
+      // Catch them here so RUM doesn't also log an unhandled rejection.
       saveField({
         studentLoanMonthlyPayment: 0,
         carLoanMonthlyPayment: 0,
         creditCardDebtMonthlyPayment: 0,
-      });
+      }).catch(() => {});
     }
   };
 
