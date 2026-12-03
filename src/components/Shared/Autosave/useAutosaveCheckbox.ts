@@ -19,7 +19,9 @@ export const useAutosaveCheckbox = ({
       const newValue = event.target.checked;
       setChecked(newValue);
       if (newValue !== value) {
-        saveValue(newValue);
+        // The global Apollo error link already shows and reports mutation errors.
+        // Catch them here so RUM doesn't also log an unhandled rejection.
+        saveValue(newValue).catch(() => {});
       }
     },
   } satisfies Partial<CheckboxProps>;
