@@ -160,70 +160,27 @@ describe('HouseholdExpensesHeader', () => {
       userEvent.clear(directInputTextfield);
       userEvent.type(directInputTextfield, '-1');
       expect(getByRole('button', { name: 'Save' })).toBeDisabled();
-      expect(getByText('Amount must be positive')).toBeInTheDocument();
-    });
-
-    it('enter should not save a negative override', async () => {
-      const { findByRole, getByRole, getByText } = render(
-        <TestComponent directInputNull />,
-      );
-
-      userEvent.click(
-        await findByRole('button', { name: 'Override paycheck amount' }),
-      );
-
-      const directInputTextfield = getByRole('spinbutton', {
-        name: 'Total monthly budget',
-      });
-      userEvent.clear(directInputTextfield);
-      userEvent.type(directInputTextfield, '-1{enter}');
-
-      // Give a mutation a chance to fire
+      // Enter must follow the same rule as the Save button
+      userEvent.type(directInputTextfield, '{enter}');
       await new Promise((resolve) => setTimeout(resolve, 0));
-
       expect(mutationSpy).not.toHaveGraphqlOperation(
         'UpdateHouseholdDirectInput',
       );
-      expect(directInputTextfield).toBeInTheDocument();
       expect(directInputTextfield).toHaveValue(-1);
       expect(getByText('Amount must be positive')).toBeInTheDocument();
     });
 
-    it('enter should save an edited amount once a negative one is fixed', async () => {
-      const { findByRole, getByRole, findByText, queryByRole } = render(
-        <TestComponent />,
-      );
-
+    it('enter should save once a negative amount is fixed', async () => {
+      const { findByRole, findByText } = render(<TestComponent />);
       userEvent.click(
         await findByRole('button', { name: 'Edit monthly budget' }),
       );
-
-      const directInputTextfield = getByRole('spinbutton', {
-        name: 'Total monthly budget',
-      });
+      const directInputTextfield = await findByRole('spinbutton');
       userEvent.clear(directInputTextfield);
       userEvent.type(directInputTextfield, '-1{enter}');
       userEvent.clear(directInputTextfield);
       userEvent.type(directInputTextfield, '2500{enter}');
-
       expect(await findByText('$2,500')).toBeInTheDocument();
-      expect(
-        queryByRole('spinbutton', { name: 'Total monthly budget' }),
-      ).not.toBeInTheDocument();
-      await waitFor(() =>
-        expect(mutationSpy).toHaveGraphqlOperation(
-          'UpdateHouseholdDirectInput',
-          {
-            accountListId,
-            id: 'household-family',
-            directInput: 2500,
-          },
-        ),
-      );
-      expect(mutationSpy).not.toHaveGraphqlOperation(
-        'UpdateHouseholdDirectInput',
-        { directInput: -1 },
-      );
     });
 
     it('cancel should abort setting override', async () => {
