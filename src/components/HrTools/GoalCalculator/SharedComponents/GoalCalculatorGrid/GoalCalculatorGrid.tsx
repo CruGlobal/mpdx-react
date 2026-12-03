@@ -52,6 +52,7 @@ import {
   useUpdatePrimaryBudgetCategoryMutation,
   useUpdateSubBudgetCategoryMutation,
 } from './GoalCalculatorGrid.generated';
+import { useLumpSumToggle } from './useLumpSumToggle';
 
 const categoriesWithDefaults = [
   PrimaryBudgetCategoryEnum.MinistryAndMedicalMileage,
@@ -122,20 +123,6 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
   const [cellErrors, setCellErrors] = useState<
     Record<string, string | undefined>
   >({});
-  // The latest saved lump sum. Switching to Line Item saves null, so only numbers
-  // update it, and switching back to Lump Sum restores it.
-  const [lumpSumValue, setLumpSumValue] = useState<number | null>(
-    category.directInput ?? null,
-  );
-  // The message from a Lump Sum click whose amount failed directInputSchema
-  const [toggleError, setToggleError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof category.directInput === 'number') {
-      setLumpSumValue(category.directInput);
-    }
-  }, [category.directInput]);
-
   const [updatePrimaryBudgetCategory] =
     useUpdatePrimaryBudgetCategoryMutation();
   const [updateSubBudgetCategory] = useUpdateSubBudgetCategoryMutation();
@@ -186,14 +173,6 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
 
   const directInput = category.directInput !== null;
 
-  // The line item grid's message when its total is over the max
-  const lineItemMaxError =
-    !directInput && typeof maxTotal === 'number' && totalAmount > maxTotal
-      ? t('Total must be less than {{max}}', {
-          max: currencyFormat(maxTotal, 'USD', locale),
-        })
-      : null;
-
   const updateDirectInput = (directInput: number | null) => {
     return trackMutation(() =>
       updatePrimaryBudgetCategory({
@@ -221,45 +200,18 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
     );
   };
 
-  // Returns the directInputSchema message for an amount, or null when it passes
-  const getLumpSumError = (amount: number): string | null => {
-    try {
-      directInputSchema.validateSync({ amount });
-      return null;
-    } catch (error) {
-      return error instanceof yup.ValidationError ? error.message : null;
-    }
-  };
+  const { toggleLumpSum, lineItemMaxError, toggleError } = useLumpSumToggle({
+    directInput: category.directInput,
+    totalAmount,
+    maxTotal,
+    directInputSchema,
+    saveDirectInput: updateDirectInput,
+  });
 
   const handleDirectInputToggle = (enableDirectInput: boolean) => {
     // Clear any validation errors when switching modes
     setCellErrors({});
-    setToggleError(null);
-
-    if (enableDirectInput) {
-      // Switching to "Lump Sum" mode
-      // Restore the latest saved lump sum, falling back to the line item total
-      // when there isn't one or it fails the check (the max may have changed)
-      const candidates =
-        lumpSumValue === null ? [totalAmount] : [lumpSumValue, totalAmount];
-      const amount = candidates.find(
-        (candidate) => getLumpSumError(candidate) === null,
-      );
-
-      // Like the Total field, save nothing when the amount fails the check
-      if (amount === undefined) {
-        setToggleError(getLumpSumError(totalAmount));
-        return;
-      }
-
-      // The global Apollo error link already shows and reports mutation errors.
-      // Catch here and below so RUM doesn't also log an unhandled rejection.
-      updateDirectInput(amount).catch(() => {});
-    } else {
-      // Switching to "Line Item" mode
-      // Set directInput to null to indicate line item mode
-      updateDirectInput(null).catch(() => {});
-    }
+    toggleLumpSum(enableDirectInput);
   };
 
   // Update line item defaults when defaultType changes (user changed role/family size)
@@ -269,11 +221,15 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       return;
     }
 
+    if (!defaultTypeChanged || directInput) {
+      return;
+    }
+
     // Wait for the settings mutation to finish before repopulating. Changing role/family size
     // recomputes newStaffCalculations on the server, but the optimistic response still carries the
     // previous reference values; reading them mid-flight would seed the wrong defaults. Once the
     // mutation resolves the cache holds the freshly recomputed reference.
-    if (!defaultTypeChanged || directInput || isMutating) {
+    if (isMutating) {
       return;
     }
 
@@ -705,9 +661,8 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
           {lineItemMaxError}
         </FormHelperText>
       )}
-      {/* Skip the toggle's message when the line item one already says the same */}
-      {toggleError && toggleError !== lineItemMaxError && (
-        <FormHelperText error sx={{ mb: 0.5 }}>
+      {toggleError && (
+        <FormHelperText error role="alert" sx={{ mb: 0.5 }}>
           {toggleError}
         </FormHelperText>
       )}
