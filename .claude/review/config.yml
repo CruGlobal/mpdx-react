@@ -517,6 +517,11 @@ human_approval:
     - 'amplify.yml'
     - '.yarnrc.yml'
     - '.yarn/releases/**'
+    # Dependencies: a new or changed package runs code at install and build time
+    - 'package.json'
+    - 'yarn.lock'
+    - '.pnp.cjs'
+    - '.pnp.loader.mjs'
 
 # Reports approve by default (`advisory`). Set `shadow` to post advice only. This repo is
 # local-only, so there is no CI caller and this key is the only place the mode lives.

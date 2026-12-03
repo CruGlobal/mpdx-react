@@ -198,6 +198,7 @@ These are the places where a person's approval adds something the bot and CI can
 - Sign-in, page access, and clearing one user's data before the next: the saved Apollo cache, the sign-out wipe and the service worker's cache rules
 - The code that puts the user's API token on outgoing calls
 - Build and deploy config where secrets are in reach: Next.js, Amplify and Yarn
+- Dependencies: `package.json`, `yarn.lock` and Yarn's `.pnp` loader files, since a new or changed package runs code at install and build time
 
 HR tools and the HCM reports are not on the list. Tests, the AI review and a check on staging cover their math, not a person's approval.
 
