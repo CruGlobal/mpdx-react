@@ -128,10 +128,6 @@ export const HouseholdExpensesHeader: React.FC = () => {
     setEditing(false);
   };
 
-  const handleDirectInputCancel = () => {
-    setEditing(false);
-  };
-
   return (
     <Stack direction="row" gap={4}>
       <StyledCard>
@@ -190,7 +186,7 @@ export const HouseholdExpensesHeader: React.FC = () => {
                 >
                   {t('Save')}
                 </Button>
-                <Button onClick={handleDirectInputCancel}>{t('Cancel')}</Button>
+                <Button onClick={() => setEditing(false)}>{t('Cancel')}</Button>
               </>
             ) : typeof directInput !== 'number' ? (
               <Button onClick={handleEditDirectInput}>
