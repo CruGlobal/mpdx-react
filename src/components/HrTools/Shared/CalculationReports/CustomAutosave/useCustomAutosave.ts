@@ -123,14 +123,16 @@ export const useCustomAutoSave = <Value extends string | number | boolean>({
 
       if (internalValue === '') {
         if (lastSaved !== null) {
-          saveValue(null);
+          // The global Apollo error link already shows and reports mutation errors.
+          // Catch them here so RUM doesn't also log an unhandled rejection.
+          saveValue(null).catch(() => {});
           setLastSaved(null);
         }
         return;
       }
 
       if (!errorMessage && parsedValue !== lastSaved) {
-        saveValue(parsedValue);
+        saveValue(parsedValue).catch(() => {});
         setLastSaved(parsedValue);
       }
     },

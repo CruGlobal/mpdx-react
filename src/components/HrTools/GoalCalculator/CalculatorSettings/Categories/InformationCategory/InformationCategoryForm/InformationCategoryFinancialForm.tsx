@@ -111,7 +111,11 @@ export const InformationCategoryFinancialForm: React.FC<
           <TextField
             value={data?.goalCalculation[secaField]?.toString() ?? ''}
             onChange={(event) => {
-              saveField({ [secaField]: event.target.value === 'true' });
+              // The global Apollo error link already shows and reports mutation errors.
+              // Catch them here so RUM doesn't also log an unhandled rejection.
+              saveField({ [secaField]: event.target.value === 'true' }).catch(
+                () => {},
+              );
             }}
             fullWidth
             size="small"

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Box, Stack } from '@mui/material';
 import { useFormikContext } from 'formik';
+import { useSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
 import { DirectionButtons } from 'src/components/HrTools/Shared/CalculationReports/DirectionButtons/DirectionButtons';
 import {
@@ -34,6 +35,7 @@ import { getCapOverrides } from './Helper/getCapOverrides';
 
 const MainContent: React.FC = () => {
   const { t } = useTranslation();
+  const { enqueueSnackbar } = useSnackbar();
 
   const {
     handlePreviousStep,
@@ -74,19 +76,30 @@ const MainContent: React.FC = () => {
       latestRequest === null ||
       latestRequest?.status === AsrStatusEnum.ApprovedAndPaid
     ) {
-      await trackMutation(
-        createRequest({
-          variables: {
-            attributes: {
-              phoneNumber: user?.staffInfo?.primaryPhoneNumber,
-              emailAddress: user?.staffInfo?.emailAddress,
+      try {
+        await trackMutation(
+          createRequest({
+            variables: {
+              attributes: {
+                phoneNumber: user?.staffInfo?.primaryPhoneNumber,
+                emailAddress: user?.staffInfo?.emailAddress,
+              },
+              isSpouse: isSpouse || undefined,
             },
-            isSpouse: isSpouse || undefined,
+            refetchQueries: ['AdditionalSalaryRequest'],
+            awaitRefetchQueries: true,
+          }),
+        );
+      } catch {
+        // Stay on this step so the user can try again
+        enqueueSnackbar(
+          t("We couldn't start your request. Please try again."),
+          {
+            variant: 'error',
           },
-          refetchQueries: ['AdditionalSalaryRequest'],
-          awaitRefetchQueries: true,
-        }),
-      );
+        );
+        return;
+      }
       setPageType(PageEnum.New);
       setIsNewAsr(true);
     } else {
