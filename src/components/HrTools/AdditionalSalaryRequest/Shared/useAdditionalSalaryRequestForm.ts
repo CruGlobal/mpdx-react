@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useFormik } from 'formik';
-import { useTranslation } from 'react-i18next';
+import { TFunction, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import {
   AsrStatusEnum,
@@ -196,29 +196,7 @@ export const useAdditionalSalaryRequestForm = (
               ),
             ),
         })
-        .test(
-          // On the whole form, not the field, so autosave of the field still
-          // works while the current-year backpay window is closed
-          'current-year-backpay-window',
-          function (values) {
-            if (
-              requestData?.latestAdditionalSalaryRequest
-                ?.currentYearBackpayAllowed !== false ||
-              !Number(
-                (values as Partial<CompleteFormValues>)
-                  .currentYearSalaryNotReceived,
-              )
-            ) {
-              return true;
-            }
-            return this.createError({
-              path: 'currentYearSalaryNotReceived',
-              message: t(
-                "Move this year's salary not received to Previous Year's Salary Not Received.",
-              ),
-            });
-          },
-        ),
+        .test(currentYearBackpayWindowTest(requestData, t)),
     [
       createCurrencyValidation,
       fieldConfig,
@@ -246,11 +224,7 @@ export const useAdditionalSalaryRequestForm = (
                 // The total is computed server-side
                 .filter(([key]) => key !== 'totalAdditionalSalaryRequested')
                 .map(([key, value]) =>
-                  typeof value === 'string' &&
-                  key !== 'phoneNumber' &&
-                  key !== 'emailAddress' &&
-                  key !== 'additionalInfo' &&
-                  key !== 'electionType403b'
+                  typeof value === 'string' && !textFields.includes(key)
                     ? [key, parseFloat(value) || 0]
                     : [key, value],
                 ),
@@ -285,3 +259,37 @@ export const useAdditionalSalaryRequestForm = (
 
   return { ...formik, validationSchema };
 };
+
+// Fields sent as typed instead of parsed as an amount
+const textFields = [
+  'phoneNumber',
+  'emailAddress',
+  'additionalInfo',
+  'electionType403b',
+];
+
+// On the whole form, not the field, so autosave of the field still works
+// while the current-year backpay window is closed
+const currentYearBackpayWindowTest = (
+  requestData: ReturnType<typeof useAdditionalSalaryRequestQuery>['data'],
+  t: TFunction,
+): yup.TestConfig => ({
+  name: 'current-year-backpay-window',
+  test: (values, context) => {
+    const request = requestData?.latestAdditionalSalaryRequest;
+    if (request?.currentYearBackpayAllowed !== false) {
+      return true;
+    }
+    const { currentYearSalaryNotReceived } =
+      values as Partial<CompleteFormValues>;
+    if (!Number(currentYearSalaryNotReceived)) {
+      return true;
+    }
+    return context.createError({
+      path: 'currentYearSalaryNotReceived',
+      message: t(
+        "Move this year's salary not received to Previous Year's Salary Not Received.",
+      ),
+    });
+  },
+});

@@ -24,6 +24,7 @@ import { StepCard } from '../../SharedComponents/StepCard';
 import { CurrentYearBackpayNote } from './CurrentYearBackpayNote';
 
 const noteId = 'current-year-backpay-note';
+const noteFieldId = 'current-year-salary-not-received';
 
 export const AdditionalSalaryRequest: React.FC = () => {
   const { t } = useTranslation();
@@ -53,10 +54,15 @@ export const AdditionalSalaryRequest: React.FC = () => {
     return {
       // A leftover amount stays editable so it can be cleared
       disabled: hasNote && !leftover,
+      ...(hasNote && { id: noteFieldId }),
       slotProps: {
         htmlInput: {
           'aria-label': label,
-          ...(hasNote && { 'aria-describedby': noteId }),
+          // This replaces MUI's link to the helper text, so add back the id
+          // MUI gives it for when an error shows
+          ...(hasNote && {
+            'aria-describedby': `${noteId} ${noteFieldId}-helper-text`,
+          }),
         },
       },
     };
