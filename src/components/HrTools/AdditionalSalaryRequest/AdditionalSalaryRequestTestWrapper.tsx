@@ -52,6 +52,16 @@ const defaultInitialValues: CompleteFormValues = {
   additionalInfo: '',
 };
 
+const textFields = ['phoneNumber', 'emailAddress', 'additionalInfo'];
+
+// The API returns amounts as numbers, so parse every field but the text ones
+const toMockValue = (key: string, value: unknown) => {
+  if (typeof value !== 'string' || textFields.includes(key)) {
+    return value;
+  }
+  return parseFloat(value) || 0;
+};
+
 const validationSchema = yup.object({
   ...Object.fromEntries(
     getFieldConfig(i18n.t).map(({ key, label }) => [
@@ -140,14 +150,10 @@ export const AdditionalSalaryRequestTestWrapper: React.FC<
                   latestAdditionalSalaryRequest: {
                     id: 'test-request-id',
                     ...Object.fromEntries(
-                      Object.entries(requestValues).map(([key, value]) =>
-                        typeof value === 'string' &&
-                        key !== 'phoneNumber' &&
-                        key !== 'emailAddress' &&
-                        key !== 'additionalInfo'
-                          ? [key, parseFloat(value) || 0]
-                          : [key, value],
-                      ),
+                      Object.entries(requestValues).map(([key, value]) => [
+                        key,
+                        toMockValue(key, value),
+                      ]),
                     ),
                     electionType403b: ElectionType403bEnum.None,
                     currentYearBackpayAllowed,

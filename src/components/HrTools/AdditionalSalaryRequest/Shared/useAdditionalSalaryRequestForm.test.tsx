@@ -168,7 +168,6 @@ const defaultGqlMocks: DeepPartialMock<MocksType> = {
   AdditionalSalaryRequest: {
     latestAdditionalSalaryRequest: {
       id: 'test-request-id',
-      currentYearBackpayAllowed: true,
       progressiveApprovalTierReason:
         ProgressiveApprovalTierReasonEnum.OverUserCap,
       // Less than the $60,000 left under a $100,000 cap on $40,000 of salary, as when the combined cap is nearer
@@ -445,81 +444,6 @@ describe('useAdditionalSalaryRequestForm', () => {
         expect(errors.totalAdditionalSalaryRequested).toBe(
           'Enter an amount in at least one category before submitting.',
         );
-      });
-    });
-
-    describe('current-year backpay window', () => {
-      const moveMessage =
-        "Move this year's salary not received to Previous Year's Salary Not Received.";
-
-      const validateWindow = async (
-        currentYearBackpayAllowed: boolean,
-        currentYearSalaryNotReceived: string,
-      ) => {
-        const mocks = {
-          AdditionalSalaryRequest: {
-            latestAdditionalSalaryRequest: {
-              ...defaultGqlMocks.AdditionalSalaryRequest
-                ?.latestAdditionalSalaryRequest,
-              currentYearBackpayAllowed,
-            },
-          },
-        };
-        const { result } = renderHook(
-          () =>
-            useAdditionalSalaryRequestForm({
-              ...defaultFormValues,
-              currentYearSalaryNotReceived,
-              phoneNumber: '555-123-4567',
-              emailAddress: 'staff@cru.org',
-            }),
-          {
-            wrapper: ({ children }) => (
-              <TestWrapper mocks={mocks}>{children}</TestWrapper>
-            ),
-          },
-        );
-
-        await waitFor(() =>
-          expect(mutationSpy).toHaveGraphqlOperation('AdditionalSalaryRequest'),
-        );
-
-        let errors: Record<string, string> = {};
-        await act(async () => {
-          errors = await result.current.validateForm();
-        });
-        return { errors, schema: result.current.validationSchema };
-      };
-
-      it('flags a current-year amount while the window is closed', async () => {
-        const { errors } = await validateWindow(false, '500');
-
-        expect(errors.currentYearSalaryNotReceived).toBe(moveMessage);
-      });
-
-      it.each(['0', ''])(
-        'allows a current-year amount of "%s" while the window is closed',
-        async (amount) => {
-          const { errors } = await validateWindow(false, amount);
-
-          expect(errors.currentYearSalaryNotReceived).toBeUndefined();
-        },
-      );
-
-      it('allows a current-year amount while the window is open', async () => {
-        const { errors } = await validateWindow(true, '500');
-
-        expect(errors.currentYearSalaryNotReceived).toBeUndefined();
-      });
-
-      it('lets autosave check the field alone while the window is closed', async () => {
-        const { schema } = await validateWindow(false, '500');
-
-        expect(
-          schema.validateSyncAt('currentYearSalaryNotReceived', {
-            currentYearSalaryNotReceived: 1000,
-          }),
-        ).toBe(1000);
       });
     });
 

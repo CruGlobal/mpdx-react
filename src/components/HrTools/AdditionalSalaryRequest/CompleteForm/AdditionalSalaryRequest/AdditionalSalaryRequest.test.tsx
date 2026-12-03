@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useFormikContext } from 'formik';
 import { CompleteFormValues } from '../../AdditionalSalaryRequest';
@@ -244,6 +244,35 @@ describe('AdditionalSalaryRequest', () => {
         expect(input).toHaveAccessibleDescription(moveMessage),
       );
       expect(input).toBeEnabled();
+    });
+
+    it('keeps the field error in the description next to the move message', async () => {
+      const { getByRole } = render(
+        <TestWrapper
+          currentYearBackpayAllowed={false}
+          initialValues={{
+            ...defaultCompleteFormValues,
+            currentYearSalaryNotReceived: '1500',
+          }}
+        />,
+      );
+
+      const input = getByRole('textbox', { name: currentYearName });
+      await waitFor(() =>
+        expect(input).toHaveAccessibleDescription(moveMessage),
+      );
+      // Typing drops the minus sign, so set the value directly
+      fireEvent.change(input, { target: { value: '-5' } });
+      fireEvent.blur(input);
+
+      await waitFor(() =>
+        expect(input).toHaveAccessibleDescription(
+          expect.stringMatching(/must be positive/),
+        ),
+      );
+      expect(input).toHaveAccessibleDescription(
+        expect.stringContaining(moveMessage),
+      );
     });
 
     it('leaves the field alone while the window is open', () => {
