@@ -72,7 +72,8 @@ export const InformationCategoryPersonalForm: React.FC<
 
   const saveField = useSaveField();
   // The benefits plan reset that is saving or has failed, so that a failed
-  // save's rollback doesn't start the same reset again in a loop
+  // save's rollback doesn't start the same reset again in a loop. Cleared once
+  // the plan is valid again, so a later family size change can try once more
   const attemptedReset = useRef<string | null>(null);
 
   const planOptions = useMemo(() => {
@@ -103,7 +104,9 @@ export const InformationCategoryPersonalForm: React.FC<
     // Clear benefits plan if it's not compatible with selected family size
     if (familySize && benefitsPlan) {
       const isPlanValid = planOptions.some(([plan]) => plan === benefitsPlan);
-      if (!isPlanValid) {
+      if (isPlanValid) {
+        attemptedReset.current = null;
+      } else {
         const reset = `${familySize}:${benefitsPlan}`;
         if (attemptedReset.current === reset) {
           return;
