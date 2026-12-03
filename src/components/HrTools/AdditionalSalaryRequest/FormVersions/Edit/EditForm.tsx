@@ -17,6 +17,7 @@ import { useApprovalNote } from '../../Shared/useApprovalNote';
 import { useFormUserInfo } from '../../Shared/useFormUserInfo';
 import { useNeedsApproval } from '../../Shared/useNeedsApproval';
 import { useSalaryCalculations } from '../../Shared/useSalaryCalculations';
+import { AsrYearNotice } from '../../SharedComponents/AsrYearNotice';
 import { AvailableBalanceTooltip } from '../../SharedComponents/AvailableBalanceTooltip';
 import { MissingLocationAlert } from '../../SharedComponents/MissingLocationAlert';
 import { SpouseComponent } from '../../SharedComponents/SpouseComponent';
@@ -66,6 +67,7 @@ export const EditForm: React.FC = () => {
           />
         )}
         <MissingLocationAlert />
+        <AsrYearNotice />
       </Stack>
       <Typography variant="body1" paragraph>
         <Trans t={t}>
