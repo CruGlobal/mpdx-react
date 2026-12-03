@@ -41,7 +41,11 @@ const InProgressMainContent: React.FC = () => {
         <Button
           component="button"
           variant="outlined"
-          onClick={() => handleDeleteRequest(requestId ?? '', false)}
+          onClick={() => {
+            // The global Apollo error link already shows and reports mutation errors.
+            // Catch them here so RUM doesn't also log an unhandled rejection.
+            handleDeleteRequest(requestId ?? '', false).catch(() => {});
+          }}
         >
           {t('Discard & Start Over')}
         </Button>
