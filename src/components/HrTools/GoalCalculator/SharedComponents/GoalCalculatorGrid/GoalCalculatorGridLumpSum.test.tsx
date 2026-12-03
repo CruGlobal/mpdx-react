@@ -1,4 +1,5 @@
 import React from 'react';
+import { gql, useApolloClient } from '@apollo/client';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -32,9 +33,13 @@ const withMinistryCategory = (
 
 interface TestComponentProps {
   maxTotal?: number;
+  categoryIndex?: number;
 }
 
-const TestComponent: React.FC<TestComponentProps> = ({ maxTotal }) => {
+const TestComponent: React.FC<TestComponentProps> = ({
+  maxTotal,
+  categoryIndex = 0,
+}) => {
   const {
     goalCalculationResult: { data },
   } = useGoalCalculator();
@@ -42,9 +47,36 @@ const TestComponent: React.FC<TestComponentProps> = ({ maxTotal }) => {
   return data ? (
     <GoalCalculatorGrid
       maxTotal={maxTotal}
-      category={data.goalCalculation.ministryFamily.primaryBudgetCategories[0]}
+      category={
+        data.goalCalculation.ministryFamily.primaryBudgetCategories[
+          categoryIndex
+        ]
+      }
     />
   ) : null;
+};
+
+// Lowers the $60 Internet line item to $0, the way a saved edit updates the cache
+const LowerInternetButton: React.FC = () => {
+  const client = useApolloClient();
+
+  return (
+    <button
+      onClick={() =>
+        client.writeFragment({
+          id: 'SubBudgetCategory:sub-1',
+          fragment: gql`
+            fragment LowerInternet on SubBudgetCategory {
+              amount
+            }
+          `,
+          data: { amount: 0 },
+        })
+      }
+    >
+      Lower Internet
+    </button>
+  );
 };
 
 // The directInput of every UpdatePrimaryBudgetCategory call
@@ -80,6 +112,49 @@ describe('GoalCalculatorGrid Lump Sum toggle', () => {
     expect(getAllByText('Total must be less than $100')).toHaveLength(1);
   });
 
+  it('shows the toggle message as the one alert when the line item message says the same', async () => {
+    const { findByRole, getByRole, getAllByText, queryByRole } = render(
+      <GoalCalculatorTestWrapper>
+        <TestComponent maxTotal={100} />
+      </GoalCalculatorTestWrapper>,
+    );
+
+    // The $1,450 line item total is over the max before any click
+    await findByRole('button', { name: 'Lump Sum' });
+    expect(getAllByText('Total must be less than $100')).toHaveLength(1);
+    expect(queryByRole('alert')).not.toBeInTheDocument();
+
+    userEvent.click(getByRole('button', { name: 'Lump Sum' }));
+
+    expect(await findByRole('alert')).toHaveTextContent(
+      'Total must be less than $100',
+    );
+    expect(getAllByText('Total must be less than $100')).toHaveLength(1);
+  });
+
+  it('clears the message when the line item total drops under the max', async () => {
+    const { findByRole, getByRole, queryByText } = render(
+      <GoalCalculatorTestWrapper>
+        <LowerInternetButton />
+        <TestComponent maxTotal={50} categoryIndex={2} />
+      </GoalCalculatorTestWrapper>,
+    );
+
+    userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
+    expect(await findByRole('alert')).toHaveTextContent(
+      'Total must be less than $50',
+    );
+
+    // $100 of line items drops to $40
+    userEvent.click(getByRole('button', { name: 'Lower Internet' }));
+
+    await waitFor(() =>
+      expect(
+        queryByText('Total must be less than $50'),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   describe('with a line item total below zero', () => {
     const [firstLineItem] =
       goalCalculationMock.ministryFamily.primaryBudgetCategories[0]
@@ -90,7 +165,7 @@ describe('GoalCalculatorGrid Lump Sum toggle', () => {
 
     it('shows the positive message once, even after a second failed click', async () => {
       const mutationSpy = jest.fn();
-      const { findByRole, getByRole, findByText, getAllByText } = render(
+      const { findByRole, getByRole, getAllByText } = render(
         <GoalCalculatorTestWrapper
           onCall={mutationSpy}
           goalCalculation={negativeTotal}
@@ -100,7 +175,9 @@ describe('GoalCalculatorGrid Lump Sum toggle', () => {
       );
 
       userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
-      expect(await findByText('Total must be positive')).toBeInTheDocument();
+      expect(await findByRole('alert')).toHaveTextContent(
+        'Total must be positive',
+      );
 
       userEvent.click(getByRole('button', { name: 'Lump Sum' }));
       await settle();
