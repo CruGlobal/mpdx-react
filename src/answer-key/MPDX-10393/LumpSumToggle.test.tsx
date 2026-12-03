@@ -164,7 +164,35 @@ describe('MPDX-10393 switching back to Lump Sum', () => {
     await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([1450]));
   });
 
-  // Criterion 4: the line item total is over the max
+  // Criterion 1: an amount that failed the field's check is not restored
+  it('restores the last saved lump sum, not an invalid one that was typed', async () => {
+    const mutationSpy = jest.fn();
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        mutationSpy={mutationSpy}
+        goalCalculation={withDirectInput(utilitiesId, 50)}
+        categoryId={utilitiesId}
+        maxTotal={200}
+      />,
+    );
+
+    const total = await findByRole('spinbutton', { name: 'Total' });
+    userEvent.clear(total);
+    userEvent.type(total, '300');
+    total.blur();
+    await settle();
+    expect(directInputSaves(mutationSpy)).toEqual([]);
+
+    userEvent.click(getByRole('button', { name: 'Line Item' }));
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([null]));
+
+    mutationSpy.mockClear();
+    userEvent.click(getByRole('button', { name: 'Lump Sum' }));
+
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([50]));
+  });
+
+  // Criterion 4
   it('saves nothing and stays in Line Item when the line item total is over the max', async () => {
     const mutationSpy = jest.fn();
     const { findByRole, getByRole, getAllByText, queryByRole } = render(
@@ -189,31 +217,54 @@ describe('MPDX-10393 switching back to Lump Sum', () => {
     expect(getAllByText('Total must be less than $100')).toHaveLength(1);
   });
 
-  // Criterion 4: the restored lump sum is over the max, the line items are not
-  it('saves nothing and shows the max message when the restored lump sum is over the max', async () => {
+  // Criterion 5
+  it('falls back to the line item total when the restored lump sum is over the max', async () => {
     const mutationSpy = jest.fn();
-    const { findByRole, getByRole, findAllByText, queryByText, queryByRole } =
+    const { findByRole, getByRole, queryByText } = render(
+      <TestComponent
+        mutationSpy={mutationSpy}
+        goalCalculation={withDirectInput(utilitiesId, 500)}
+        categoryId={utilitiesId}
+        maxTotal={200}
+      />,
+    );
+
+    await findByRole('spinbutton', { name: 'Total' });
+    userEvent.click(getByRole('button', { name: 'Line Item' }));
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([null]));
+
+    mutationSpy.mockClear();
+    userEvent.click(getByRole('button', { name: 'Lump Sum' }));
+
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([100]));
+    expect(await findByRole('spinbutton', { name: 'Total' })).toHaveValue(100);
+    expect(queryByText('Total must be less than $200')).not.toBeInTheDocument();
+  });
+
+  // Criterion 6
+  it('saves nothing when the restored lump sum and the line item total are both over the max', async () => {
+    const mutationSpy = jest.fn();
+    const { findByRole, getByRole, findAllByText, getAllByText, queryByRole } =
       render(
         <TestComponent
           mutationSpy={mutationSpy}
-          goalCalculation={withDirectInput(utilitiesId, 500)}
-          categoryId={utilitiesId}
-          maxTotal={200}
+          goalCalculation={withDirectInput(ministryId, 2000)}
+          categoryId={ministryId}
+          maxTotal={100}
         />,
       );
 
     await findByRole('spinbutton', { name: 'Total' });
     userEvent.click(getByRole('button', { name: 'Line Item' }));
     await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([null]));
-    // $100 of line items is under the max, so no message yet
-    expect(queryByText('Total must be less than $200')).not.toBeInTheDocument();
 
     mutationSpy.mockClear();
     userEvent.click(getByRole('button', { name: 'Lump Sum' }));
 
-    expect(await findAllByText('Total must be less than $200')).toHaveLength(1);
+    expect(await findAllByText('Total must be less than $100')).toHaveLength(1);
     await settle();
     expect(directInputSaves(mutationSpy)).toEqual([]);
+    expect(getAllByText('Total must be less than $100')).toHaveLength(1);
     expect(getByRole('button', { name: 'Line Item' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -223,8 +274,38 @@ describe('MPDX-10393 switching back to Lump Sum', () => {
     ).not.toBeInTheDocument();
   });
 
-  // Criterion 5
-  it('saves an amount at or under the max as today', async () => {
+  // Criterion 7
+  it('clears the message on the next click that saves', async () => {
+    const mutationSpy = jest.fn();
+    const { findByRole, getByRole, getAllByText, queryByText, rerender } =
+      render(
+        <TestComponent
+          mutationSpy={mutationSpy}
+          categoryId={ministryId}
+          maxTotal={100}
+        />,
+      );
+
+    userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
+    await settle();
+    expect(getAllByText('Total must be less than $100')).toHaveLength(1);
+
+    rerender(
+      <TestComponent
+        mutationSpy={mutationSpy}
+        categoryId={ministryId}
+        maxTotal={2000}
+      />,
+    );
+    userEvent.click(getByRole('button', { name: 'Lump Sum' }));
+
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([1450]));
+    await settle();
+    expect(queryByText(/Total must be less than/)).not.toBeInTheDocument();
+  });
+
+  // Criterion 8
+  it('saves an amount under the max as today', async () => {
     const mutationSpy = jest.fn();
     const { findByRole } = render(
       <TestComponent
@@ -240,7 +321,23 @@ describe('MPDX-10393 switching back to Lump Sum', () => {
     expect(await findByRole('spinbutton', { name: 'Total' })).toHaveValue(100);
   });
 
-  // Criterion 6
+  // Criterion 8: exactly the max
+  it('saves an amount equal to the max', async () => {
+    const mutationSpy = jest.fn();
+    const { findByRole } = render(
+      <TestComponent
+        mutationSpy={mutationSpy}
+        categoryId={utilitiesId}
+        maxTotal={100}
+      />,
+    );
+
+    userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
+
+    await waitFor(() => expect(directInputSaves(mutationSpy)).toEqual([100]));
+  });
+
+  // Criterion 9
   it('still saves null when switching to Line Item', async () => {
     const mutationSpy = jest.fn();
     const { findByRole, getByRole } = render(
