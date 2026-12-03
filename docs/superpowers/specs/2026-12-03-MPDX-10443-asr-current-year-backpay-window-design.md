@@ -19,8 +19,9 @@ draft is not blocked.
 
 ## In scope
 
-1. Ask for `currentYearBackpayAllowed` in the `AdditionalSalaryRequestDetailsFields`
-   fragment (`AdditionalSalaryRequest.graphql`) and regenerate.
+1. Ask for `currentYearBackpayAllowed` and `asrYear` in the
+   `AdditionalSalaryRequestDetailsFields` fragment
+   (`AdditionalSalaryRequest.graphql`) and regenerate.
 2. On the ASR form's Additional Salary Request step
    (`CompleteForm/AdditionalSalaryRequest/AdditionalSalaryRequest.tsx`), when
    `currentYearBackpayAllowed` is `false`:
@@ -49,6 +50,14 @@ draft is not blocked.
    the field's own schema), so typing $0 still saves.
 5. The spouse's request works the same way (it uses the same query with
    `isSpouse`).
+6. Label years come from the API, not the browser. The API's new
+   `asrYear: Int!` on the ASR type is the year the request counts for (after
+   the 12/28 year-end cutoff it is next year). The "Current year's (YYYY)
+   salary not received due to inadequate support" label uses `asrYear`, and
+   the Previous Year label gains a year too: "Previous year's (YYYY) salary
+   not received due to inadequate support", with `asrYear - 1`. These labels
+   show on the form and on its read-only view (the same table). When there is
+   no request yet, the labels fall back to the browser's year, as today.
 
 ## Out of scope
 
@@ -56,9 +65,10 @@ draft is not blocked.
   `currentYearBackpayAllowed`.
 - The read-only view of a request (`PageEnum.View`) and the submit/summary
   modal. They keep showing the saved current-year amount as today, with no note.
-- The row label's year, which comes from the browser's date
-  (`DateTime.now().year`). From 12/29 to 12/31 it still shows that year; the
-  field is grayed out then, so it is left as is.
+- The salary info year (`useSalaryInfoQuery`, which sets the category
+  maximums). It still uses the browser's year.
+- The short field names in `getFieldConfig` ("Current Year's Salary",
+  "Previous Year's Salary"), used in validation messages. They have no year.
 - Any change outside the window. With `currentYearBackpayAllowed: true` the form
   is exactly as today.
 
@@ -85,7 +95,13 @@ draft is not blocked.
    a non-zero current-year amount shows that amount as today, with no note and
    no move message.
 9. With `currentYearBackpayAllowed: true`, Submit with a current-year amount
-   still calls the submit mutation as today.
+   still reaches the submit confirmation as today.
+10. With `asrYear: 2027`, the current-year field is named "Current year's
+    (2027) salary not received due to inadequate support" and the
+    previous-year field is named "Previous year's (2026) salary not received
+    due to inadequate support", whatever the browser's date is.
+11. In the read-only view with `asrYear: 2027`, both labels show those same
+    years.
 
 Risky: no
 
@@ -108,6 +124,9 @@ Risky: no
   that non-zero amount, with the red move message; once it is $0 it grays out
   with the normal note. No move button.
 - "grayed out" (American spelling) in UI text, specs and the PR.
+- (Jeff OK'd) Use the API's `asrYear` for the years in the current and
+  previous year salary-not-received labels (previous = `asrYear - 1`) instead
+  of the browser date (in scope item 6).
 
 ## Questions for the BA
 
