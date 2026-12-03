@@ -119,11 +119,12 @@ export const HouseholdExpensesHeader: React.FC = () => {
   };
 
   const handleDirectInputSave = () => {
-    setDirectInput(directInputFieldValue).catch(() => {});
-    setEditing(false);
-  };
+    // Enter calls this too, so it must follow the same rule as the Save button
+    if (directInputInvalid) {
+      return;
+    }
 
-  const handleDirectInputCancel = () => {
+    setDirectInput(directInputFieldValue).catch(() => {});
     setEditing(false);
   };
 
@@ -185,7 +186,7 @@ export const HouseholdExpensesHeader: React.FC = () => {
                 >
                   {t('Save')}
                 </Button>
-                <Button onClick={handleDirectInputCancel}>{t('Cancel')}</Button>
+                <Button onClick={() => setEditing(false)}>{t('Cancel')}</Button>
               </>
             ) : typeof directInput !== 'number' ? (
               <Button onClick={handleEditDirectInput}>
