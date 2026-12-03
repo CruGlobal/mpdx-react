@@ -2,6 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormikProvider } from 'formik';
+import { Settings } from 'luxon';
 import { SnackbarProvider } from 'notistack';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
@@ -33,7 +34,7 @@ const currentYearLabel =
   "Current year's (2027) salary not received due to inadequate support";
 const previousYearLabel =
   "Previous year's (2026) salary not received due to inadequate support";
-const previousYearName = /previous year's salary not received/i;
+const previousYearName = /previous year's .*salary not received/i;
 
 const mutationSpy = jest.fn();
 
@@ -94,11 +95,21 @@ const mocks = (request: ReturnType<typeof makeRequest>) => ({
   },
 });
 
-const renderPage = (request: ReturnType<typeof makeRequest>) =>
+const renderPage = (
+  request: ReturnType<typeof makeRequest>,
+  isSpouse = false,
+) =>
   render(
     <ThemeProvider theme={theme}>
       <SnackbarProvider>
-        <TestRouter router={{ query: { accountListId: 'account-list-1' } }}>
+        <TestRouter
+          router={{
+            query: {
+              accountListId: 'account-list-1',
+              ...(isSpouse && { isSpouse: 'true' }),
+            },
+          }}
+        >
           <GqlMockedProvider mocks={mocks(request)} onCall={mutationSpy}>
             <AdditionalSalaryRequestPage />
           </GqlMockedProvider>
@@ -176,6 +187,7 @@ describe('MPDX-10443 current-year backpay window', () => {
 
       expect(await utils.findByRole('dialog')).toBeInTheDocument();
       expect(utils.queryByText(alertLine)).not.toBeInTheDocument();
+      expect(utils.queryByText(moveMessage)).not.toBeInTheDocument();
     });
   });
 
@@ -199,9 +211,6 @@ describe('MPDX-10443 current-year backpay window', () => {
         await utils.findByText(alertLine, { selector: 'li' }),
       ).toBeInTheDocument();
       expect(utils.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(mutationSpy).not.toHaveGraphqlOperation(
-        'SubmitAdditionalSalaryRequest',
-      );
     });
 
     it('clears the message and saves $0 when the person empties the field', async () => {
@@ -224,6 +233,58 @@ describe('MPDX-10443 current-year backpay window', () => {
             attributes: { currentYearSalaryNotReceived: 0 },
           },
         ),
+      );
+    });
+  });
+
+  describe('window closed, leftover amount, after editing', () => {
+    it('lets Submit through once the person types 0', async () => {
+      const utils = renderPage(makeRequest(false, 1500));
+      const input = await openForm(utils);
+      await utils.findByText(moveMessage);
+
+      userEvent.clear(input);
+      userEvent.type(input, '0');
+      userEvent.tab();
+      userEvent.click(await utils.findByRole('button', { name: /submit/i }));
+
+      expect(await utils.findByRole('dialog')).toBeInTheDocument();
+      expect(utils.queryByText(alertLine)).not.toBeInTheDocument();
+    });
+
+    it('still autosaves a different non-zero amount', async () => {
+      const utils = renderPage(makeRequest(false, 1500));
+      const input = await openForm(utils);
+      await utils.findByText(moveMessage);
+
+      userEvent.clear(input);
+      userEvent.type(input, '1000');
+      userEvent.tab();
+
+      await waitFor(() =>
+        expect(mutationSpy).toHaveGraphqlOperation(
+          'UpdateAdditionalSalaryRequest',
+          {
+            id: 'asr-1',
+            attributes: { currentYearSalaryNotReceived: 1000 },
+          },
+        ),
+      );
+      expect(utils.getByText(moveMessage)).toBeInTheDocument();
+    });
+  });
+
+  describe("spouse's request", () => {
+    it('grays out the current-year field with the note', async () => {
+      const utils = renderPage(makeRequest(false, 0), true);
+      const input = await openForm(utils);
+
+      await waitFor(() => expect(input).toBeDisabled());
+      expect(utils.getByText(note)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(mutationSpy).toHaveGraphqlOperation('AdditionalSalaryRequest', {
+          isSpouse: true,
+        }),
       );
     });
   });
@@ -258,13 +319,18 @@ describe('MPDX-10443 current-year backpay window', () => {
   });
 
   describe('label years', () => {
+    const originalNow = Settings.now;
+
     beforeEach(() => {
-      // The browser's year differs from the request's year
+      // Mid-2026: neither the browser's year nor year-end math gives 2027
+      const midYear = new Date('2026-06-15T12:00:00').valueOf();
+      Settings.now = () => midYear;
       jest.useFakeTimers({ advanceTimers: true });
-      jest.setSystemTime(new Date('2026-12-30T12:00:00'));
+      jest.setSystemTime(midYear);
     });
 
     afterEach(() => {
+      Settings.now = originalNow;
       jest.useRealTimers();
     });
 

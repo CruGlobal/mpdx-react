@@ -84,13 +84,14 @@ draft is not blocked.
 5. With `currentYearBackpayAllowed: false` and a saved current-year amount that
    is not 0, the current-year input is enabled, the move message is shown, and
    the note is not.
-6. In the state from 5, clicking Submit does not call the submit mutation, and
-   the error alert shows "Move this year's salary not received to Previous
+6. In the state from 5, clicking Submit does not open the submit
+   confirmation, and the error alert shows "Move this year's salary not received to Previous
    Year's Salary Not Received."
 7. In the state from 5, after the person changes the field to 0, the move
-   message is gone and the update mutation saves 0 for
-   `currentYearSalaryNotReceived`. (Once the saved amount is 0, criterion 1
-   applies.)
+   message is gone, the update mutation saves 0 for
+   `currentYearSalaryNotReceived`, and Submit reaches the submit confirmation.
+   (Once the saved amount is 0, criterion 1 applies.) Changing it to another
+   non-zero amount still autosaves that amount.
 8. In the read-only view, a request with `currentYearBackpayAllowed: false` and
    a non-zero current-year amount shows that amount as today, with no note and
    no move message.
@@ -112,8 +113,11 @@ Risky: no
   `body2`. The note is `text.secondary`; the move message is `error` red. A
   grayed-out input's own helper text is too faint to read, so the note is its
   own text, linked with `aria-describedby`.
-- "Leftover" is judged by the saved amount (the query), not the value being
-  typed, so the field does not lock while the person is typing in it.
+- Two different values drive two different things. Whether the field is
+  editable follows the saved amount (the query), so the field does not lock
+  while the person is typing in it. The move message and the Submit block
+  follow the value in the form, so they clear as soon as the person types 0.
+  Blank counts as $0 everywhere.
 - The form blocks Submit itself (criterion 6) so the person sees a clear reason
   before the API's refusal.
 - No mockup: the layout reuses the existing table cell; screenshots cover it.
