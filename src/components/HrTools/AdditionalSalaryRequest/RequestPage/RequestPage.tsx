@@ -88,7 +88,9 @@ const MainContent: React.FC = () => {
 
   const handleDiscard = async () => {
     if (requestId) {
-      await handleDeleteRequest(requestId, false);
+      // The global Apollo error link already shows and reports mutation errors.
+      // Catch them here so RUM doesn't also log an unhandled rejection.
+      await handleDeleteRequest(requestId, false).catch(() => {});
     }
   };
 
