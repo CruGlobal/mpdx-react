@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from 'src/hooks/useLocale';
 import { currencyFormat } from 'src/lib/intlFormat';
@@ -14,14 +15,20 @@ export const useCompleteFormCategories = (): Category[] => {
   const locale = useLocale();
   const currency = 'USD';
 
-  const { currentYear, salaryInfo } = useAdditionalSalaryRequest();
+  const { currentYear, salaryInfo, requestData } = useAdditionalSalaryRequest();
+  // The API knows which year the request counts for (next year after the
+  // year-end cutoff), so prefer it over the browser's year
+  const labelYear =
+    requestData?.latestAdditionalSalaryRequest?.asrYear ??
+    currentYear ??
+    DateTime.now().year;
 
   return [
     {
       key: 'currentYearSalaryNotReceived',
       label: t(
         "Current year's ({{year}}) salary not received due to inadequate support",
-        { year: currentYear },
+        { year: labelYear },
       ),
       description: t(
         'i.e. short paychecks-no approval is needed so section B does not need to be filled out.',
@@ -29,7 +36,10 @@ export const useCompleteFormCategories = (): Category[] => {
     },
     {
       key: 'previousYearSalaryNotReceived',
-      label: t("Previous year's salary not received due to inadequate support"),
+      label: t(
+        "Previous year's ({{year}}) salary not received due to inadequate support",
+        { year: labelYear - 1 },
+      ),
     },
     {
       key: 'additionalSalaryWithinMax',
