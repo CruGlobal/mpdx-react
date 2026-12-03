@@ -25,6 +25,9 @@ interface AdditionalSalaryRequestTestWrapperProps {
   rothDeductionPercentage?: number;
   onCall?: jest.Mock;
   mockPush?: jest.Mock;
+  // False means 12/29 through February, when current-year backpay is off
+  currentYearBackpayAllowed?: boolean;
+  asrYear?: number;
 }
 
 const defaultInitialValues: CompleteFormValues = {
@@ -114,6 +117,8 @@ export const AdditionalSalaryRequestTestWrapper: React.FC<
   rothDeductionPercentage = 0,
   onCall,
   mockPush,
+  currentYearBackpayAllowed = true,
+  asrYear = 2020,
 }) => {
   const requestValues = initialValues || defaultInitialValues;
 
@@ -145,6 +150,8 @@ export const AdditionalSalaryRequestTestWrapper: React.FC<
                       ),
                     ),
                     electionType403b: ElectionType403bEnum.None,
+                    currentYearBackpayAllowed,
+                    asrYear,
                   },
                 },
                 Hcm: {

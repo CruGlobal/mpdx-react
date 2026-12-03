@@ -118,6 +118,7 @@ interface RenderOptions {
   submitOnMount?: boolean;
   salaryInfo?: typeof mockSalaryInfo | null;
   isInternational?: boolean;
+  currentYearBackpayAllowed?: boolean;
 }
 
 const renderComponent = ({
@@ -125,11 +126,18 @@ const renderComponent = ({
   submitOnMount = false,
   salaryInfo = mockSalaryInfo,
   isInternational = false,
+  currentYearBackpayAllowed = true,
 }: RenderOptions = {}) => {
   mockUseAdditionalSalaryRequest.mockReturnValue({
     salaryInfo,
     isInternational,
     fieldConfig: getFieldConfig(i18n.t),
+    requestData: {
+      latestAdditionalSalaryRequest: {
+        currentYearBackpayAllowed,
+        currentYearSalaryNotReceived: 0,
+      },
+    },
   } as unknown as ReturnType<typeof useAdditionalSalaryRequest>);
 
   return render(
@@ -278,5 +286,58 @@ describe('ValidationAlert', () => {
         'Your total additional salary requested exceeds the amount available for this request.',
       ),
     ).not.toBeInTheDocument();
+  });
+
+  describe('current-year backpay window', () => {
+    const moveLine =
+      "Move this year's salary not received to Previous Year's Salary Not Received.";
+    const backpayValues = (currentYearSalaryNotReceived: string) => ({
+      ...defaultCompleteFormValues,
+      phoneNumber: '555-1234',
+      currentYearSalaryNotReceived,
+      movingExpense: '100',
+    });
+
+    it('asks to move a current-year amount while the window is closed', async () => {
+      const { findByText } = renderComponent({
+        initialValues: backpayValues('500'),
+        submitOnMount: true,
+        currentYearBackpayAllowed: false,
+      });
+
+      expect(await findByText(moveLine)).toBeInTheDocument();
+    });
+
+    it('has no move line once the current-year amount is $0', async () => {
+      const { findByRole } = renderComponent({
+        initialValues: backpayValues('0'),
+        submitOnMount: true,
+        currentYearBackpayAllowed: false,
+      });
+
+      await expect(
+        findByRole('alert', undefined, { timeout: 500 }),
+      ).rejects.toThrow();
+    });
+
+    it('has no move line while the window is open', async () => {
+      const { findByRole } = renderComponent({
+        initialValues: backpayValues('500'),
+        submitOnMount: true,
+      });
+
+      await expect(
+        findByRole('alert', undefined, { timeout: 500 }),
+      ).rejects.toThrow();
+    });
+
+    it('waits for a submit before asking to move the amount', () => {
+      const { queryByText } = renderComponent({
+        initialValues: backpayValues('500'),
+        currentYearBackpayAllowed: false,
+      });
+
+      expect(queryByText(moveLine)).not.toBeInTheDocument();
+    });
   });
 });
