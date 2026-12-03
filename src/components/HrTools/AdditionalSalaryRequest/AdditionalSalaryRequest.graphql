@@ -11,6 +11,8 @@ fragment AdditionalSalaryRequestFields on AdditionalSalaryRequest {
 fragment AdditionalSalaryRequestDetailsFields on AdditionalSalaryRequest {
   ...AdditionalSalaryRequestFields
   changesRequestedAt
+  asrYear
+  currentYearBackpayAllowed
   personNumber
   additionalSalaryWithinMax
   adoption
