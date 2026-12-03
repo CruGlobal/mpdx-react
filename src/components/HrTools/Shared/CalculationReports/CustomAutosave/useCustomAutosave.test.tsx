@@ -174,4 +174,37 @@ describe('useCustomAutoSave', () => {
 
     expect(mutationSpy).not.toHaveBeenCalled();
   });
+
+  // Jest fails a test that leaves a rejected promise unhandled
+  describe('when the save fails', () => {
+    // Let the rejected save settle so an unhandled rejection would surface
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+    beforeEach(() => {
+      saveValue.mockRejectedValueOnce(new Error('Save failed'));
+    });
+
+    it('catches a failed save of a new value', async () => {
+      const { getByRole } = render(<TestComponent />);
+
+      const input = getByRole('textbox', { name: /rental value/i });
+      userEvent.clear(input);
+      userEvent.type(input, '75');
+      userEvent.tab();
+
+      expect(saveValue).toHaveBeenCalledWith(75);
+      await settle();
+    });
+
+    it('catches a failed save of a cleared value', async () => {
+      const { getByRole } = render(<TestComponent />);
+
+      const input = getByRole('textbox', { name: /rental value/i });
+      userEvent.clear(input);
+      userEvent.tab();
+
+      expect(saveValue).toHaveBeenCalledWith(null);
+      await settle();
+    });
+  });
 });
