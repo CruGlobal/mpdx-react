@@ -16,7 +16,7 @@ export const AsrYearNotice: React.FC = () => {
   return (
     <Alert severity="info">
       {t('Requests submitted after December 28 count toward {{year}}.', {
-        year: DateTime.now().year + 1,
+        year: asrYear,
       })}
     </Alert>
   );
