@@ -5,6 +5,7 @@ import {
   Badge,
   Box,
   Button,
+  CircularProgress,
   Container,
   InputAdornment,
   TextField,
@@ -137,6 +138,7 @@ export const MpdSupervisorReport: React.FC<MpdSupervisorReportProps> = ({
     openMember,
     search,
     setSearch,
+    searchPending,
     staffMembers,
     totalCount,
     staffLoading,
@@ -265,6 +267,15 @@ export const MpdSupervisorReport: React.FC<MpdSupervisorReportProps> = ({
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+              // The debounce and the roster re-fetch it triggers can take a
+              // few seconds, and nothing else near the field said so: users
+              // rage-clicked "Search name" waiting for a response (safety-net
+              // monitor 312883915).
+              endAdornment: (searchPending || staffLoading) && (
+                <InputAdornment position="end">
+                  <CircularProgress color="primary" size={16} />
                 </InputAdornment>
               ),
             }}
