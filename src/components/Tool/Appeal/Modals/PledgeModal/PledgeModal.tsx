@@ -1,4 +1,4 @@
-import React, { ReactElement, useMemo } from 'react';
+import React, { ReactElement, useMemo, useState } from 'react';
 import {
   Alert,
   DialogActions,
@@ -12,7 +12,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Box, useMediaQuery } from '@mui/system';
-import { FastField, FieldProps, Formik } from 'formik';
+import { FastField, FieldProps, Formik, FormikHelpers } from 'formik';
 import { DateTime } from 'luxon';
 import { useSnackbar } from 'notistack';
 import { TFunction, useTranslation } from 'react-i18next';
@@ -96,7 +96,17 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({
 
   const isNewPledge = pledge === undefined;
 
-  const onSubmit = async (attributes: Attributes) => {
+  // Set when a submit attempt fails so Save can stay disabled until the user
+  // changes something, instead of inviting an identical doomed retry — the
+  // repeated-click pattern that trips the frustration-by-page safety net
+  // (monitor 312883915) when the server rejects the same input every time
+  // (e.g. the contact already has a commitment for this appeal).
+  const [submitFailed, setSubmitFailed] = useState(false);
+
+  const onSubmit = async (
+    attributes: Attributes,
+    { resetForm }: FormikHelpers<Attributes>,
+  ) => {
     const amount = parseFloat(
       attributes.amount.toString().replace(/[^\d.-]/g, ''),
     );
@@ -137,6 +147,8 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({
           enqueueSnackbar(t('Unable to add commitment to appeal'), {
             variant: 'error',
           });
+          setSubmitFailed(true);
+          resetForm({ values: attributes });
         },
       });
     } else {
@@ -177,6 +189,8 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({
           enqueueSnackbar(t('Unable to edit commitment'), {
             variant: 'error',
           });
+          setSubmitFailed(true);
+          resetForm({ values: attributes });
         },
       });
     }
@@ -214,6 +228,7 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({
           handleSubmit,
           isSubmitting,
           isValid,
+          dirty,
           errors,
           touched,
         }): ReactElement => (
@@ -431,11 +446,22 @@ export const PledgeModal: React.FC<PledgeModalProps> = ({
                     </Typography>
                   </Alert>
                 )}
+              {submitFailed && !dirty && (
+                <FormHelperText error={true}>
+                  {t(
+                    'That submission failed — change something above before trying again.',
+                  )}
+                </FormHelperText>
+              )}
             </DialogContent>
             <DialogActions>
               <CancelButton onClick={handleClose} disabled={isSubmitting} />
 
-              <SubmitButton disabled={!isValid || isSubmitting}>
+              <SubmitButton
+                disabled={
+                  !isValid || isSubmitting || (submitFailed && !dirty)
+                }
+              >
                 {t('Save')}
               </SubmitButton>
             </DialogActions>

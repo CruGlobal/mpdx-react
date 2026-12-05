@@ -4,6 +4,8 @@ import { AdapterLuxon } from '@mui/x-date-pickers/AdapterLuxon';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
+import { ApolloErgonoMockMap } from 'graphql-ergonomock';
 import { SnackbarProvider } from 'notistack';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
@@ -73,6 +75,7 @@ interface ComponentsProps {
   selectedAppealStatus?: AppealStatusEnum;
   updateAccountListPledge?: UpdateAccountListPledgeMutation['updateAccountListPledge'];
   createAccountListPledge?: CreateAccountListPledgeMutation['createAccountListPledge'];
+  mocks?: ApolloErgonoMockMap;
 }
 
 const Components = ({
@@ -80,19 +83,18 @@ const Components = ({
   selectedAppealStatus,
   updateAccountListPledge = defaultUpdateAccountListPledge,
   createAccountListPledge = defaultCreateAccountListPledge,
+  mocks,
 }: ComponentsProps) => (
   <LocalizationProvider dateAdapter={AdapterLuxon}>
     <SnackbarProvider>
       <ThemeProvider theme={theme}>
         <TestRouter router={router}>
-          <GqlMockedProvider<{
-            UpdateAccountListPledge: UpdateAccountListPledgeMutation;
-            CreateAccountListPledge: CreateAccountListPledgeMutation;
-          }>
+          <GqlMockedProvider
             onCall={mutationSpy}
             mocks={{
               UpdateAccountListPledge: { updateAccountListPledge },
               CreateAccountListPledge: { createAccountListPledge },
+              ...mocks,
             }}
           >
             <AppealsWrapper>
@@ -321,6 +323,57 @@ describe('PledgeModal', () => {
         },
       });
     });
+  });
+
+  it('disables Save after a failed create until the user changes something', async () => {
+    // Reproduces the incident behind monitor 312883915: the API rejected
+    // createAccountListPledge with "Contact has already been taken" and the
+    // user clicked Save repeatedly on the exact same input, which Datadog RUM
+    // recorded as rage/error clicks. Save must stay disabled on that input
+    // until something actually changes.
+    const { getByRole, findByText, queryByText } = render(
+      <Components
+        mocks={{
+          CreateAccountListPledge: {
+            createAccountListPledge: () => {
+              throw new GraphQLError(
+                'Validation failed: Contact has already been taken',
+              );
+            },
+          },
+        }}
+      />,
+    );
+
+    const amountInput = getByRole('textbox', { name: 'Amount' });
+    userEvent.clear(amountInput);
+    userEvent.type(amountInput, '100');
+
+    const saveButton = getByRole('button', { name: 'Save' });
+    userEvent.click(saveButton);
+
+    expect(
+      await findByText(
+        'That submission failed — change something above before trying again.',
+      ),
+    ).toBeInTheDocument();
+    // user-event refuses to click a disabled button, so asserting it is
+    // disabled is what guarantees the identical request can't fire again.
+    await waitFor(() => expect(saveButton).toBeDisabled());
+    expect(mockEnqueue).toHaveBeenCalledWith(
+      'Unable to add commitment to appeal',
+      { variant: 'error' },
+    );
+
+    userEvent.clear(amountInput);
+    userEvent.type(amountInput, '150');
+
+    await waitFor(() => expect(saveButton).not.toBeDisabled());
+    expect(
+      queryByText(
+        'That submission failed — change something above before trying again.',
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('Edit commitment', async () => {
