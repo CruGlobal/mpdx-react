@@ -77,11 +77,12 @@ data to the caller's own account lists. Client-side gating is UX only:
 
 **NextAuth — `pages/api/auth/[...nextauth].page.ts`**
 
-- The `redirect` callback is the open-redirect boundary: it allows `url.startsWith(baseUrl)`,
-  relative `/…` URLs resolved against `baseUrl`, and one special case — `url === 'signOut'` under
-  `AUTH_PROVIDER === 'OKTA'` redirects to `signon.okta.com` with
-  `encodeURIComponent(process.env.OKTA_SIGNOUT_REDIRECT_URL)`. Everything else falls through to
-  `baseUrl`. Any new branch here needs scrutiny.
+- The `redirect` callback is the open-redirect boundary: `sameOriginUrl` (`sameSiteRedirect.ts`)
+  parses `url` with the URL parser and keeps only a leading-`/` path or a full address on `baseUrl`'s
+  origin (scheme, host and port). One special case: `url === 'signOut'` redirects to
+  `signon.okta.com` with `encodeURIComponent(process.env.OKTA_SIGNOUT_REDIRECT_URL)`. Everything else
+  falls back to `baseUrl`. The login page's `?redirect=` and handoff cookie go through `sameSitePath`
+  in the same file. Any new branch here needs scrutiny.
 - The `session` callback calls `isJwtExpired(apiToken)` and **throws** on expiry to force a re-login.
   `isJwtExpired` (in `helpers.ts`) base64-decodes the payload **without verifying the signature** —
   that is deliberate and correct for an expiry check, but it must never be repurposed as an

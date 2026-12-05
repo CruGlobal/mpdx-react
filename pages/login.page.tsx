@@ -6,6 +6,7 @@ import { Button, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { getSession, signIn } from 'next-auth/react';
 import { useTranslation } from 'react-i18next';
+import { sameSitePath } from 'pages/api/auth/sameSiteRedirect';
 import BaseLayout from 'src/components/Layouts/Basic';
 import Loading from 'src/components/Loading';
 import Welcome from 'src/components/Welcome';
@@ -112,10 +113,14 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     );
   }
   if (session && !impersonateCookie) {
+    const siteUrl = process.env.NEXTAUTH_URL;
     const queryRedirectUrl = getQueryParam(context.query, 'redirect');
     return {
       redirect: {
-        destination: redirectCookie ?? queryRedirectUrl ?? '/accountLists',
+        destination:
+          sameSitePath(redirectCookie, siteUrl) ??
+          sameSitePath(queryRedirectUrl, siteUrl) ??
+          '/accountLists',
         permanent: false,
       },
     };
