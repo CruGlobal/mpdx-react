@@ -4,6 +4,7 @@ import Icon from '@mdi/react';
 import Close from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import {
+  CircularProgress,
   IconButton,
   InputAdornment,
   SxProps,
@@ -23,6 +24,10 @@ export interface SearchBoxProps {
   page?: PageEnum;
   toolTipText?: string;
   sx?: SxProps<Theme>;
+  // Shows a spinner in the field while the search this box drives is in flight. The debounced
+  // re-fetch it triggers can take a few seconds with nothing else nearby indicating that, which
+  // reads as a broken search and invites rage clicks (safety-net monitor 312883915).
+  loading?: boolean;
 }
 
 const SearchInput = styled(TextField)(() => ({
@@ -39,6 +44,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
   page,
   toolTipText,
   sx,
+  loading,
 }) => {
   const { t } = useTranslation();
   const [currentSearchTerm, setSearchTerm] = useState(searchTerm ?? '');
@@ -87,6 +93,14 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
           ),
           endAdornment: (
             <InputAdornment position="end">
+              {loading && (
+                <CircularProgress
+                  color="primary"
+                  size={16}
+                  sx={{ marginRight: currentSearchTerm ? 1 : 0 }}
+                  data-testid="SearchInputLoadingSpinner"
+                />
+              )}
               {currentSearchTerm && (
                 <IconButton
                   onClick={() => handleOnChange('')}

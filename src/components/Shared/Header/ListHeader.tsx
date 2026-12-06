@@ -100,6 +100,9 @@ interface ListHeaderProps {
   massDeselectAll?: () => void;
   showShowingCount?: boolean;
   isExcludedAppealPage?: boolean;
+  // Forwarded to the search box so it can show a spinner while the search it drives is in
+  // flight (safety-net monitor 312883915).
+  searchLoading?: boolean;
 }
 
 export const ListHeader: React.FC<ListHeaderProps> = ({
@@ -116,6 +119,7 @@ export const ListHeader: React.FC<ListHeaderProps> = ({
   massDeselectAll,
   showShowingCount = false,
   isExcludedAppealPage = false,
+  searchLoading,
 }) => {
   const { isOpen: contactPanelOpen } = useContactPanel();
   const { searchTerm, setSearchTerm, starred, setStarred } = useUrlFilters();
@@ -170,6 +174,7 @@ export const ListHeader: React.FC<ListHeaderProps> = ({
           }
           page={page}
           sx={searchOnOwnRow ? phoneSearchRowSx : undefined}
+          loading={searchLoading}
         />
         <ItemsShowingText
           data-testid="showing-text"

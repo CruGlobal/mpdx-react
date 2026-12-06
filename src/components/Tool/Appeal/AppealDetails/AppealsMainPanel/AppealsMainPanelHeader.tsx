@@ -171,6 +171,7 @@ export const AppealsMainPanelHeader: React.FC = () => {
       selectedIds={selectedIds}
       showShowingCount={viewMode === TableViewModeEnum.List}
       isExcludedAppealPage={isExcludedPage}
+      searchLoading={contactsQueryResult.loading}
       leftButtonGroup={
         <Box alignItems="center" sx={{ display: 'flex' }}>
           {isMobile ? (
