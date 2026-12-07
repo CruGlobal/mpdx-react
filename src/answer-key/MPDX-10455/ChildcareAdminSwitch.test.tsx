@@ -1,6 +1,6 @@
 import React from 'react';
 import { ThemeProvider } from '@mui/material/styles';
-import { render, waitFor, within } from '@testing-library/react';
+import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarProvider } from 'notistack';
 import TestRouter from '__tests__/util/TestRouter';
@@ -171,6 +171,8 @@ describe('MPDX-10455 Admin Table: Childcare switch', () => {
         'SetNewStaffCohortChildcareOffered',
       ),
     );
+    // Let the failed request settle before checking nothing was confirmed.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     await waitFor(() => expect(toggle).toBeEnabled());
     expect(toggle).not.toBeChecked();
     expect(mockEnqueue).not.toHaveBeenCalledWith(
@@ -203,8 +205,11 @@ describe('MPDX-10455 Admin Table: Childcare switch', () => {
     );
 
     const label = await findByText('Childcare');
+    const childcareStat = within(label.parentElement!);
     await waitFor(() =>
-      expect(within(label.parentElement!).getByText('—')).toBeInTheDocument(),
+      expect(childcareStat.getByText('—')).toBeInTheDocument(),
     );
+    expect(childcareStat.queryByText('Offered')).not.toBeInTheDocument();
+    expect(childcareStat.queryByText('Not Offered')).not.toBeInTheDocument();
   });
 });

@@ -55,21 +55,19 @@ describe('MPDX-10455 Goal Settings: Number Needing Childcare', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('AC9: hides Number Needing Childcare on a scenario goal, which has no training', async () => {
-    const { findByRole, queryByRole } = render(
+  // The household is hidden from viewers outside the MPD Goals team, so the flag can't come from it.
+  it('AC9: shows Number Needing Childcare when the training offers childcare and the household is not visible', async () => {
+    const { findByRole } = render(
       <TestComponent
-        goalCalculationMock={calculationMock(false, {
+        goalCalculationMock={calculationMock(true, {
           newStaffCohortAttendee: null,
         })}
       />,
     );
 
     expect(
-      await findByRole('spinbutton', { name: 'Support Raised for NSO' }),
+      await findByRole('spinbutton', { name: 'Number Needing Childcare' }),
     ).toBeInTheDocument();
-    expect(
-      queryByRole('spinbutton', { name: 'Number Needing Childcare' }),
-    ).not.toBeInTheDocument();
   });
 
   it('AC9: shows and edits Number Needing Childcare when the training offers childcare', async () => {
