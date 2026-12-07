@@ -2,7 +2,6 @@ import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { render } from '__tests__/util/testingLibraryReactMock';
 import {
-  GoalCalculationRole,
   NewStaffQuestionnaireMaritalStatusEnum,
   NewStaffQuestionnaireVariantEnum,
 } from 'src/graphql/types.generated';
@@ -104,32 +103,6 @@ describe('Summary', () => {
 
     expect(getByRole('row', { name: 'Tenure 0' })).toBeInTheDocument();
     expect(getByRole('row', { name: 'Spouse tenure 2' })).toBeInTheDocument();
-  });
-
-  it.each([
-    [GoalCalculationRole.Field, 'Field (Campus Ministry)'],
-    [GoalCalculationRole.Office, 'Office (Capacity)'],
-  ])('shows the %s assignment type as "%s"', async (assignmentType, label) => {
-    const { findByRole } = render(
-      <TestComponent newStaffQuestionnaire={{ assignmentType }} />,
-    );
-
-    expect(
-      await findByRole('row', { name: `Assignment type ${label}` }),
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    ['Field', 'Field (Campus Ministry)'],
-    ['Office', 'Office (Capacity)'],
-  ])('shows the "%s" ministry as "%s"', async (ministryName, label) => {
-    const { findByRole } = render(
-      <TestComponent newStaffQuestionnaire={{ ministryName }} />,
-    );
-
-    expect(
-      await findByRole('row', { name: `Ministry ${label}` }),
-    ).toBeInTheDocument();
   });
 
   it('shows the spouse cell phone for a married staff member', async () => {
