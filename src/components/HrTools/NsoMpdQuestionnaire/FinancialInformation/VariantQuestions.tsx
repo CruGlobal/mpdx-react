@@ -68,7 +68,7 @@ export const VariantQuestions: React.FC = () => {
                 : t('Your spouse is already senior staff')}
             </AlertTitle>
             {t(
-              "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the questions below for {{spouseName}}.",
+              "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
               { spouseName },
             )}
           </Alert>
@@ -127,12 +127,10 @@ export const VariantQuestions: React.FC = () => {
             fieldName="staffConferenceTransfer"
             schema={schema}
             question={t(
-              'How much does {{spouseName}} set aside automatically each month for biannual staff conference?',
-              { spouseName },
+              'How much does your household set aside automatically each month for biannual staff conference?',
             )}
             helperText={t(
-              'Please enter zero if {{spouseName}} does not have a monthly amount taken out of their staff account for staff conference.',
-              { spouseName },
+              'Please enter zero if no one in your household has a monthly amount taken out of their staff account for staff conference.',
             )}
             startAdornment={<CurrencyAdornment />}
           />
@@ -140,12 +138,10 @@ export const VariantQuestions: React.FC = () => {
             fieldName="accountTransfers"
             schema={schema}
             question={t(
-              'How much does {{spouseName}} transfer in giving to other staff each month from their staff account?',
-              { spouseName },
+              'How much does your household transfer in giving to other staff each month from your staff accounts?',
             )}
             helperText={t(
-              'Please enter zero if {{spouseName}} does not transfer money from their staff account each month as giving to other staff.',
-              { spouseName },
+              'Please enter zero if no one in your household transfers money from their staff account each month as giving to other staff.',
             )}
             startAdornment={<CurrencyAdornment />}
           />

@@ -100,12 +100,12 @@ describe('VariantQuestions', () => {
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: 'How much does Jane set aside automatically each month for biannual staff conference?',
+          name: 'How much does your household set aside automatically each month for biannual staff conference?',
         }),
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: 'How much does Jane transfer in giving to other staff each month from their staff account?',
+          name: 'How much does your household transfer in giving to other staff each month from your staff accounts?',
         }),
       ).toBeInTheDocument();
       expect(
@@ -198,12 +198,12 @@ describe('VariantQuestions', () => {
       ).toBeInTheDocument();
       expect(
         getByText(
-          "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the questions below for Jane.",
+          "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for Jane.",
         ),
       ).toBeInTheDocument();
     });
 
-    it('asks the MHA, conference and transfer questions about the spouse', async () => {
+    it('asks the MHA question about the spouse and the conference and transfer questions about the household', async () => {
       const { findByRole, getByRole } = render(
         <TestComponent
           newStaffQuestionnaire={{
@@ -221,17 +221,17 @@ describe('VariantQuestions', () => {
       );
       expect(
         getByRole('spinbutton', {
-          name: 'How much does Jane set aside automatically each month for biannual staff conference?',
+          name: 'How much does your household set aside automatically each month for biannual staff conference?',
         }),
       ).toHaveAccessibleDescription(
-        'Please enter zero if Jane does not have a monthly amount taken out of their staff account for staff conference.',
+        'Please enter zero if no one in your household has a monthly amount taken out of their staff account for staff conference.',
       );
       expect(
         getByRole('spinbutton', {
-          name: 'How much does Jane transfer in giving to other staff each month from their staff account?',
+          name: 'How much does your household transfer in giving to other staff each month from your staff accounts?',
         }),
       ).toHaveAccessibleDescription(
-        'Please enter zero if Jane does not transfer money from their staff account each month as giving to other staff.',
+        'Please enter zero if no one in your household transfers money from their staff account each month as giving to other staff.',
       );
     });
 
@@ -253,7 +253,7 @@ describe('VariantQuestions', () => {
     });
 
     it('falls back to "your spouse" when the spouse first name is missing', async () => {
-      const { findByRole, getByRole } = render(
+      const { findByRole, getByRole, getByText } = render(
         <TestComponent
           newStaffQuestionnaire={{
             variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
@@ -269,13 +269,13 @@ describe('VariantQuestions', () => {
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: 'How much does your spouse set aside automatically each month for biannual staff conference?',
+          name: "What is your spouse's current annual requested MHA?",
         }),
       ).toBeInTheDocument();
       expect(
-        getByRole('spinbutton', {
-          name: 'How much does your spouse transfer in giving to other staff each month from their staff account?',
-        }),
+        getByText(
+          "Because you're married or engaged to senior staff, we need your spouse's current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for your spouse.",
+        ),
       ).toBeInTheDocument();
     });
 

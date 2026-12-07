@@ -163,11 +163,11 @@ export const useSummarySections = (): SummarySectionData[] => {
                   value: formatMoney(spouseMhaAmount),
                 },
                 {
-                  label: t('Staff conference monthly set-aside'),
+                  label: t('Household staff conference monthly set-aside'),
                   value: formatMoney(staffConferenceTransfer),
                 },
                 {
-                  label: t('Monthly account transfers'),
+                  label: t('Household monthly account transfers'),
                   value: formatMoney(accountTransfers),
                 },
               ]
