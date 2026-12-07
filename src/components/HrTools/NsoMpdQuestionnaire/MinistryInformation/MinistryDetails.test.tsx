@@ -5,15 +5,17 @@ import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { MinistryDetails } from './MinistryDetails';
 
+type WrapperProps = React.ComponentProps<typeof NsoMpdQuestionnaireTestWrapper>;
+
 const TestComponent: React.FC<{
   onCall?: MockLinkCallHandler;
-  newStaffQuestionnaire?: React.ComponentProps<
-    typeof NsoMpdQuestionnaireTestWrapper
-  >['newStaffQuestionnaire'];
-}> = ({ onCall, newStaffQuestionnaire }) => (
+  newStaffQuestionnaire?: WrapperProps['newStaffQuestionnaire'];
+  ministries?: WrapperProps['ministries'];
+}> = ({ onCall, newStaffQuestionnaire, ministries }) => (
   <NsoMpdQuestionnaireTestWrapper
     onCall={onCall}
     newStaffQuestionnaire={newStaffQuestionnaire}
+    ministries={ministries}
   >
     <MinistryDetails />
   </NsoMpdQuestionnaireTestWrapper>
@@ -113,6 +115,46 @@ describe('MinistryDetails', () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows Campus Ministry's Field and Office with their long labels but saves the OneApp name", async () => {
+    const mutationSpy = jest.fn();
+    const { getByRole, findByRole } = render(
+      <TestComponent
+        onCall={mutationSpy}
+        ministries={[
+          {
+            name: 'Campus Ministry',
+            children: [{ name: 'Field' }, { name: 'Office' }],
+          },
+        ]}
+      />,
+    );
+
+    const ministryCombobox = getByRole('combobox', {
+      name: 'What ministry are you expecting to serve with?',
+    });
+    await waitFor(() =>
+      expect(ministryCombobox).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    userEvent.click(ministryCombobox);
+
+    expect(
+      await findByRole('option', { name: 'Office (Capacity)' }),
+    ).toBeInTheDocument();
+    userEvent.click(getByRole('option', { name: 'Field (Campus Ministry)' }));
+
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNewStaffQuestionnaire',
+        {
+          input: {
+            accountListId: 'account-list-1',
+            attributes: { ministryName: 'Field' },
+          },
+        },
+      ),
+    );
+  });
+
   it('disables the ministry select while the OneApp list loads', () => {
     const { getByRole } = render(<TestComponent />);
 
@@ -159,13 +201,15 @@ describe('MinistryDetails', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('offers Field (Campus Ministry) and Office assignment types', () => {
+  it('offers Field (Campus Ministry) and Office (Capacity) assignment types', () => {
     const { getByRole } = render(<TestComponent />);
 
     expect(
       getByRole('radio', { name: 'Field (Campus Ministry)' }),
     ).toBeInTheDocument();
-    expect(getByRole('radio', { name: 'Office' })).toBeInTheDocument();
+    expect(
+      getByRole('radio', { name: 'Office (Capacity)' }),
+    ).toBeInTheDocument();
   });
 
   it('saves FIELD when the field assignment is chosen', async () => {
