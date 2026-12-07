@@ -100,12 +100,12 @@ describe('VariantQuestions', () => {
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: 'How much do you set aside automatically each month for biannual staff conference?',
+          name: 'How much does Jane set aside automatically each month for biannual staff conference?',
         }),
       ).toBeInTheDocument();
       expect(
         getByRole('spinbutton', {
-          name: 'How much do you transfer in giving to other staff each month from your staff account?',
+          name: 'How much does Jane transfer in giving to other staff each month from their staff account?',
         }),
       ).toBeInTheDocument();
       expect(
@@ -158,8 +158,34 @@ describe('VariantQuestions', () => {
       );
     });
 
-    it('explains that the spouse requested salary is net salary', async () => {
-      const { findByText } = render(
+    it('explains the spouse requested salary and where to find it', async () => {
+      const { findByRole, getByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+          }}
+        />,
+      );
+
+      const salary = await findByRole('spinbutton', {
+        name: "What is Jane's current requested annual salary?",
+      });
+      const helper = document.getElementById(
+        salary.getAttribute('aria-describedby') ?? '',
+      );
+      expect(helper).toHaveTextContent(
+        "Requested salary is the same as net salary or take-home pay. You can find Jane's requested annual salary on their pay stubs. Round to the nearest dollar.",
+      );
+      const link = getByRole('link', { name: 'pay stubs' });
+      expect(link).toHaveAttribute(
+        'href',
+        'https://staffweb.workvivo.us/spaces/115360/pages/home--8',
+      );
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('explains that the spouse is already senior staff', async () => {
+      const { findByText, getByText } = render(
         <TestComponent
           newStaffQuestionnaire={{
             variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
@@ -168,10 +194,45 @@ describe('VariantQuestions', () => {
       );
 
       expect(
-        await findByText(
-          "Requested salary is the same as net salary or take-home pay. Jane's pre-filled amount is estimated from their current salary. Round to the nearest dollar.",
+        await findByText('Jane is already senior staff'),
+      ).toBeInTheDocument();
+      expect(
+        getByText(
+          "Because you're married or engaged to senior staff, we need Jane's current senior staff salary and benefits. Answer the questions below for Jane.",
         ),
       ).toBeInTheDocument();
+    });
+
+    it('asks the MHA, conference and transfer questions about the spouse', async () => {
+      const { findByRole, getByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+          }}
+        />,
+      );
+
+      expect(
+        await findByRole('spinbutton', {
+          name: "What is Jane's current annual requested MHA?",
+        }),
+      ).toHaveAccessibleDescription(
+        'Please enter zero if Jane has not requested MHA.',
+      );
+      expect(
+        getByRole('spinbutton', {
+          name: 'How much does Jane set aside automatically each month for biannual staff conference?',
+        }),
+      ).toHaveAccessibleDescription(
+        'Please enter zero if Jane does not have a monthly amount taken out of their staff account for staff conference.',
+      );
+      expect(
+        getByRole('spinbutton', {
+          name: 'How much does Jane transfer in giving to other staff each month from their staff account?',
+        }),
+      ).toHaveAccessibleDescription(
+        'Please enter zero if Jane does not transfer money from their staff account each month as giving to other staff.',
+      );
     });
 
     it("interpolates the spouse's first name into the questions", async () => {
@@ -192,7 +253,7 @@ describe('VariantQuestions', () => {
     });
 
     it('falls back to "your spouse" when the spouse first name is missing', async () => {
-      const { findByRole } = render(
+      const { findByRole, getByRole } = render(
         <TestComponent
           newStaffQuestionnaire={{
             variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
@@ -205,6 +266,31 @@ describe('VariantQuestions', () => {
         await findByRole('spinbutton', {
           name: "What is your spouse's current requested annual salary?",
         }),
+      ).toBeInTheDocument();
+      expect(
+        getByRole('spinbutton', {
+          name: 'How much does your spouse set aside automatically each month for biannual staff conference?',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        getByRole('spinbutton', {
+          name: 'How much does your spouse transfer in giving to other staff each month from their staff account?',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('titles the box "Your spouse" when the spouse first name is missing', async () => {
+      const { findByText } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+            spouseFirstName: null,
+          }}
+        />,
+      );
+
+      expect(
+        await findByText('Your spouse is already senior staff'),
       ).toBeInTheDocument();
     });
   });

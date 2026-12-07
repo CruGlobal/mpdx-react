@@ -129,6 +129,22 @@ describe('DebtQuestions', () => {
     ).toBeInTheDocument();
   });
 
+  it('asks for the monthly payment, not the balance, once Yes is selected', () => {
+    const { getByRole, getByText, queryByText } = render(<TestComponent />);
+
+    expect(
+      queryByText('Enter your monthly payment only'),
+    ).not.toBeInTheDocument();
+    userEvent.click(getByRole('radio', { name: 'Yes' }));
+
+    expect(getByText('Enter your monthly payment only')).toBeInTheDocument();
+    expect(
+      getByText(
+        "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('hides the payment fields again when switching to No', () => {
     const { getByRole, queryByRole } = render(<TestComponent />);
 
