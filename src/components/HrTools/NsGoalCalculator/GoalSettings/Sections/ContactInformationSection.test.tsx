@@ -18,6 +18,7 @@ const marriedProps: GoalSettingsSectionProps = {
   visibleHeaders: ['John (Joining)', 'Jane (Senior)'],
   sharedHeader: 'John (Joining) & Jane (Senior)',
   attendee: null,
+  childcareOffered: true,
 };
 
 const renderSection = (props: GoalSettingsSectionProps) =>

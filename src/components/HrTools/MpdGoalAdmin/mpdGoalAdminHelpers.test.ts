@@ -154,6 +154,11 @@ describe('cohortNodeToCohort', () => {
     ).toBeNull();
   });
 
+  it('carries whether the training offers childcare', () => {
+    const node = { ...cohortWithCosts, childcareOffered: true };
+    expect(cohortNodeToCohort(node, 'en-US').childcareOffered).toBe(true);
+  });
+
   it('leaves trainingCosts undefined when costs are not fully entered', () => {
     expect(
       cohortNodeToCohort(cohortWithoutCosts, 'en-US').trainingCosts,

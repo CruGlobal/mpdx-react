@@ -45,6 +45,8 @@ export const newStaffQuestionnaireMock: DeepPartial<
   studentLoanMonthlyPayment: null,
   carLoanMonthlyPayment: null,
   creditCardDebtMonthlyPayment: null,
+  // Most tests cover a Summer training, where the childcare question shows
+  childcareOffered: true,
 };
 
 type MinistryMock = { name: string; children: { name: string }[] };
