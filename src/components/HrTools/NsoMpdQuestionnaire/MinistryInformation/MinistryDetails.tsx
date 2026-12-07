@@ -10,8 +10,10 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
+import { GoalCalculationRole } from 'src/graphql/types.generated';
 import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
 import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
+import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { LabeledField } from '../Shared/LabeledField';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { RadioQuestion } from '../Shared/RadioQuestion';
@@ -90,7 +92,7 @@ export const MinistryDetails: React.FC = () => {
         }
         options={ministries.map((ministry) => ({
           value: ministry.name,
-          label: ministry.name,
+          label: ministry.label,
         }))}
       />
 
@@ -134,8 +136,14 @@ export const MinistryDetails: React.FC = () => {
         row
         label={t('What type of assignment are you expecting?')}
         options={[
-          { value: 'FIELD', label: t('Field (Campus Ministry)') },
-          { value: 'OFFICE', label: t('Office') },
+          {
+            value: GoalCalculationRole.Field,
+            label: getLocalizedRole(t, GoalCalculationRole.Field),
+          },
+          {
+            value: GoalCalculationRole.Office,
+            label: getLocalizedRole(t, GoalCalculationRole.Office),
+          },
         ]}
       />
     </Stack>
