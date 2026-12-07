@@ -33,7 +33,6 @@ const stepRequiredFields: Record<string, QuestionnaireField[]> = {
     'nsoHousing',
     'nsoSessions',
     'nsoSpecialNeedsSupportReceived',
-    'childcareChildrenCount',
   ],
 };
 
@@ -51,6 +50,22 @@ const variantRequiredFields: Partial<
   ],
 };
 
+// Fields only some questionnaires require: the variant's Financial fields, and the childcare
+// question when the training offers childcare.
+const getConditionalFields = (
+  step: NsoMpdQuestionnaireStepEnum,
+  questionnaire: NonNullable<NewStaffQuestionnaire>,
+): QuestionnaireField[] => {
+  switch (step) {
+    case NsoMpdQuestionnaireStepEnum.FinancialInformation:
+      return variantRequiredFields[questionnaire.variant] ?? [];
+    case NsoMpdQuestionnaireStepEnum.NsoInformation:
+      return questionnaire.childcareOffered ? ['childcareChildrenCount'] : [];
+    default:
+      return [];
+  }
+};
+
 // 0 and false are valid answers, only null, undefined, and empty strings count as missing.
 const isFieldFilled = (value: unknown): boolean =>
   value !== null && value !== undefined && value !== '';
@@ -58,15 +73,10 @@ const isFieldFilled = (value: unknown): boolean =>
 const getRequiredFields = (
   step: NsoMpdQuestionnaireStepEnum,
   questionnaire: NonNullable<NewStaffQuestionnaire>,
-): QuestionnaireField[] => {
-  const baseFields = stepRequiredFields[step] ?? [];
-
-  if (step !== NsoMpdQuestionnaireStepEnum.FinancialInformation) {
-    return baseFields;
-  }
-  const variantFields = variantRequiredFields[questionnaire.variant] ?? [];
-  return [...baseFields, ...variantFields];
-};
+): QuestionnaireField[] => [
+  ...(stepRequiredFields[step] ?? []),
+  ...getConditionalFields(step, questionnaire),
+];
 
 export const isStepComplete = (
   step: NsoMpdQuestionnaireStepEnum,

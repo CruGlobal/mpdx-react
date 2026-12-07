@@ -66,6 +66,7 @@ export const useSummarySections = (): SummarySectionData[] => {
       nsoSessions,
       nsoSpecialNeedsSupportReceived,
       childcareChildrenCount,
+      childcareOffered,
     } = questionnaire ?? {};
 
     const formatMoney = (value?: number | null): string | null =>
@@ -205,10 +206,14 @@ export const useSummarySections = (): SummarySectionData[] => {
             label: t('Special needs support received'),
             value: formatMoney(nsoSpecialNeedsSupportReceived),
           },
-          {
-            label: t('Childcare children'),
-            value: formatNumber(childcareChildrenCount),
-          },
+          ...(childcareOffered
+            ? [
+                {
+                  label: t('Childcare children'),
+                  value: formatNumber(childcareChildrenCount),
+                },
+              ]
+            : []),
         ],
       },
     ];

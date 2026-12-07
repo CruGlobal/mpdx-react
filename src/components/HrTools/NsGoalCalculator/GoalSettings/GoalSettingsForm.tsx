@@ -190,6 +190,7 @@ export const GoalSettingsForm: React.FC<GoalSettingsFormProps> = (props) => {
               : primaryHeader,
             seniorStaff: seniorStaffSpouse,
             attendee: calculation.newStaffCohortAttendee ?? null,
+            childcareOffered: calculation.childcareOffered,
           };
 
           return (

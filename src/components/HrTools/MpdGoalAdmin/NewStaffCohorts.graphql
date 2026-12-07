@@ -28,6 +28,7 @@ query NewStaffCohorts($after: String) {
       hasTrainingCosts
       goalsSentAt
       questionnaireOpen
+      childcareOffered
       questionnaireDeadline
       canRunAndSend
       runAndSendBlockers

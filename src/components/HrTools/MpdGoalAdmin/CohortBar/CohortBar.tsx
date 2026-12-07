@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
+import { ChildcareOfferedSwitch } from '../ChildcareOfferedSwitch/ChildcareOfferedSwitch';
 import {
   DynamicEditTrainingCostsModal,
   preloadEditTrainingCostsModal,
@@ -38,7 +39,7 @@ const Stat: React.FC<StatProps> = ({ label, children }) => (
   </Box>
 );
 
-/** The training's questionnaire switch and deadline. */
+/** The training's questionnaire switch, deadline and childcare switch. */
 const QuestionnaireStats: React.FC = () => {
   const { t } = useTranslation();
 
@@ -49,6 +50,9 @@ const QuestionnaireStats: React.FC = () => {
       </Stat>
       <Stat label={t('Questionnaire Deadline')}>
         <QuestionnaireDeadline />
+      </Stat>
+      <Stat label={t('Childcare')}>
+        <ChildcareOfferedSwitch />
       </Stat>
     </>
   );
