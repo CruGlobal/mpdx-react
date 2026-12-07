@@ -182,9 +182,10 @@ Critical environment setup:
 `/spec`, then `/answer-key`, then `/implement`, then `/pr`. The skills are in `.claude/skills/`.
 
 - Work on a branch named for the ticket key (for example `MPDX-1234`). `/spec` makes it if needed.
-- Builder agents write app code and never write or edit tests. The checker writes the unit tests and fix tests, updates existing tests the spec changes, and reviews; it never commits app code. The session writes the answer keys in `/answer-key`, and `/agent-review:yolo-review` may fix code and tests together.
-- Answer-key tests live in `src/answer-key/<KEY>/`. Never special-case inputs to make tests pass. Once the build starts, nobody edits an answer key without the developer's OK.
-- The session commits.
+- Builder agents write app code and never write or edit tests. The checker writes the unit tests and fix tests, updates existing tests the spec changes, and reviews; it never commits app code. The session writes the answer keys in `/answer-key` (for risky work, a fresh agent the session starts writes them), and `/agent-review:yolo-review` may fix code and tests together.
+- The developer approves each spec's plain-words part (what changes, scope, acceptance criteria), not code. A fresh agent checks the spec's Design notes against the ticket and the code.
+- Answer-key tests live in `src/answer-key/<KEY>/`. Never special-case inputs to make tests pass. Once the build starts, nobody edits an answer key without the developer's OK, given on a plain-words reason, not on the test code.
+- The session commits, except that for risky work whoever writes the answer keys (a fresh agent or a fresh session) commits them.
 - At each step, post one line: what is done, what is next.
 - `/pr` runs `/agent-review:yolo-review` once the PR is up (config is in `.claude/review/`). The bot's approval lets a two-way-door PR merge on green.
 

@@ -25,9 +25,15 @@ Anything else goes in the PR description.
 
    Fix the answer keys from its report and commit, before the build. The
    checker accepts a criterion the answer-key commit message says is left to
-   its unit tests. Risky work: the checker sends its report to the developer,
-   not to you, and the developer makes the fixes in the fresh session on
-   answer-key/<KEY>. Wait until they say the fixes are committed. A question
+   its unit tests. Risky work: give the checker the answer-key agent's id. The
+   checker sends its report straight to that agent (SendMessage), not to you,
+   and tells you only whether it went out, how many findings, and, word for
+   word, any question only the developer or the BA can answer. That agent
+   fixes the tests on answer-key/<KEY>, commits, switches back to the ticket
+   branch, and tells you the new SHA, or that no fix was needed. Wait for that.
+   If its id is lost, start a new answer-key agent the way /answer-key says
+   (a fresh agent, not a fork, with the ticket, the spec and that skill), and
+   give the checker the new id to resend its report. A question
    only the developer or the BA can answer: if the answer changes what gets
    built, stop and ask. If not, note it for the PR and keep going.
    Write down that commit's SHA now (the tip of answer-key/<KEY> for risky
@@ -45,7 +51,8 @@ Anything else goes in the PR description.
    run: git checkout answer-key/<KEY> -- <answer-key folder>
    A failing test means the code is wrong, not the test. Send the failure back
    to a builder. If the build shows an answer key itself is wrong, ask the
-   developer before changing it.
+   developer before changing it, in plain words: which criterion the test
+   reads wrong and what it should check instead.
 6. This must print nothing, with <answer-key commit> from step 2:
    git diff --name-only <answer-key commit> -- <answer-key folder>
    If it prints a file the developer did not approve, that is a fail. Stop and
