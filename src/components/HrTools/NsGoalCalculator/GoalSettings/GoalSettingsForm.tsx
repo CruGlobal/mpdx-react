@@ -8,7 +8,7 @@ import {
   styled,
 } from '@mui/material';
 import { Form, Formik, useFormikContext } from 'formik';
-import { useTranslation } from 'react-i18next';
+import { TFunction, useTranslation } from 'react-i18next';
 import { SendScenarioGoalButton } from 'src/components/HrTools/Shared/SendScenarioGoal/SendScenarioGoalButton';
 import { NewStaffQuestionnaireMaritalStatusEnum } from 'src/graphql/types.generated';
 import { GoalSettingsHeader } from './GoalSettingsHeader';
@@ -35,7 +35,10 @@ import {
 } from './goalSettingsFormValues';
 import { getGoalSettingsSchema } from './goalSettingsSchema';
 import { GoalSettingsSectionProps } from './goalSettingsSectionProps';
-import { useNewStaffGoalCalculation } from './useNewStaffGoalCalculation';
+import {
+  NewStaffGoalCalculation,
+  useNewStaffGoalCalculation,
+} from './useNewStaffGoalCalculation';
 
 /**
  * Sticky save/cancel bar pinned to the bottom of the scroll area.
@@ -76,6 +79,35 @@ const GoalSettingsUnsavedChangesTracker: React.FC = () => {
   }, [dirty, resetForm, registerForm]);
 
   return null;
+};
+
+/** The props every section shares, from the saved calculation and the live form values. */
+const getSectionProps = (
+  t: TFunction,
+  calculation: NewStaffGoalCalculation,
+  values: GoalSettingsFormValues,
+): GoalSettingsSectionProps => {
+  // Spouse columns follow the live form value, so they appear the moment
+  // marital status is set to married — before the change is saved.
+  const hasSpouse =
+    values.maritalStatus === NewStaffQuestionnaireMaritalStatusEnum.Married;
+  const primaryName = values.firstName;
+  const spouseName = values.spouseFirstName || t('Spouse');
+  const primaryHeader = `${primaryName} (${t('Joining')})`;
+  const spouseHeader = `${spouseName} (${calculation.spouseJoining ? t('Joining') : t('Senior')})`;
+  return {
+    hasSpouse,
+    calculations: calculation.calculations,
+    primaryName,
+    spouseName,
+    visibleHeaders: hasSpouse ? [primaryHeader, spouseHeader] : [primaryHeader],
+    sharedHeader: hasSpouse
+      ? `${primaryHeader} & ${spouseHeader}`
+      : primaryHeader,
+    seniorStaff: hasSpouse && values.spouseJoining === 'false',
+    attendee: calculation.newStaffCohortAttendee ?? null,
+    childcareOffered: calculation.childcareOffered,
+  };
 };
 
 export type GoalSettingsFormProps =
@@ -166,32 +198,7 @@ export const GoalSettingsForm: React.FC<GoalSettingsFormProps> = (props) => {
         onSubmit={handleSubmit}
       >
         {({ dirty, isSubmitting, values }) => {
-          // Spouse columns follow the live form value, so they appear the moment
-          // marital status is set to married — before the change is saved.
-          const hasSpouse =
-            values.maritalStatus ===
-            NewStaffQuestionnaireMaritalStatusEnum.Married;
-          const seniorStaffSpouse =
-            hasSpouse && values.spouseJoining === 'false';
-          const primaryName = values.firstName;
-          const spouseName = values.spouseFirstName || t('Spouse');
-          const primaryHeader = `${primaryName} (${t('Joining')})`;
-          const spouseHeader = `${spouseName} (${calculation.spouseJoining ? t('Joining') : t('Senior')})`;
-          const sectionProps: GoalSettingsSectionProps = {
-            hasSpouse,
-            calculations: calculation.calculations,
-            primaryName,
-            spouseName,
-            visibleHeaders: hasSpouse
-              ? [primaryHeader, spouseHeader]
-              : [primaryHeader],
-            sharedHeader: hasSpouse
-              ? `${primaryHeader} & ${spouseHeader}`
-              : primaryHeader,
-            seniorStaff: seniorStaffSpouse,
-            attendee: calculation.newStaffCohortAttendee ?? null,
-            childcareOffered: calculation.childcareOffered,
-          };
+          const sectionProps = getSectionProps(t, calculation, values);
 
           return (
             <GoalSettingsPreviewProvider
