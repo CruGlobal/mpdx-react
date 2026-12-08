@@ -35,7 +35,7 @@ describe('getSolidMonthlySupport', () => {
     expect(getSolidMonthlySupport(contact, 'USD')).toBe(50);
   });
 
-  it('still counts a monthly partner who missed exactly 2 months, at their average', () => {
+  it('counts a monthly partner who missed 2 months at their 12-month average', () => {
     const contact = buildContact({
       gifts: [0, ...monthly(100, 5), 0, ...monthly(100, 5), 0],
     });
@@ -44,28 +44,50 @@ describe('getSolidMonthlySupport', () => {
     expect(getSolidMonthlySupport(contact, 'USD')).toBe(83);
   });
 
-  it('leaves out a monthly partner who missed more than 2 months', () => {
+  it('counts a monthly partner who missed 3 months at their 12-month average', () => {
     const contact = buildContact({
       gifts: [0, ...monthly(100, 9), 0, 0, 0],
     });
 
-    expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
+    // $900 over 12 months
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(75);
   });
 
-  it('leaves out a monthly partner who started giving 5 months ago', () => {
+  it('counts a partner who gave in only 1 of the 12 months at their 12-month average', () => {
+    const contact = buildContact({
+      pledgeAmount: 120,
+      gifts: [0, ...monthly(0, 11), 120],
+    });
+
+    // $120 over 12 months
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(10);
+  });
+
+  it('counts a monthly partner who started giving 5 months ago at their total over 12', () => {
     const contact = buildContact({ gifts: [0, ...monthly(100, 5)] });
 
-    expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
+    // $500 over 12 months
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(42);
   });
 
-  it('leaves out a weekly partner who missed more than 2 months', () => {
+  it('averages a doubled month and the empty months next to it like any other gifts', () => {
+    const contact = buildContact({
+      gifts: [0, [100, 100], 0, 0, 0, 0, ...monthly(100, 7)],
+    });
+
+    // $900 over 12 months
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(75);
+  });
+
+  it('counts a weekly partner who stopped 3 months ago at their 12-month average', () => {
     const contact = buildContact({
       pledgeAmount: 25,
       pledgeFrequency: '0.23',
       gifts: [0, 0, 0, 0, ...monthly(108, 9)],
     });
 
-    expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
+    // $972 over 12 months, under the $109 commitment
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(81);
   });
 
   it('counts a weekly partner at their monthly equivalent', () => {
@@ -166,6 +188,12 @@ describe('getSolidMonthlySupport', () => {
       pledgeCurrency: 'CAD',
       gifts: [0, ...monthly(100, 12)],
     });
+
+    expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
+  });
+
+  it('counts a partner whose refunds outweigh their gifts at 0', () => {
+    const contact = buildContact({ gifts: [0, 0, 0, [-400], 0, 0, 100] });
 
     expect(getSolidMonthlySupport(contact, 'USD')).toBe(0);
   });
