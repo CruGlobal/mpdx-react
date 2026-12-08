@@ -18,8 +18,52 @@ describe('calculateSolidMonthlySupport', () => {
       }),
     ];
 
+    // $100 + $100 + $75 (missed 3 months) + $0 (not a financial partner)
     expect(calculateSolidMonthlySupport(contacts, 'USD')).toEqual({
-      amount: 200,
+      amount: 275,
+      unconvertedPartners: [],
+    });
+  });
+
+  // mpdx_api's AccountList::SolidMonthlySupport spec ("matches the web export on the
+  // parity fixture") has the same five partners and the same total. Change both together.
+  it('totals $325 on the parity fixture', () => {
+    const contacts = [
+      buildContact({ name: 'Every month', gifts: [0, ...monthly(100, 12)] }),
+      buildContact({
+        name: 'Nine months',
+        gifts: [0, ...monthly(100, 9), 0, 0, 0],
+      }),
+      buildContact({ name: 'New partner', gifts: [0, ...monthly(100, 3)] }),
+      buildContact({
+        name: 'Quarterly',
+        pledgeAmount: 300,
+        pledgeFrequency: '3.0',
+        gifts: [0, 300, 0, 0, 300, 0, 0, 300, 0, 0, 300, 0, 0],
+      }),
+      buildContact({
+        name: 'Over commitment',
+        pledgeAmount: 25,
+        gifts: [0, ...monthly(50, 11), 0],
+      }),
+    ];
+
+    // $100 + $75 + $25 + $100 + $25
+    expect(calculateSolidMonthlySupport(contacts, 'USD')).toEqual({
+      amount: 325,
+      unconvertedPartners: [],
+    });
+  });
+
+  // mpdx_api's AccountList::SolidMonthlySupport spec has the same refund fixture and total.
+  it('counts a partner whose refunds outweigh their gifts as $0, not less', () => {
+    const contacts = [
+      buildContact({ name: 'Steady', gifts: [0, ...monthly(100, 12)] }),
+      buildContact({ name: 'Refunded', gifts: [0, 0, 0, [-400], 0, 0, 100] }),
+    ];
+
+    expect(calculateSolidMonthlySupport(contacts, 'USD')).toEqual({
+      amount: 100,
       unconvertedPartners: [],
     });
   });
@@ -71,9 +115,10 @@ describe('calculateSolidMonthlySupport', () => {
     });
   });
 
-  it('does not name a partner left out for missed months', () => {
+  it('names a partner whose commitment currency has no rate even when they missed months', () => {
     const contacts = [
       buildContact({
+        name: 'Missed months',
         pledgeCurrency: 'CAD',
         gifts: [0, ...monthly(100, 9), 0, 0, 0],
       }),
@@ -81,7 +126,7 @@ describe('calculateSolidMonthlySupport', () => {
 
     expect(calculateSolidMonthlySupport(contacts, 'USD')).toEqual({
       amount: 0,
-      unconvertedPartners: [],
+      unconvertedPartners: ['Missed months'],
     });
   });
 });
