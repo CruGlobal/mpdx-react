@@ -10,7 +10,7 @@ import { useSaveField } from './useSaveField';
 interface AutosaveCustomTextFieldProps
   extends Omit<
     TextFieldProps,
-    'value' | 'onChange' | 'onBlur' | 'error' | 'helperText' | 'disabled'
+    'value' | 'onChange' | 'onBlur' | 'error' | 'helperText'
   > {
   fieldName: keyof CompleteFormValues;
   variant?: 'filled' | 'outlined' | 'standard';
@@ -18,7 +18,7 @@ interface AutosaveCustomTextFieldProps
 
 export const AutosaveCustomTextField: React.FC<
   AutosaveCustomTextFieldProps
-> = ({ variant, fieldName, ...props }) => {
+> = ({ variant, fieldName, disabled, ...props }) => {
   const { pageType, requestData } = useAdditionalSalaryRequest();
   const request = requestData?.latestAdditionalSalaryRequest;
   const formikContext = useFormikContext<CompleteFormValues>();
@@ -40,7 +40,7 @@ export const AutosaveCustomTextField: React.FC<
     setFieldValue,
     setFieldTouched,
     submitCount,
-    disabled: pageType === PageEnum.View,
+    disabled: pageType === PageEnum.View || !!disabled,
     stringFields: ['phoneNumber', 'emailAddress', 'additionalInfo'],
   });
 

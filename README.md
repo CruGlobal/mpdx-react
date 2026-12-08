@@ -54,6 +54,16 @@ Alternatively, download from the [official site](https://git-lfs.com/) and run `
 git lfs pull
 ```
 
+### Git hooks
+
+`yarn` installs Git hooks with Husky. Each commit lints and formats the staged files. Each push scans the new commits for secrets, typechecks, and runs the test files next to the files you changed. CI runs the full suite. The secrets scan needs [gitleaks](https://github.com/gitleaks/gitleaks), and skips with a warning if it isn't installed:
+
+```bash
+brew install gitleaks
+```
+
+Known findings in old commits are listed in `.gitleaksignore`.
+
 ### Running the local server
 
 Make sure you get the environment variables necessary for this project from another developer and put them in a `.env` file in the project's root directory.
@@ -81,7 +91,7 @@ Note: there is a test account you can use. Get this from another developer if yo
 
 ### Cru specific secrets
 
-- `AUTH_PROVIDER` - Name of auth provider used in application. Set to `OKTA` or `API_OAUTH`
+- `AUTH_PROVIDER` - Name of auth provider used in application. Set to `OKTA`
 - `ROLLBAR_ACCESS_TOKEN` - Optional token for sending error reports to Rollbar
 - `ROLLBAR_SERVER_ACCESS_TOKEN` - Optional token for sending error reports on server pages to Rollbar
 - `CROWDIN_API_TOKEN` - Secret key for uploading/downloading translations from CrowdIn
@@ -108,31 +118,18 @@ Note: there is a test account you can use. Get this from another developer if yo
 
 #### Auth provider
 
-MPDX has two auth providers, Okta (which is default) and our own API OAuth. You'll need to configure one.
+MPDX signs in with Okta. You'll need to configure it.
 
 ```
 AUTH_PROVIDER=OKTA
 ```
 
-AUTH_PROVIDER can be changed to the following auth providers options: `OKTA` or `API_OAUTH`.
-
-If you choose `OKTA`, you will also need to configure these environment variables.
+You will also need to configure these environment variables.
 
 - `OKTA_CLIENT_ID` - Okta Client ID for your Okta account
 - `OKTA_CLIENT_SECRET` - Okta Client secret for your Okta account
 - `OKTA_ISSUER` - Okta issuer web address
 - `OKTA_SIGNOUT_REDIRECT_URL` - URL to send user after successful logout. Must match Default App Sign-In Custom Url on Okta's settings.
-
-If you choose `API_OAUTH`, you will need to configure these environment variables.
-
-- `API_OAUTH_CLIENT_ID` - Api OAuth Client ID
-- `API_OAUTH_CLIENT_SECRET` - Api OAuth Client Secret
-- `API_OAUTH_ISSUER_AUTHORIZATION_URL` - Api OAuth issuer authorization url
-- `API_OAUTH_ISSUER_TOKEN_URL` - Api OAuth issuer token url
-- `API_OAUTH_SCOPE` - Scope for Api OAuth
-- `API_OAUTH_VISIBLE_NAME` - UI name for your OAuth, default is `SSO`.
-
-_Also if you're viewing the next-auth code, you'll come across this file `pages/api/auth/apiOauthSignIn.ts`. `apiOauthSignIn.ts` is a Graphql generated file, but since the apiOauthSignIn Graphql isn't added to MPDX API Prod, only to MPDX API Staging for security reasons. We've added the generated file for apiOauthSignIn and not the GraphQl file since it will cause build errors on prod._
 
 #### Favicon & Logo Env Vars
 

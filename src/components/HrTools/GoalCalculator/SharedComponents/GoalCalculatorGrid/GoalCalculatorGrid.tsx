@@ -15,6 +15,8 @@ import {
   TextField,
   Typography,
   styled,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   GridActionsCellItem,
@@ -50,6 +52,7 @@ import {
   useUpdatePrimaryBudgetCategoryMutation,
   useUpdateSubBudgetCategoryMutation,
 } from './GoalCalculatorGrid.generated';
+import { useLumpSumToggle } from './useLumpSumToggle';
 
 const categoriesWithDefaults = [
   PrimaryBudgetCategoryEnum.MinistryAndMedicalMileage,
@@ -84,6 +87,8 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
 }) => {
   const { t } = useTranslation();
   const locale = useLocale();
+  const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const { label: categoryName } = category;
   const accountListId = useAccountListId();
   const {
@@ -118,9 +123,6 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
   const [cellErrors, setCellErrors] = useState<
     Record<string, string | undefined>
   >({});
-  const [lumpSumValue, setLumpSumValue] = useState(
-    category.directInput?.toString() ?? '',
-  );
   const [updatePrimaryBudgetCategory] =
     useUpdatePrimaryBudgetCategoryMutation();
   const [updateSubBudgetCategory] = useUpdateSubBudgetCategoryMutation();
@@ -198,28 +200,18 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
     );
   };
 
+  const { toggleLumpSum, lineItemMaxError, toggleError } = useLumpSumToggle({
+    directInput: category.directInput,
+    totalAmount,
+    maxTotal,
+    directInputSchema,
+    saveDirectInput: updateDirectInput,
+  });
+
   const handleDirectInputToggle = (enableDirectInput: boolean) => {
-    if (enableDirectInput) {
-      // Switching to "Lump Sum" mode
-      // Parse the current input value, or use null if empty/invalid
-      const existingValue = lumpSumValue ? parseFloat(lumpSumValue) : null;
-
-      // If no input value exists, populate with the current total from line items
-      if (!lumpSumValue) {
-        setLumpSumValue(totalAmount.toString());
-      }
-
-      // Set directInput to the existing value or fall back to totalAmount
-      // This preserves user input or defaults to the calculated total
-      updateDirectInput(existingValue || totalAmount);
-    } else {
-      // Switching to "Line Item" mode
-      // Set directInput to null to indicate line item mode
-      updateDirectInput(null);
-    }
-
     // Clear any validation errors when switching modes
     setCellErrors({});
+    toggleLumpSum(enableDirectInput);
   };
 
   // Update line item defaults when defaultType changes (user changed role/family size)
@@ -229,11 +221,15 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       return;
     }
 
+    if (!defaultTypeChanged || directInput) {
+      return;
+    }
+
     // Wait for the settings mutation to finish before repopulating. Changing role/family size
     // recomputes newStaffCalculations on the server, but the optimistic response still carries the
     // previous reference values; reading them mid-flight would seed the wrong defaults. Once the
     // mutation resolves the cache holds the freshly recomputed reference.
-    if (!defaultTypeChanged || directInput || isMutating) {
+    if (isMutating) {
       return;
     }
 
@@ -242,9 +238,9 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       categoryType,
     );
 
-    gridData.forEach(async (row) => {
+    gridData.forEach((row) => {
       if (row.category) {
-        await trackMutation(() =>
+        trackMutation(() =>
           updateSubBudgetCategory({
             variables: {
               input: {
@@ -257,7 +253,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
               },
             },
           }),
-        );
+        ).catch(() => {});
       }
     });
 
@@ -334,7 +330,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
           }
         },
       }),
-    );
+    ).catch(() => {});
   };
 
   const handleDelete = (id: string | number) => {
@@ -376,7 +372,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
           }
         },
       }),
-    );
+    ).catch(() => {});
   };
 
   const processRowUpdate = (newRow: GridValidRowModel) => {
@@ -427,7 +423,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             },
           },
         }),
-      );
+      ).catch(() => {});
     } catch (error) {
       // Handle validation errors from yup schema
       if (error instanceof yup.ValidationError) {
@@ -450,8 +446,27 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       : null;
 
     const content = (
-      <Box sx={{ display: 'flex', gap: 1 }}>
-        <span>{params.value}</span>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, height: '100%' }}
+      >
+        {/* Long names end in an ellipsis so the info button stays in view.
+            Phones wrap them onto a second line first. */}
+        <Box
+          component="span"
+          sx={{
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            ...(isPhone && {
+              display: '-webkit-box',
+              WebkitBoxOrient: 'vertical',
+              WebkitLineClamp: 2,
+              whiteSpace: 'normal',
+              lineHeight: theme.typography.body2.lineHeight,
+            }),
+          }}
+        >
+          {params.value}
+        </Box>
         {rightPanelContent && (
           <IconButton
             onClick={() => setRightPanelContent(rightPanelContent)}
@@ -478,12 +493,16 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
     return formattedValue;
   };
 
+  // Phones drop the desktop minimums so name, amount and delete fit on one row,
+  // with the name getting about 2/3 of the room. Amount keeps 84px for totals
+  // like $12,345.67. Use numbers, not undefined, because the grid keeps the old
+  // value when the new one is undefined.
   const columns: GridColDef[] = [
     {
       field: 'label',
       headerName: t('Expense Name'),
-      flex: 1,
-      minWidth: 200,
+      flex: isPhone ? 2 : 1,
+      minWidth: isPhone ? 0 : 200,
       editable: true,
       renderCell: renderLabelCell,
     },
@@ -491,7 +510,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       field: 'amount',
       headerName: t('Amount'),
       flex: 1,
-      minWidth: 150,
+      minWidth: isPhone ? 84 : 150,
       editable: true,
       type: 'number',
       align: 'center',
@@ -506,7 +525,10 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             field: 'actions',
             type: 'actions',
             headerName: '',
-            width: 60,
+            // On phones the button fills the column as a 44px tap target. The
+            // minWidth overrides the grid's 50px default.
+            width: isPhone ? 44 : 60,
+            minWidth: 44,
             getActions: (params) => {
               // Don't show delete action for total row
               if (params.id === 'total') {
@@ -521,6 +543,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
                     label="forbidden"
                     disabled
                     showInMenu={false}
+                    size={isPhone ? 'large' : 'small'}
                   />,
                 ];
               }
@@ -532,6 +555,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
                   label="Delete"
                   onClick={() => handleDelete(params.id)}
                   showInMenu={false}
+                  size={isPhone ? 'large' : 'small'}
                 />,
               ];
             },
@@ -601,6 +625,11 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             <BaseGrid
               rows={dataWithTotal}
               columns={columns}
+              // Taller phone rows hold the 44px delete button
+              {...(isPhone && {
+                rowHeight: 48,
+                sx: { '.MuiDataGrid-cell[data-field="actions"]': { p: 0 } },
+              })}
               processRowUpdate={processRowUpdate}
               isCellEditable={(params) => {
                 // Read-only goals reject all edits
@@ -627,15 +656,16 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             {error}
           </FormHelperText>
         ))}
-      {!directInput &&
-        typeof maxTotal === 'number' &&
-        totalAmount > maxTotal && (
-          <FormHelperText error sx={{ mb: 0.5 }}>
-            {t('Total must be less than {{max}}', {
-              max: currencyFormat(maxTotal, 'USD', locale),
-            })}
-          </FormHelperText>
-        )}
+      {lineItemMaxError && (
+        <FormHelperText error sx={{ mb: 0.5 }}>
+          {lineItemMaxError}
+        </FormHelperText>
+      )}
+      {toggleError && (
+        <FormHelperText error role="alert" sx={{ mb: 0.5 }}>
+          {toggleError}
+        </FormHelperText>
+      )}
     </GoalCalculatorSection>
   );
 };

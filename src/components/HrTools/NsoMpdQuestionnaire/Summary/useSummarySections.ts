@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  GoalCalculationRole,
-  NewStaffQuestionnaireVariantEnum,
-} from 'src/graphql/types.generated';
+import { TFunction, useTranslation } from 'react-i18next';
+import { NewStaffQuestionnaireVariantEnum } from 'src/graphql/types.generated';
 import { useLocale } from 'src/hooks/useLocale';
 import { getLocalizedAge } from 'src/lib/functions/getLocalizedAge';
+import { getLocalizedMinistryName } from 'src/lib/functions/getLocalizedMinistryName';
 import { getLocalizedNsoHousing } from 'src/lib/functions/getLocalizedNsoHousing';
 import { getLocalizedNsoSessions } from 'src/lib/functions/getLocalizedNsoSessions';
+import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { currencyFormat } from 'src/lib/intlFormat';
 import { NsoMpdQuestionnaireStepEnum } from '../NsoMpdQuestionnaireHelper';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { getFamilyStatusLabel } from '../Shared/helpers/getFamilyStatusLabel';
 import { SummaryRow } from './SummarySection';
+import { getSpouseSeniorStaffRows } from './getSpouseSeniorStaffRows';
 
 export interface SummarySectionData {
   title: string;
@@ -24,6 +24,21 @@ const formatText = (value?: string | null): string | null => value || null;
 const formatNumber = (value?: number | null): string | null =>
   value === undefined || value === null ? null : value.toString();
 
+/** The childcare row, listed only when the household's training offers childcare. */
+const childcareRows = (
+  t: TFunction,
+  childcareOffered?: boolean,
+  childcareChildrenCount?: number | null,
+): SummaryRow[] =>
+  childcareOffered
+    ? [
+        {
+          label: t('Childcare children'),
+          value: formatNumber(childcareChildrenCount),
+        },
+      ]
+    : [];
+
 /**
  * Resolves the loaded questionnaire into the four read-only Summary sections, formatting each
  * answer for display. Every field the user was asked is listed even when unanswered (its `value` is
@@ -33,7 +48,7 @@ const formatNumber = (value?: number | null): string | null =>
 export const useSummarySections = (): SummarySectionData[] => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { questionnaire, hasSpouse } = useNsoMpdQuestionnaire();
+  const { questionnaire, hasSpouse, readOnly } = useNsoMpdQuestionnaire();
 
   return useMemo<SummarySectionData[]>(() => {
     const {
@@ -57,15 +72,11 @@ export const useSummarySections = (): SummarySectionData[] => {
       carLoanMonthlyPayment,
       creditCardDebtMonthlyPayment,
       healthcareDependentsCount,
-      spouseRequestedAnnualSalary,
-      spouseContribution403bPercentage,
-      spouseMhaAmount,
-      staffConferenceTransfer,
-      accountTransfers,
       nsoHousing,
       nsoSessions,
       nsoSpecialNeedsSupportReceived,
       childcareChildrenCount,
+      childcareOffered,
     } = questionnaire ?? {};
 
     const formatMoney = (value?: number | null): string | null =>
@@ -73,12 +84,7 @@ export const useSummarySections = (): SummarySectionData[] => {
         ? null
         : currencyFormat(value, 'USD', locale);
 
-    const assignmentTypeLabel =
-      assignmentType === GoalCalculationRole.Office
-        ? t('Office')
-        : assignmentType === GoalCalculationRole.Field
-          ? t('Field')
-          : null;
+    const assignmentTypeLabel = getLocalizedRole(t, assignmentType) || null;
 
     const familyStatus = getFamilyStatusLabel(t, maritalStatus);
 
@@ -129,7 +135,10 @@ export const useSummarySections = (): SummarySectionData[] => {
         title: t('Ministry Information'),
         step: NsoMpdQuestionnaireStepEnum.MinistryInformation,
         rows: [
-          { label: t('Ministry'), value: formatText(ministryName) },
+          {
+            label: t('Ministry'),
+            value: formatText(getLocalizedMinistryName(t, ministryName)),
+          },
           { label: t('Location'), value: formatText(ministryLocation) },
           { label: t('Nearby city'), value: formatText(geographicLocation) },
           { label: t('Assignment type'), value: assignmentTypeLabel },
@@ -148,32 +157,7 @@ export const useSummarySections = (): SummarySectionData[] => {
               ]
             : []),
           ...(isSpouseSeniorStaff
-            ? [
-                {
-                  label: t("Spouse's requested annual salary"),
-                  value: formatMoney(spouseRequestedAnnualSalary),
-                },
-                {
-                  label: t("Spouse's 403(b) contribution"),
-                  value:
-                    spouseContribution403bPercentage === undefined ||
-                    spouseContribution403bPercentage === null
-                      ? null
-                      : `${spouseContribution403bPercentage}%`,
-                },
-                {
-                  label: t("Spouse's requested MHA"),
-                  value: formatMoney(spouseMhaAmount),
-                },
-                {
-                  label: t('Staff conference monthly set-aside'),
-                  value: formatMoney(staffConferenceTransfer),
-                },
-                {
-                  label: t('Monthly account transfers'),
-                  value: formatMoney(accountTransfers),
-                },
-              ]
+            ? getSpouseSeniorStaffRows(questionnaire, t, formatMoney, readOnly)
             : []),
           {
             label: t('Student loan monthly payment'),
@@ -205,10 +189,7 @@ export const useSummarySections = (): SummarySectionData[] => {
             label: t('Special needs support received'),
             value: formatMoney(nsoSpecialNeedsSupportReceived),
           },
-          {
-            label: t('Childcare children'),
-            value: formatNumber(childcareChildrenCount),
-          },
+          ...childcareRows(t, childcareOffered, childcareChildrenCount),
         ],
       },
     ];
@@ -223,5 +204,5 @@ export const useSummarySections = (): SummarySectionData[] => {
             rows: section.rows.map((row) => ({ ...row, required: true })),
           },
     );
-  }, [questionnaire, hasSpouse, t, locale]);
+  }, [questionnaire, hasSpouse, readOnly, t, locale]);
 };

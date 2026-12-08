@@ -13,6 +13,7 @@ import {
 import { styled } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltipIcon } from 'src/components/HrTools/Shared/InfoTooltipIcon';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import theme from 'src/theme';
 import { GeographicLocationSelect } from '../GeographicLocationSelect/GeographicLocationSelect';
@@ -37,8 +38,8 @@ import {
 import { StaffDetailTabEnum } from '../StaffDetailsTabs/StaffDetailTab';
 import { preloadStaffExpenseReport } from '../StaffDetailsTabs/StaffExpenseReport/DynamicStaffExpenseReport';
 import { StaffTabStaffExpenseReport } from '../StaffDetailsTabs/StaffExpenseReport/StaffExpenseReport';
+import { FiscalYearQuarters } from '../StaffMemberRow/FiscalYearQuarters';
 import { GrossSalaryMarker } from '../StaffMemberRow/GrossSalaryMarker';
-import { FiscalYearQuarters } from '../StaffMemberRow/StaffMember';
 import {
   buildQuarterChips,
   getInitials,
@@ -228,7 +229,7 @@ export const StaffMemberDrawer: React.FC = () => {
               label={t('New Staff Monthly Salary')}
               labelAdornment={
                 // describeChild announces the explanation as the icon's
-                // description while titleAccess stays its accessible name
+                // description while iconLabelProps stays its accessible name
                 <Tooltip
                   title={
                     newStaffSalaryApplies
@@ -239,11 +240,11 @@ export const StaffMemberDrawer: React.FC = () => {
                 >
                   <InfoTooltipIcon
                     tabIndex={0}
-                    titleAccess={
+                    {...iconLabelProps(
                       newStaffSalaryApplies
                         ? t('How New Staff Monthly Salary is calculated')
-                        : t('Why New Staff Monthly Salary does not apply')
-                    }
+                        : t('Why New Staff Monthly Salary does not apply'),
+                    )}
                   />
                 </Tooltip>
               }

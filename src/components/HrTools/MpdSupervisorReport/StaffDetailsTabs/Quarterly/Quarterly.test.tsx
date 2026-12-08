@@ -138,13 +138,17 @@ describe('StaffTabQuarterly', () => {
   });
 
   it('shows tooltip message on the starting quarter chip', async () => {
-    const { findByRole, findByTestId } = renderQuarterly({
+    const { findByRole } = renderQuarterly({
       monthlyGrossSalary: 4510.6,
       startingQuarter,
       completedQuarters,
     });
 
-    const icon = await findByTestId('InfoOutlinedIcon');
+    const icon = await findByRole('img', {
+      name: 'Payroll started this quarter',
+    });
+    // MPDX-10435: an SVG <title> shows a second, native tooltip
+    expect(icon.querySelector('title')).not.toBeInTheDocument();
     userEvent.hover(icon);
     expect(await findByRole('tooltip')).toHaveTextContent(
       'Payroll started this quarter',
@@ -175,7 +179,7 @@ describe('StaffTabQuarterly', () => {
     const table = within(getByRole('table'));
     expect(table.getByText('Feb 2025')).toBeInTheDocument();
     expect(table.getByText('$4,263.25')).toBeInTheDocument();
-    expect(table.getByText('needs attention')).toBeInTheDocument();
+    expect(table.getByText('below salary')).toBeInTheDocument();
   });
 
   it('dashes a gray month in the breakdown rather than showing $0.00', async () => {

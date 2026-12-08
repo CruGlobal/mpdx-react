@@ -5,6 +5,8 @@ import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrappe
 import { MinistriesQuery } from './Ministries.generated';
 import { flattenMinistries, useOneAppMinistries } from './useOneAppMinistries';
 
+const t = (key: string) => key;
+
 const ministries: MinistriesQuery['ministries'] = [
   {
     id: 'campus',
@@ -32,20 +34,47 @@ const ministries: MinistriesQuery['ministries'] = [
 
 describe('flattenMinistries', () => {
   it('expands allowlisted roots and sorts alphabetically with "Other" pinned last', () => {
-    expect(flattenMinistries(ministries)).toEqual([
-      { id: 'aia', name: 'Athletes in Action' },
-      { id: 'city', name: 'City' },
-      { id: 'hs', name: 'High School' },
-      { id: 'film', name: 'Jesus Film Project' },
-      { id: 'univ', name: 'University' },
-      { id: 'other', name: 'Other' },
+    expect(flattenMinistries(ministries, t)).toEqual([
+      { id: 'aia', name: 'Athletes in Action', label: 'Athletes in Action' },
+      { id: 'city', name: 'City', label: 'City' },
+      { id: 'hs', name: 'High School', label: 'High School' },
+      { id: 'film', name: 'Jesus Film Project', label: 'Jesus Film Project' },
+      { id: 'univ', name: 'University', label: 'University' },
+      { id: 'other', name: 'Other', label: 'Other' },
     ]);
   });
 
   it('keeps non-allowlisted roots as single options even when they have children', () => {
-    const result = flattenMinistries(ministries);
-    expect(result).toContainEqual({ id: 'city', name: 'City' });
-    expect(result).not.toContainEqual({ id: 'nyc', name: 'New York City' });
+    const result = flattenMinistries(ministries, t);
+    expect(result).toContainEqual({ id: 'city', name: 'City', label: 'City' });
+    expect(result).not.toContainEqual({
+      id: 'nyc',
+      name: 'New York City',
+      label: 'New York City',
+    });
+  });
+
+  it("labels only Campus Ministry's Field and Office sub-ministries, keeping the saved name", () => {
+    const withFieldAndOffice: MinistriesQuery['ministries'] = [
+      {
+        id: 'campus',
+        name: 'Campus Ministry',
+        children: [
+          { id: 'field', name: 'Field' },
+          { id: 'office', name: 'Office' },
+        ],
+      },
+      {
+        id: 'other',
+        name: 'Other Ministries',
+        children: [{ id: 'other-office', name: 'Office' }],
+      },
+    ];
+    expect(flattenMinistries(withFieldAndOffice, t)).toEqual([
+      { id: 'field', name: 'Field', label: 'Field (Campus Ministry)' },
+      { id: 'other-office', name: 'Office', label: 'Office' },
+      { id: 'office', name: 'Office', label: 'Office (Capacity)' },
+    ]);
   });
 
   it('drops ministries without a name', () => {
@@ -60,8 +89,8 @@ describe('flattenMinistries', () => {
         ],
       },
     ];
-    expect(flattenMinistries(withNulls)).toEqual([
-      { id: 'univ', name: 'University' },
+    expect(flattenMinistries(withNulls, t)).toEqual([
+      { id: 'univ', name: 'University', label: 'University' },
     ]);
   });
 });

@@ -3,6 +3,8 @@ import CreditCard from '@mui/icons-material/CreditCard';
 import DirectionsCar from '@mui/icons-material/DirectionsCar';
 import School from '@mui/icons-material/School';
 import {
+  Alert,
+  AlertTitle,
   FormControlLabel,
   InputAdornment,
   Radio,
@@ -24,12 +26,25 @@ export const getDebtSchema = (t: TFunction) =>
     creditCardDebtMonthlyPayment: getAmountSchema(t),
   });
 
+const MonthlyPaymentAlert: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="info">
+      <AlertTitle>{t('Enter your monthly payment only')}</AlertTitle>
+      {t(
+        "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+      )}
+    </Alert>
+  );
+};
+
 export const DebtQuestions: React.FC = () => {
   const { t } = useTranslation();
 
   const schema = useMemo(() => getDebtSchema(t), [t]);
 
-  const { saveField, questionnaire } = useNsoMpdQuestionnaire();
+  const { saveField, questionnaire, readOnly } = useNsoMpdQuestionnaire();
 
   const {
     studentLoanMonthlyPayment,
@@ -63,11 +78,13 @@ export const DebtQuestions: React.FC = () => {
     const value = event.target.value;
     setHasDebt(value);
     if (value === 'No') {
+      // The global Apollo error link already shows and reports mutation errors.
+      // Catch them here so RUM doesn't also log an unhandled rejection.
       saveField({
         studentLoanMonthlyPayment: 0,
         carLoanMonthlyPayment: 0,
         creditCardDebtMonthlyPayment: 0,
-      });
+      }).catch(() => {});
     }
   };
 
@@ -98,6 +115,7 @@ export const DebtQuestions: React.FC = () => {
       <LabeledField
         required
         error={showHasDebtError}
+        disabled={readOnly}
         helperText={
           showHasDebtError ? t('Please select an answer.') : undefined
         }
@@ -122,6 +140,8 @@ export const DebtQuestions: React.FC = () => {
           </RadioGroup>
         )}
       </LabeledField>
+
+      {hasDebt === 'Yes' && <MonthlyPaymentAlert />}
 
       {hasDebt === 'Yes' &&
         debtFields.map(({ fieldName, debtType, icon }) => (

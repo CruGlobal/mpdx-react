@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useFormik } from 'formik';
-import { useTranslation } from 'react-i18next';
+import { TFunction, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import {
   AsrStatusEnum,
@@ -20,6 +20,7 @@ import {
 import { useAdditionalSalaryRequest } from './AdditionalSalaryRequestContext';
 import { getNonBackpayTotal, getTotal } from './Helper/getTotal';
 import { useFormUserInfo } from './useFormUserInfo';
+import { exceedsApprovalThreshold } from './useNeedsApproval';
 
 export const useAdditionalSalaryRequestForm = (
   providedInitialValues?: CompleteFormValues,
@@ -36,19 +37,13 @@ export const useAdditionalSalaryRequestForm = (
     fieldConfig,
   } = useAdditionalSalaryRequest();
 
-  const { availableAccountBalance } = useFormUserInfo();
+  const { availableAccountBalance, overBalanceMessage } = useFormUserInfo();
 
   const { data: requestData } = useAdditionalSalaryRequestQuery({
     variables: { isSpouse },
   });
-  const individualCap =
-    requestData?.latestAdditionalSalaryRequest?.calculations.currentSalaryCap ??
-    0;
-  const ytdAsrAmount =
-    requestData?.latestAdditionalSalaryRequest?.calculations.ytdAsrAmount ?? 0;
-  const grossAnnualSalary =
-    requestData?.latestAdditionalSalaryRequest?.calculations
-      .grossAnnualSalary ?? 0;
+  const approvalThreshold =
+    requestData?.latestAdditionalSalaryRequest?.calculations.approvalThreshold;
 
   const [updateAdditionalSalaryRequest] =
     useUpdateAdditionalSalaryRequestMutation();
@@ -131,86 +126,85 @@ export const useAdditionalSalaryRequestForm = (
 
   const validationSchema = useMemo(
     () =>
-      yup.object({
-        ...Object.fromEntries(
-          fieldConfig.map((field) => [
-            field.key,
-            createCurrencyValidation(field.label, getMaxForField(field)),
-          ]),
-        ),
-        phoneNumber: phoneNumber(i18n.t).required(
-          i18n.t('Phone Number is required.'),
-        ),
-        emailAddress: yup
-          .string()
-          .required(t('Email address is required'))
-          .email(t('Please enter a valid email address')),
-        totalAdditionalSalaryRequested: yup
-          .number()
-          .test(
-            'total-above-zero',
-            t('Enter an amount in at least one category before submitting.'),
-            function () {
-              return getTotal(this.parent as CompleteFormValues) > 0;
-            },
-          )
-          .test(
-            'total-within-remaining-allowable-salary',
-            t('Exceeds account balance plus deficit limit.'),
-            function () {
-              const total = getTotal(this.parent as CompleteFormValues);
-
-              if (total >= 0) {
-                lastValidTotalRef.current = total;
-              }
-
-              return lastValidTotalRef.current <= availableAccountBalance;
-            },
+      yup
+        .object({
+          ...Object.fromEntries(
+            fieldConfig.map((field) => [
+              field.key,
+              createCurrencyValidation(field.label, getMaxForField(field)),
+            ]),
           ),
-        additionalInfo: yup
-          .string()
-          .test(
-            'required-when-exceeds-cap',
-            t('Additional info is required for requests exceeding your cap.'),
-            function (value) {
-              if (
-                requestData?.latestAdditionalSalaryRequest
-                  ?.progressiveApprovalTierReason ===
-                ProgressiveApprovalTierReasonEnum.BoardCapException
-              ) {
+          phoneNumber: phoneNumber(i18n.t).required(
+            i18n.t('Phone Number is required.'),
+          ),
+          emailAddress: yup
+            .string()
+            .required(t('Email address is required'))
+            .email(t('Please enter a valid email address')),
+          totalAdditionalSalaryRequested: yup
+            .number()
+            .test(
+              'total-above-zero',
+              t('Enter an amount in at least one category before submitting.'),
+              function () {
+                return getTotal(this.parent as CompleteFormValues) > 0;
+              },
+            )
+            .test(
+              'total-within-remaining-allowable-salary',
+              overBalanceMessage,
+              function () {
+                const total = getTotal(this.parent as CompleteFormValues);
+
+                if (total >= 0) {
+                  lastValidTotalRef.current = total;
+                }
+
+                return lastValidTotalRef.current <= availableAccountBalance;
+              },
+            ),
+          additionalInfo: yup
+            .string()
+            .test(
+              'required-when-exceeds-cap',
+              t('Additional info is required for requests exceeding your cap.'),
+              function (value) {
+                if (
+                  requestData?.latestAdditionalSalaryRequest
+                    ?.progressiveApprovalTierReason ===
+                  ProgressiveApprovalTierReasonEnum.BoardCapException
+                ) {
+                  return true;
+                }
+                const nonBackpayTotal = getNonBackpayTotal(
+                  this.parent as CompleteFormValues,
+                );
+
+                if (
+                  exceedsApprovalThreshold(approvalThreshold, nonBackpayTotal)
+                ) {
+                  return !!value && value.trim().length > 0;
+                }
                 return true;
-              }
-              const nonBackpayTotal = getNonBackpayTotal(
-                this.parent as CompleteFormValues,
-              );
-              // Match useSalaryCalculations: backpay alone never exceeds the cap
-              const amountRequestedYtd =
-                grossAnnualSalary + ytdAsrAmount + nonBackpayTotal;
-              const exceedsCap =
-                nonBackpayTotal > 0 && amountRequestedYtd > individualCap;
-
-              if (exceedsCap) {
-                return !!value && value.trim().length > 0;
-              }
-              return true;
-            },
-          ),
-        electionType403b: yup
-          .string()
-          .required(
-            t('Please select how you would like to contribute to your 403(b).'),
-          ),
-      }),
+              },
+            ),
+          electionType403b: yup
+            .string()
+            .required(
+              t(
+                'Please select how you would like to contribute to your 403(b).',
+              ),
+            ),
+        })
+        .test(currentYearBackpayWindowTest(requestData, t)),
     [
       createCurrencyValidation,
       fieldConfig,
       getMaxForField,
       t,
       availableAccountBalance,
-      individualCap,
-      ytdAsrAmount,
-      grossAnnualSalary,
-      locale,
+      overBalanceMessage,
+      approvalThreshold,
       requestData,
     ],
   );
@@ -230,11 +224,7 @@ export const useAdditionalSalaryRequestForm = (
                 // The total is computed server-side
                 .filter(([key]) => key !== 'totalAdditionalSalaryRequested')
                 .map(([key, value]) =>
-                  typeof value === 'string' &&
-                  key !== 'phoneNumber' &&
-                  key !== 'emailAddress' &&
-                  key !== 'additionalInfo' &&
-                  key !== 'electionType403b'
+                  typeof value === 'string' && !textFields.includes(key)
                     ? [key, parseFloat(value) || 0]
                     : [key, value],
                 ),
@@ -269,3 +259,37 @@ export const useAdditionalSalaryRequestForm = (
 
   return { ...formik, validationSchema };
 };
+
+// Fields sent as typed instead of parsed as an amount
+const textFields = [
+  'phoneNumber',
+  'emailAddress',
+  'additionalInfo',
+  'electionType403b',
+];
+
+// On the whole form, not the field, so autosave of the field still works
+// while the current-year backpay window is closed
+const currentYearBackpayWindowTest = (
+  requestData: ReturnType<typeof useAdditionalSalaryRequestQuery>['data'],
+  t: TFunction,
+): yup.TestConfig => ({
+  name: 'current-year-backpay-window',
+  test: (values, context) => {
+    const request = requestData?.latestAdditionalSalaryRequest;
+    if (request?.currentYearBackpayAllowed !== false) {
+      return true;
+    }
+    const { currentYearSalaryNotReceived } =
+      values as Partial<CompleteFormValues>;
+    if (!Number(currentYearSalaryNotReceived)) {
+      return true;
+    }
+    return context.createError({
+      path: 'currentYearSalaryNotReceived',
+      message: t(
+        "Move this year's salary not received to Previous Year's Salary Not Received.",
+      ),
+    });
+  },
+});

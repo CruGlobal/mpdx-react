@@ -30,6 +30,7 @@ const defaultProps: GoalSettingsSectionProps = {
   visibleHeaders: ['John (Joining)', 'Jane (Senior)'],
   sharedHeader: 'John (Joining) & Jane (Senior)',
   attendee: null,
+  childcareOffered: true,
 };
 
 const TestComponent: React.FC<Partial<GoalSettingsSectionProps>> = (
@@ -97,5 +98,20 @@ describe('NsoInformationSection', () => {
     );
 
     expect(getByText('$1,234.50')).toBeInTheDocument();
+  });
+
+  it('hides Number Needing Childcare when the training does not offer childcare', () => {
+    const { getByRole, queryByRole, queryByText } = render(
+      <TestComponent childcareOffered={false} />,
+    );
+
+    expect(
+      queryByRole('spinbutton', { name: 'Number Needing Childcare' }),
+    ).not.toBeInTheDocument();
+    // The row label lives outside the field, so it has to go with it.
+    expect(queryByText('Number Needing Childcare')).not.toBeInTheDocument();
+    expect(
+      getByRole('spinbutton', { name: 'Support Raised for NSO' }),
+    ).toBeInTheDocument();
   });
 });

@@ -77,6 +77,7 @@ export const calculationToFormValues = (
     calc.creditCardDebtMonthlyPayment,
   ),
   otherExpenses: toNumberInput(calc.otherExpenses),
+  solidMonthlySupport: toNumberInput(calc.solidMonthlySupport),
 
   benefitsPlan: calc.benefitsPlan ?? MpdGoalBenefitsConstantPlanEnum.Select,
   healthcareDependentsCount: toNumberInput(calc.healthcareDependentsCount),
@@ -121,6 +122,8 @@ export const formValuesToAttributes = (
   const hasSpouse =
     values.maritalStatus === NewStaffQuestionnaireMaritalStatusEnum.Married;
   const seniorStaff = hasSpouse && !toBoolean(values.spouseJoining);
+  const seniorOnly = (value: number | '') =>
+    seniorStaff ? toNumberOrNull(value) : null;
 
   return {
     ...(includeIdentity && {
@@ -148,19 +151,11 @@ export const formValuesToAttributes = (
     spouseContribution403bPercentage: hasSpouse
       ? toNumberOrNull(values.spouseContribution403bPercentage)
       : null,
-    spouseMhaAmount: seniorStaff
-      ? toNumberOrNull(values.spouseMhaAmount)
-      : null,
+    spouseMhaAmount: seniorOnly(values.spouseMhaAmount),
 
-    staffConferenceTransfer: seniorStaff
-      ? toNumberOrNull(values.staffConferenceTransfer)
-      : null,
-    accountTransfers: seniorStaff
-      ? toNumberOrNull(values.accountTransfers)
-      : null,
-    advocacyTransfers: seniorStaff
-      ? toNumberOrNull(values.advocacyTransfers)
-      : null,
+    staffConferenceTransfer: seniorOnly(values.staffConferenceTransfer),
+    accountTransfers: seniorOnly(values.accountTransfers),
+    advocacyTransfers: seniorOnly(values.advocacyTransfers),
 
     geographicLocation: values.geographicLocation || null,
 
@@ -170,6 +165,7 @@ export const formValuesToAttributes = (
       values.creditCardDebtMonthlyPayment,
     ),
     otherExpenses: toNumberOrNull(values.otherExpenses),
+    solidMonthlySupport: toNumberOrNull(values.solidMonthlySupport),
 
     // Healthcare
     benefitsPlan: values.benefitsPlan || null,

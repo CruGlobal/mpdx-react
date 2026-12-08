@@ -5,6 +5,7 @@ import {
   UserPersonTypeEnum,
 } from 'src/graphql/types.generated';
 import {
+  HcmLoaded,
   SalaryCalculatorTestWrapper,
   SalaryCalculatorTestWrapperProps,
 } from '../../SalaryCalculatorTestWrapper';
@@ -29,6 +30,11 @@ describe('ApprovalProcessCard', () => {
         <TestComponent
           salaryRequestMock={{
             calculations: { effectiveCap: 30000 },
+            // Jane has reached her cap, so John may go over his
+            spouseCalculations: {
+              requestedYtdGross: 50000,
+              effectiveCap: 50000,
+            },
             progressiveApprovalTier: {
               tier: ProgressiveApprovalTierEnum.DivisionHead,
             },
@@ -50,11 +56,43 @@ If this is correct, please provide reasoning for why John's Salary should exceed
     });
   });
 
+  // MPDX-10360: the other spouse must reach their cap first, so there is nothing to approve yet
+  it('renders nothing while the other spouse is under their cap', async () => {
+    const { findByText, queryByRole } = render(
+      <SalaryCalculatorTestWrapper
+        salaryRequestMock={{
+          calculations: {
+            requestedGross: 80000,
+            requestedYtdGross: 80000,
+            effectiveCap: 75000,
+            combinedCap: 135000,
+          },
+          spouseCalculations: { requestedYtdGross: 40000, effectiveCap: 50000 },
+          progressiveApprovalTier: {
+            tier: ProgressiveApprovalTierEnum.DivisionHead,
+          },
+          progressiveApprovalTierReason:
+            ProgressiveApprovalTierReasonEnum.OverUserCap,
+        }}
+        // John asks for a raise
+        hcmUser={{ currentSalary: { grossSalaryAmount: 70000 } }}
+      >
+        <HcmLoaded />
+        <ApprovalProcessCard />
+      </SalaryCalculatorTestWrapper>,
+    );
+
+    expect(await findByText('HCM loaded')).toBeInTheDocument();
+    expect(queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   describe('spouse over cap', () => {
     it('renders status message and textfield', async () => {
       const { getByRole, getByTestId } = render(
         <TestComponent
           salaryRequestMock={{
+            // John has reached his cap, so Jane may go over hers
+            calculations: { requestedYtdGross: 50000, effectiveCap: 50000 },
             spouseCalculations: { effectiveCap: 30000 },
             progressiveApprovalTier: {
               tier: ProgressiveApprovalTierEnum.DivisionHead,
@@ -83,29 +121,52 @@ If this is correct, please provide reasoning for why Jane's Salary should exceed
         userPersonType: UserPersonTypeEnum.EmployeeStaffNonRmoSpouse,
       },
     };
-    const overCapMock = {
-      progressiveApprovalTier: {
-        tier: ProgressiveApprovalTierEnum.VicePresident,
-      },
-    };
 
-    it('renders nothing when the SOSA user is over their effective cap', async () => {
-      const { queryByRole } = render(
-        <TestComponent hcmUser={sosaUser} salaryRequestMock={overCapMock} />,
+    const renderSosa = (requestedYtdGross: number, hcmUser?: typeof sosaUser) =>
+      render(
+        <SalaryCalculatorTestWrapper
+          hasSpouse={false}
+          hcmUser={hcmUser}
+          salaryRequestMock={{
+            calculations: {
+              effectiveCap: 75000,
+              hardCap: 90000,
+              requestedYtdGross,
+            },
+            progressiveApprovalTier: {
+              tier: ProgressiveApprovalTierEnum.VicePresident,
+            },
+            progressiveApprovalTierReason:
+              ProgressiveApprovalTierReasonEnum.OverUserCap,
+          }}
+        >
+          <HcmLoaded />
+          <ApprovalProcessCard />
+        </SalaryCalculatorTestWrapper>,
       );
 
-      await waitFor(() =>
-        expect(queryByRole('textbox')).not.toBeInTheDocument(),
-      );
+    it('renders the card when the SOSA user is over their effective cap but within their hard cap', async () => {
+      const { findByText, getByRole } = renderSosa(82000, sosaUser);
+
+      expect(await findByText('HCM loaded')).toBeInTheDocument();
+      expect(
+        getByRole('textbox', { name: 'Additional info' }),
+      ).toBeInTheDocument();
     });
 
-    it('renders the card when the user is not SOSA, even if over cap', async () => {
-      const { findByRole } = render(
-        <TestComponent salaryRequestMock={overCapMock} />,
-      );
+    it('renders nothing when the SOSA user is over their hard cap', async () => {
+      const { findByText, queryByRole } = renderSosa(90001, sosaUser);
 
+      expect(await findByText('HCM loaded')).toBeInTheDocument();
+      expect(queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('renders the card when the user is not SOSA, even if over their hard cap', async () => {
+      const { findByText, getByRole } = renderSosa(90001);
+
+      expect(await findByText('HCM loaded')).toBeInTheDocument();
       expect(
-        await findByRole('textbox', { name: 'Additional info' }),
+        getByRole('textbox', { name: 'Additional info' }),
       ).toBeInTheDocument();
     });
   });

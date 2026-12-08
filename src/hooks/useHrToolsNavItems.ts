@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNewStaffQuestionnaireStatusQuery } from './NewStaffQuestionnaireStatus.generated';
-import { useAccountListId } from './useAccountListId';
 import { useDeveloperBypass } from './useDeveloperBypass';
+import { useHrToolsItemAccess } from './useHrToolsItemAccess';
 import { useIneligibleByGroup } from './useIneligibleByGroup';
 import { useNsGoalCalculatorAccess } from './useNsGoalCalculatorAccess';
+import { useNsoMpdQuestionnaireHidden } from './useNsoMpdQuestionnaireHidden';
 import { NavItems } from './useReportNavItems';
 import { useReportsDisabled } from './useReportsDisabled';
-import { useRequiredSession } from './useRequiredSession';
 
 export function useHrToolsNavItems(): {
   items: NavItems[];
@@ -19,7 +18,6 @@ export function useHrToolsNavItems(): {
     inSalaryCalcIneligibleGroup,
     inMhaIneligibleGroup,
     inMpdGoalCalcIneligibleGroup,
-    inNsGoalCalcIneligibleGroup,
     inPdsGoalCalcIneligibleGroup,
     inMpdSupervisorIneligibleGroup,
     inStaffAccountIneligibleGroup,
@@ -30,29 +28,9 @@ export function useHrToolsNavItems(): {
   const developerBypass = useDeveloperBypass();
   const { reportsDisabled } = useReportsDisabled();
   const { canUseNsGoalCalculator } = useNsGoalCalculatorAccess();
-  const { impersonating, isImpersonatorDeveloper } = useRequiredSession();
-  // Non-developer impersonators must never see the supervisor report (MPDX-10066).
-  // Applied outside the developerBypass filter because session.developer reflects
-  // the impersonated user, not the impersonator.
-  const blockedImpersonation = !!impersonating && !isImpersonatorDeveloper;
+  const canShowItem = useHrToolsItemAccess();
 
-  const accountListId = useAccountListId();
-
-  // Only new staff are ever offered the questionnaire, so nobody else pays for this query.
-  const {
-    data: questionnaireData,
-    loading: questionnaireLoading,
-    error: questionnaireError,
-  } = useNewStaffQuestionnaireStatusQuery({
-    variables: { accountListId },
-    skip: userLoading || inNsGoalCalcIneligibleGroup,
-  });
-  const questionnaire = questionnaireData?.newStaffQuestionnaire;
-  const hasQuestionnaireToFillIn = !!questionnaire && !questionnaire.completed;
-  // A failed query must not hide the path to paperwork new staff still owe
-  const hideQuestionnaire = questionnaireError
-    ? false
-    : questionnaireLoading || !hasQuestionnaireToFillIn;
+  const hideQuestionnaire = useNsoMpdQuestionnaireHidden();
 
   const items = useMemo(() => {
     if (userLoading) {
@@ -79,7 +57,7 @@ export function useHrToolsNavItems(): {
       {
         id: 'nsoMpdQuestionnaire',
         title: t('NSO MPD Questionnaire'),
-        hideItem: !canUseNsGoalCalculator || hideQuestionnaire,
+        hideItem: hideQuestionnaire,
       },
       {
         id: 'goalCalculator',
@@ -121,16 +99,13 @@ export function useHrToolsNavItems(): {
       },
     ]
       .filter((item) => developerBypass || !item.hideItem)
-      .filter(
-        (item) => !(item.id === 'mpdSupervisorReport' && blockedImpersonation),
-      );
+      .filter((item) => canShowItem(item.id));
   }, [
     t,
     inAsrIneligibleGroup,
     inSalaryCalcIneligibleGroup,
     inMhaIneligibleGroup,
     inMpdGoalCalcIneligibleGroup,
-    inNsGoalCalcIneligibleGroup,
     inPdsGoalCalcIneligibleGroup,
     inMpdSupervisorIneligibleGroup,
     inStaffAccountIneligibleGroup,
@@ -140,7 +115,7 @@ export function useHrToolsNavItems(): {
     hasNoStaffAccount,
     developerBypass,
     reportsDisabled,
-    blockedImpersonation,
+    canShowItem,
   ]);
 
   return { items, loading: userLoading };

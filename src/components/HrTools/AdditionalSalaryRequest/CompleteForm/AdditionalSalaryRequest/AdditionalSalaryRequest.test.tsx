@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useFormikContext } from 'formik';
 import { CompleteFormValues } from '../../AdditionalSalaryRequest';
@@ -9,6 +9,7 @@ import { AdditionalSalaryRequest } from './AdditionalSalaryRequest';
 
 interface TestWrapperProps {
   initialValues?: CompleteFormValues;
+  currentYearBackpayAllowed?: boolean;
 }
 
 // Exposes the total error so a test can wait for validation before asserting it is hidden
@@ -26,8 +27,12 @@ const SubmitButton: React.FC = () => {
 
 const TestWrapper: React.FC<TestWrapperProps> = ({
   initialValues = defaultCompleteFormValues,
+  currentYearBackpayAllowed,
 }) => (
-  <AdditionalSalaryRequestTestWrapper initialValues={initialValues}>
+  <AdditionalSalaryRequestTestWrapper
+    initialValues={initialValues}
+    currentYearBackpayAllowed={currentYearBackpayAllowed}
+  >
     <AdditionalSalaryRequest />
     <SubmitButton />
   </AdditionalSalaryRequestTestWrapper>
@@ -203,6 +208,82 @@ describe('AdditionalSalaryRequest', () => {
       userEvent.click(submit);
 
       expect(await findByText(message)).toBeInTheDocument();
+    });
+  });
+
+  describe('current-year backpay window', () => {
+    const note =
+      "Opens March 1, 2020. Put any 2019 short pay in Previous year's (2019) salary not received, below.";
+    const moveMessage =
+      "Move this amount to Previous Year's Salary Not Received. This year's salary not received can't be requested from 12/29 through the end of February.";
+    const currentYearName = /current year's .*salary not received/i;
+
+    it('grays out a $0 current-year field and describes it with the note', async () => {
+      const { getByRole } = render(
+        <TestWrapper currentYearBackpayAllowed={false} />,
+      );
+
+      const input = getByRole('textbox', { name: currentYearName });
+      await waitFor(() => expect(input).toBeDisabled());
+      expect(input).toHaveAccessibleDescription(note);
+    });
+
+    it('keeps a leftover amount editable and describes it with the move message', async () => {
+      const { getByRole } = render(
+        <TestWrapper
+          currentYearBackpayAllowed={false}
+          initialValues={{
+            ...defaultCompleteFormValues,
+            currentYearSalaryNotReceived: '1500',
+          }}
+        />,
+      );
+
+      const input = getByRole('textbox', { name: currentYearName });
+      await waitFor(() =>
+        expect(input).toHaveAccessibleDescription(moveMessage),
+      );
+      expect(input).toBeEnabled();
+    });
+
+    it('keeps the field error in the description next to the move message', async () => {
+      const { getByRole } = render(
+        <TestWrapper
+          currentYearBackpayAllowed={false}
+          initialValues={{
+            ...defaultCompleteFormValues,
+            currentYearSalaryNotReceived: '1500',
+          }}
+        />,
+      );
+
+      const input = getByRole('textbox', { name: currentYearName });
+      await waitFor(() =>
+        expect(input).toHaveAccessibleDescription(moveMessage),
+      );
+      // Typing drops the minus sign, so set the value directly
+      fireEvent.change(input, { target: { value: '-5' } });
+      fireEvent.blur(input);
+
+      await waitFor(() =>
+        expect(input).toHaveAccessibleDescription(
+          expect.stringMatching(/must be positive/),
+        ),
+      );
+      expect(input).toHaveAccessibleDescription(
+        expect.stringContaining(moveMessage),
+      );
+    });
+
+    it('leaves the field alone while the window is open', () => {
+      const { getByRole, queryByText } = render(
+        <TestWrapper currentYearBackpayAllowed />,
+      );
+
+      const input = getByRole('textbox', { name: currentYearName });
+      expect(input).toBeEnabled();
+      expect(input).not.toHaveAttribute('aria-describedby');
+      expect(queryByText(note)).not.toBeInTheDocument();
     });
   });
 });

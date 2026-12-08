@@ -3,11 +3,12 @@ import InfoIcon from '@mui/icons-material/Info';
 import {
   Grid,
   IconButton,
+  Link,
   MenuItem,
   TextField,
   Typography,
 } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useGoalCalculator } from 'src/components/HrTools/GoalCalculator/Shared/GoalCalculatorContext';
 import {
@@ -18,10 +19,44 @@ import { AutosaveTextField } from '../../Autosave/AutosaveTextField';
 import { useSaveField } from '../../Autosave/useSaveField';
 import { Contribution403bHelperPanel } from '../InformationHelperPanel/Contribution403bHelperPanel';
 
+// HR Hub home page, where staff find their payslips
+const hrHubLink = 'https://hr.cru.org';
+
 interface InformationCategoryFinancialFormProps {
   schema: yup.Schema;
   isSpouse?: boolean;
 }
+
+const FinancialFormIntro: React.FC<{ isSpouse?: boolean }> = ({ isSpouse }) => {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Typography variant="h6" gutterBottom>
+        {isSpouse
+          ? t("Spouse's Financial Information")
+          : t('Financial Information')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        {isSpouse
+          ? t('Review spouse financial details and settings here.')
+          : t('Review your financial details and settings here.')}
+      </Typography>
+      <Typography variant="body2" sx={{ mb: 3 }}>
+        {isSpouse
+          ? t("Find these amounts on your spouse's payslip.")
+          : t('Find these amounts on your payslip.')}{' '}
+        <Trans t={t}>
+          Go to{' '}
+          <Link href={hrHubLink} target="_blank" rel="noopener noreferrer">
+            hr.cru.org
+          </Link>
+          , click Pay, then My Payslips, then Payslip Preview.
+        </Trans>
+      </Typography>
+    </>
+  );
+};
 
 export const InformationCategoryFinancialForm: React.FC<
   InformationCategoryFinancialFormProps
@@ -35,19 +70,14 @@ export const InformationCategoryFinancialForm: React.FC<
 
   const saveField = useSaveField();
   const secaField = isSpouse ? 'spouseSecaExempt' : 'secaExempt';
+  // The global Apollo error link already shows and reports mutation errors.
+  // Catch them here so RUM doesn't also log an unhandled rejection.
+  const saveSeca = (value: string) =>
+    saveField({ [secaField]: value === 'true' }).catch(() => {});
 
   return (
     <>
-      <Typography variant="h6" gutterBottom>
-        {isSpouse
-          ? t("Spouse's Financial Information")
-          : t('Financial Information')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {isSpouse
-          ? t('Review spouse financial details and settings here.')
-          : t('Review your financial details and settings here.')}
-      </Typography>
+      <FinancialFormIntro isSpouse={isSpouse} />
       <Grid container spacing={3}>
         <Grid size={12}>
           <AutosaveTextField
@@ -57,8 +87,8 @@ export const InformationCategoryFinancialForm: React.FC<
             schema={schema}
             label={
               isSpouse
-                ? t('Spouse Net Paycheck Amount')
-                : t('Net Paycheck Amount')
+                ? t('Spouse Net Payment Per Paycheck')
+                : t('Net Payment Per Paycheck')
             }
             type="number"
             inputProps={{ min: 0, step: 0.01 }}
@@ -84,9 +114,7 @@ export const InformationCategoryFinancialForm: React.FC<
         <Grid size={12}>
           <TextField
             value={data?.goalCalculation[secaField]?.toString() ?? ''}
-            onChange={(event) => {
-              saveField({ [secaField]: event.target.value === 'true' });
-            }}
+            onChange={(event) => saveSeca(event.target.value)}
             fullWidth
             size="small"
             select
@@ -172,8 +200,8 @@ export const InformationCategoryFinancialForm: React.FC<
             schema={schema}
             label={
               isSpouse
-                ? t('Spouse MHA Amount Per Paycheck')
-                : t('MHA Amount Per Paycheck')
+                ? t('Spouse Housing Allowance (MHA) Per Paycheck')
+                : t('Housing Allowance (MHA) Per Paycheck')
             }
             type="number"
             inputProps={{ min: 0, step: 1 }}
