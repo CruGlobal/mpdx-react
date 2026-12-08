@@ -1,16 +1,25 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
-import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
+import { NewStaffQuestionnaireNsoHousingEnum } from 'src/graphql/types.generated';
+import {
+  NsoMpdQuestionnaireTestWrapper,
+  NsoMpdQuestionnaireTestWrapperProps,
+} from '../NsoMpdQuestionnaireTestWrapper';
 import { NsoDetails } from './NsoDetails';
 
 const mutationSpy = jest.fn();
 
-const TestComponent: React.FC<{ onCall?: MockLinkCallHandler }> = ({
-  onCall,
-}) => (
-  <NsoMpdQuestionnaireTestWrapper onCall={onCall}>
+const CHILDCARE_QUESTION =
+  'If you are a parent with children in Childcare, please enter how many.';
+
+const TestComponent: React.FC<
+  Pick<NsoMpdQuestionnaireTestWrapperProps, 'onCall' | 'newStaffQuestionnaire'>
+> = ({ onCall, newStaffQuestionnaire }) => (
+  <NsoMpdQuestionnaireTestWrapper
+    onCall={onCall}
+    newStaffQuestionnaire={newStaffQuestionnaire}
+  >
     <NsoDetails />
   </NsoMpdQuestionnaireTestWrapper>
 );
@@ -100,12 +109,15 @@ describe('NsoDetails', () => {
   });
 
   it('saves the childcare count as a number', async () => {
-    const { getByRole } = render(<TestComponent onCall={mutationSpy} />);
+    const { findByRole } = render(
+      <TestComponent
+        onCall={mutationSpy}
+        newStaffQuestionnaire={{ childcareChildrenCount: null }}
+      />,
+    );
 
     userEvent.type(
-      getByRole('spinbutton', {
-        name: 'If you are a parent with children in Childcare, please enter how many.',
-      }),
+      await findByRole('spinbutton', { name: CHILDCARE_QUESTION }),
       '3',
     );
     userEvent.tab();
@@ -135,17 +147,15 @@ describe('NsoDetails', () => {
     expect(getByRole('radio', { name: 'NSO' })).toBeInTheDocument();
   });
 
-  it('renders the special needs support and childcare fields', () => {
-    const { getByRole } = render(<TestComponent />);
+  it('renders the special needs support and childcare fields', async () => {
+    const { getByRole, findByRole } = render(<TestComponent />);
 
     expect(
-      getByRole('spinbutton', {
-        name: 'How much special needs support have you already received for NSO?',
-      }),
+      await findByRole('spinbutton', { name: CHILDCARE_QUESTION }),
     ).toBeInTheDocument();
     expect(
       getByRole('spinbutton', {
-        name: 'If you are a parent with children in Childcare, please enter how many.',
+        name: 'How much special needs support have you already received for NSO?',
       }),
     ).toBeInTheDocument();
   });
@@ -163,18 +173,16 @@ describe('NsoDetails', () => {
     ).toBeInTheDocument();
   });
 
-  it('accepts 0 in the numeric fields', () => {
-    const { getByRole, queryByText } = render(<TestComponent />);
+  it('accepts 0 in the numeric fields', async () => {
+    const { getByRole, findByRole, queryByText } = render(<TestComponent />);
 
     userEvent.type(
-      getByRole('spinbutton', {
-        name: 'How much special needs support have you already received for NSO?',
-      }),
+      await findByRole('spinbutton', { name: CHILDCARE_QUESTION }),
       '0',
     );
     userEvent.type(
       getByRole('spinbutton', {
-        name: 'If you are a parent with children in Childcare, please enter how many.',
+        name: 'How much special needs support have you already received for NSO?',
       }),
       '0',
     );
@@ -192,4 +200,38 @@ describe('NsoDetails', () => {
 
     expect(getByText('$')).toBeInTheDocument();
   });
+
+  it.each([
+    [false, 'hides'],
+    [true, 'shows'],
+  ])(
+    'with childcare offered %s, %s the childcare question',
+    async (childcareOffered) => {
+      const { getByRole, queryByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            nsoHousing: NewStaffQuestionnaireNsoHousingEnum.FamilyRoom,
+            childcareOffered,
+          }}
+        />,
+      );
+
+      // The saved housing answer shows once the questionnaire has loaded
+      await waitFor(() =>
+        expect(
+          getByRole('radio', {
+            name: 'Family with children in hotel/suite dorm room',
+          }),
+        ).toBeChecked(),
+      );
+      expect(
+        Boolean(queryByRole('spinbutton', { name: CHILDCARE_QUESTION })),
+      ).toBe(childcareOffered);
+      expect(
+        getByRole('spinbutton', {
+          name: 'How much special needs support have you already received for NSO?',
+        }),
+      ).toBeInTheDocument();
+    },
+  );
 });

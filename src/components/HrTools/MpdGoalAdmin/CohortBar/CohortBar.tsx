@@ -11,11 +11,14 @@ import {
 } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useTranslation } from 'react-i18next';
+import { ChildcareOfferedSwitch } from '../ChildcareOfferedSwitch/ChildcareOfferedSwitch';
 import {
   DynamicEditTrainingCostsModal,
   preloadEditTrainingCostsModal,
 } from '../EditTrainingCostsModal/DynamicEditTrainingCostsModal';
 import { useMpdGoalAdmin } from '../MpdGoalAdminContext';
+import { QuestionnaireDeadline } from '../QuestionnaireDeadline/QuestionnaireDeadline';
+import { QuestionnaireOpenSwitch } from '../QuestionnaireOpenSwitch/QuestionnaireOpenSwitch';
 import { TrainingCosts } from '../mpdGoalAdminHelpers';
 
 interface StatProps {
@@ -35,6 +38,25 @@ const Stat: React.FC<StatProps> = ({ label, children }) => (
     <Typography variant="body2">{children}</Typography>
   </Box>
 );
+
+/** The training's questionnaire switch, deadline and childcare switch. */
+const QuestionnaireStats: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Stat label={t('Questionnaire')}>
+        <QuestionnaireOpenSwitch />
+      </Stat>
+      <Stat label={t('Questionnaire Deadline')}>
+        <QuestionnaireDeadline />
+      </Stat>
+      <Stat label={t('Childcare')}>
+        <ChildcareOfferedSwitch />
+      </Stat>
+    </>
+  );
+};
 
 export const CohortBar: React.FC = () => {
   const { t } = useTranslation();
@@ -151,6 +173,7 @@ export const CohortBar: React.FC = () => {
           trainingCostLink
         )}
       </Stat>
+      <QuestionnaireStats />
       {trainingCostsOpen && (
         <DynamicEditTrainingCostsModal
           open

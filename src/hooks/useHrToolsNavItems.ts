@@ -1,11 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNewStaffQuestionnaireStatusQuery } from './NewStaffQuestionnaireStatus.generated';
-import { useAccountListId } from './useAccountListId';
 import { useDeveloperBypass } from './useDeveloperBypass';
 import { useHrToolsItemAccess } from './useHrToolsItemAccess';
 import { useIneligibleByGroup } from './useIneligibleByGroup';
 import { useNsGoalCalculatorAccess } from './useNsGoalCalculatorAccess';
+import { useNsoMpdQuestionnaireHidden } from './useNsoMpdQuestionnaireHidden';
 import { NavItems } from './useReportNavItems';
 import { useReportsDisabled } from './useReportsDisabled';
 
@@ -19,7 +18,6 @@ export function useHrToolsNavItems(): {
     inSalaryCalcIneligibleGroup,
     inMhaIneligibleGroup,
     inMpdGoalCalcIneligibleGroup,
-    inNsGoalCalcIneligibleGroup,
     inPdsGoalCalcIneligibleGroup,
     inMpdSupervisorIneligibleGroup,
     inStaffAccountIneligibleGroup,
@@ -32,23 +30,7 @@ export function useHrToolsNavItems(): {
   const { canUseNsGoalCalculator } = useNsGoalCalculatorAccess();
   const canShowItem = useHrToolsItemAccess();
 
-  const accountListId = useAccountListId();
-
-  // Only new staff are ever offered the questionnaire, so nobody else pays for this query.
-  const {
-    data: questionnaireData,
-    loading: questionnaireLoading,
-    error: questionnaireError,
-  } = useNewStaffQuestionnaireStatusQuery({
-    variables: { accountListId },
-    skip: userLoading || inNsGoalCalcIneligibleGroup,
-  });
-  const questionnaire = questionnaireData?.newStaffQuestionnaire;
-  const hasQuestionnaireToFillIn = !!questionnaire && !questionnaire.completed;
-  // A failed query must not hide the path to paperwork new staff still owe
-  const hideQuestionnaire = questionnaireError
-    ? false
-    : questionnaireLoading || !hasQuestionnaireToFillIn;
+  const hideQuestionnaire = useNsoMpdQuestionnaireHidden();
 
   const items = useMemo(() => {
     if (userLoading) {
@@ -75,7 +57,7 @@ export function useHrToolsNavItems(): {
       {
         id: 'nsoMpdQuestionnaire',
         title: t('NSO MPD Questionnaire'),
-        hideItem: !canUseNsGoalCalculator || hideQuestionnaire,
+        hideItem: hideQuestionnaire,
       },
       {
         id: 'goalCalculator',
@@ -124,7 +106,6 @@ export function useHrToolsNavItems(): {
     inSalaryCalcIneligibleGroup,
     inMhaIneligibleGroup,
     inMpdGoalCalcIneligibleGroup,
-    inNsGoalCalcIneligibleGroup,
     inPdsGoalCalcIneligibleGroup,
     inMpdSupervisorIneligibleGroup,
     inStaffAccountIneligibleGroup,

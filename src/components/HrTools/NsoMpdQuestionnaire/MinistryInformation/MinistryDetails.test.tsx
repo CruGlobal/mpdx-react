@@ -5,10 +5,18 @@ import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { MinistryDetails } from './MinistryDetails';
 
-const TestComponent: React.FC<{ onCall?: MockLinkCallHandler }> = ({
-  onCall,
-}) => (
-  <NsoMpdQuestionnaireTestWrapper onCall={onCall}>
+type WrapperProps = React.ComponentProps<typeof NsoMpdQuestionnaireTestWrapper>;
+
+const TestComponent: React.FC<{
+  onCall?: MockLinkCallHandler;
+  newStaffQuestionnaire?: WrapperProps['newStaffQuestionnaire'];
+  ministries?: WrapperProps['ministries'];
+}> = ({ onCall, newStaffQuestionnaire, ministries }) => (
+  <NsoMpdQuestionnaireTestWrapper
+    onCall={onCall}
+    newStaffQuestionnaire={newStaffQuestionnaire}
+    ministries={ministries}
+  >
     <MinistryDetails />
   </NsoMpdQuestionnaireTestWrapper>
 );
@@ -38,6 +46,39 @@ describe('MinistryDetails', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it('tells staff without a final placement to answer with their best guess', () => {
+    const { getByText } = render(<TestComponent />);
+
+    expect(
+      getByText("No final placement yet? That's okay."),
+    ).toBeInTheDocument();
+    expect(
+      getByText(
+        'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['locked', { locked: true }],
+    ['submitted', { completed: true }],
+  ])(
+    'hides the best-guess box when the questionnaire is %s',
+    async (_, newStaffQuestionnaire) => {
+      const { getByRole, queryByText } = render(
+        <TestComponent newStaffQuestionnaire={newStaffQuestionnaire} />,
+      );
+
+      const location = getByRole('textbox', {
+        name: 'What city is your expected ministry assignment in?',
+      });
+      await waitFor(() => expect(location).toBeDisabled());
+      expect(
+        queryByText("No final placement yet? That's okay."),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it('marks the location field as required', () => {
     const { getByRole } = render(<TestComponent />);
@@ -74,6 +115,46 @@ describe('MinistryDetails', () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows Campus Ministry's Field and Office with their long labels but saves the OneApp name", async () => {
+    const mutationSpy = jest.fn();
+    const { getByRole, findByRole } = render(
+      <TestComponent
+        onCall={mutationSpy}
+        ministries={[
+          {
+            name: 'Campus Ministry',
+            children: [{ name: 'Field' }, { name: 'Office' }],
+          },
+        ]}
+      />,
+    );
+
+    const ministryCombobox = getByRole('combobox', {
+      name: 'What ministry are you expecting to serve with?',
+    });
+    await waitFor(() =>
+      expect(ministryCombobox).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    userEvent.click(ministryCombobox);
+
+    expect(
+      await findByRole('option', { name: 'Office (Capacity)' }),
+    ).toBeInTheDocument();
+    userEvent.click(getByRole('option', { name: 'Field (Campus Ministry)' }));
+
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNewStaffQuestionnaire',
+        {
+          input: {
+            accountListId: 'account-list-1',
+            attributes: { ministryName: 'Field' },
+          },
+        },
+      ),
+    );
+  });
+
   it('disables the ministry select while the OneApp list loads', () => {
     const { getByRole } = render(<TestComponent />);
 
@@ -101,18 +182,41 @@ describe('MinistryDetails', () => {
     expect(getByRole('option', { name: 'Miami, FL' })).toBeInTheDocument();
   });
 
-  it('offers Field and Office assignment types', () => {
+  it('leaves international locations out of the nearest-city options', async () => {
+    const { findByRole, queryByRole } = render(<TestComponent />);
+
+    const cityCombobox = await findByRole('combobox', {
+      name: 'Is your ministry assignment location within 50 miles of one of these cities?',
+    });
+    await waitFor(() =>
+      expect(cityCombobox).not.toHaveAttribute('aria-disabled', 'true'),
+    );
+    userEvent.click(cityCombobox);
+
+    expect(
+      await findByRole('option', { name: 'Atlanta, GA' }),
+    ).toBeInTheDocument();
+    expect(
+      queryByRole('option', { name: 'Singapore' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers Field (Campus Ministry) and Office (Capacity) assignment types', () => {
     const { getByRole } = render(<TestComponent />);
 
-    expect(getByRole('radio', { name: 'Field' })).toBeInTheDocument();
-    expect(getByRole('radio', { name: 'Office' })).toBeInTheDocument();
+    expect(
+      getByRole('radio', { name: 'Field (Campus Ministry)' }),
+    ).toBeInTheDocument();
+    expect(
+      getByRole('radio', { name: 'Office (Capacity)' }),
+    ).toBeInTheDocument();
   });
 
   it('saves FIELD when the field assignment is chosen', async () => {
     const mutationSpy = jest.fn();
     const { getByRole } = render(<TestComponent onCall={mutationSpy} />);
 
-    userEvent.click(getByRole('radio', { name: 'Field' }));
+    userEvent.click(getByRole('radio', { name: 'Field (Campus Ministry)' }));
 
     await waitFor(() =>
       expect(mutationSpy).toHaveGraphqlOperation(
@@ -174,5 +278,22 @@ describe('MinistryDetails', () => {
         name: 'What ministry are you expecting to serve with?',
       }),
     ).toHaveAttribute('aria-disabled', 'true');
+  });
+  it('disables the city field once the questionnaire is submitted', async () => {
+    const { getByRole } = render(
+      <NsoMpdQuestionnaireTestWrapper
+        newStaffQuestionnaire={{ completed: true }}
+      >
+        <MinistryDetails />
+      </NsoMpdQuestionnaireTestWrapper>,
+    );
+
+    await waitFor(() =>
+      expect(
+        getByRole('textbox', {
+          name: 'What city is your expected ministry assignment in?',
+        }),
+      ).toBeDisabled(),
+    );
   });
 });

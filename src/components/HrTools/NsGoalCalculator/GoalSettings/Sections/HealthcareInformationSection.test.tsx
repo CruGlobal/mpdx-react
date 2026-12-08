@@ -22,6 +22,7 @@ const defaultProps: GoalSettingsSectionProps = {
   visibleHeaders: ['John (Joining)', 'Jane (Senior)'],
   sharedHeader: 'John (Joining) & Jane (Senior)',
   attendee: null,
+  childcareOffered: true,
 };
 
 // The API's display names differ from the app's labels, so the test can tell

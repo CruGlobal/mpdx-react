@@ -54,7 +54,7 @@ describe('Summary', () => {
       />,
     );
     expect(
-      await findByRole('rowheader', { name: "Spouse's requested MHA" }),
+      await findByRole('rowheader', { name: "Spouse's annual requested MHA" }),
     ).toBeInTheDocument();
   });
 

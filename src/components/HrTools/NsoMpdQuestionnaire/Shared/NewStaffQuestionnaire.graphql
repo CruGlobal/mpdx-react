@@ -18,10 +18,18 @@ fragment NewStaffInformationFields on NewStaffQuestionnaire {
 fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   id
   updatedAt
+  completed
+  completedAt
+  deadline
+  locked
+  trainingName
+  trainingStartDate
+  viewerIsStaffMember
   accountTransfers
   assignmentType
   carLoanMonthlyPayment
   childcareChildrenCount
+  childcareOffered
   creditCardDebtMonthlyPayment
   geographicLocation
   healthcareDependentsCount

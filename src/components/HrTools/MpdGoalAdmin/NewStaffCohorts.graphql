@@ -27,6 +27,9 @@ query NewStaffCohorts($after: String) {
       goalsSentAt
       hasTrainingCosts
       goalsSentAt
+      questionnaireOpen
+      childcareOffered
+      questionnaireDeadline
       canRunAndSend
       runAndSendBlockers
       ...CohortTrainingCosts
@@ -51,6 +54,9 @@ query NewStaffCohortAttendees($cohortId: ID!, $search: String, $after: String) {
         subministry
         goalStatus
         goalSentAt
+        questionnaireState
+        questionnaireLocked
+        questionnaireReopenedAt
         coordinators
         coach {
           id

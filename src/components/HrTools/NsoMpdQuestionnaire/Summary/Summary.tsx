@@ -11,16 +11,71 @@ import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NsoMpdQuestionnaireLayout } from '../Shared/NsoMpdQuestionnaireLayout';
 import { QuestionnaireActionButton } from '../Shared/QuestionnaireActionButton';
 import { getIncompleteSteps } from '../Shared/stepCompletion';
+import { SubmittedNotice } from './SubmittedNotice';
 import { SummarySection } from './SummarySection';
-import { useSummarySections } from './useSummarySections';
+import { SummarySectionData, useSummarySections } from './useSummarySections';
+
+const SummaryIntro: React.FC<{
+  readOnly: boolean;
+  completed: boolean;
+}> = ({ readOnly, completed }) => {
+  const { t } = useTranslation();
+
+  // Locked by the deadline before submitting: the layout's deadline notice says so
+  if (readOnly && !completed) {
+    return null;
+  }
+  if (readOnly) {
+    return <SubmittedNotice />;
+  }
+
+  return (
+    <Typography variant="body1">
+      {t(
+        'Please review your information below, then select Submit to finish. Once submitted, you will be redirected to the dashboard and will not be able to make any further changes.',
+      )}
+    </Typography>
+  );
+};
+
+const MissingInfoAlert: React.FC<{
+  sections: SummarySectionData[];
+  onSelect: (step: SummarySectionData['step']) => void;
+}> = ({ sections, onSelect }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
+      {t('Your form is missing information.')}
+      <ul>
+        {sections.map((section) => (
+          <li key={section.step}>
+            <Link
+              component="button"
+              type="button"
+              onClick={() => onSelect(section.step)}
+            >
+              {section.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
+};
 
 export const Summary: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const { enqueueSnackbar } = useSnackbar();
   const accountListId = useAccountListId();
-  const { questionnaire, handleStepChange, handleBack, completeQuestionnaire } =
-    useNsoMpdQuestionnaire();
+  const {
+    questionnaire,
+    readOnly,
+    handleStepChange,
+    handleBack,
+    completeQuestionnaire,
+  } = useNsoMpdQuestionnaire();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const sections = useSummarySections();
@@ -39,6 +94,10 @@ export const Summary: React.FC = () => {
 
   // Complete the questionnaire, then redirect to the dashboard on success.
   const handleSubmit = async () => {
+    // A spouse may have submitted since this dialog opened
+    if (readOnly) {
+      return;
+    }
     await completeQuestionnaire();
 
     if (geographicLocationChanged) {
@@ -72,11 +131,10 @@ export const Summary: React.FC = () => {
       <Box mx={4} my={2}>
         <Stack spacing={2}>
           <Typography variant="h5">{t('Summary')}</Typography>
-          <Typography variant="body1">
-            {t(
-              'Please review your information below, then select Submit to finish. Once submitted, you will be redirected to the dashboard and will not be able to make any further changes.',
-            )}
-          </Typography>
+          <SummaryIntro
+            readOnly={readOnly}
+            completed={!!questionnaire?.completed}
+          />
         </Stack>
         <Divider sx={{ mx: -4, my: 4 }} />
         <Stack spacing={4}>
@@ -85,40 +143,35 @@ export const Summary: React.FC = () => {
               key={section.title}
               title={section.title}
               rows={section.rows}
-              onEdit={() => handleStepChange(section.step)}
+              onEdit={
+                readOnly ? undefined : () => handleStepChange(section.step)
+              }
             />
           ))}
         </Stack>
       </Box>
 
-      {!canSubmit && (
-        <Alert severity="error" sx={{ mx: 4, '& ul': { m: 0, pl: 3 } }}>
-          {t('Your form is missing information.')}
-          <ul>
-            {incompleteSections.map((section) => (
-              <li key={section.step}>
-                <Link
-                  component="button"
-                  type="button"
-                  onClick={() => handleStepChange(section.step)}
-                >
-                  {section.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Alert>
+      {!readOnly && !canSubmit && (
+        <MissingInfoAlert
+          sections={incompleteSections}
+          onSelect={handleStepChange}
+        />
       )}
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
-        <BackButton onClick={handleBack} />
-        <QuestionnaireActionButton
-          onClick={() => setConfirmOpen(true)}
-          disabled={!canSubmit}
-        >
-          {t('Submit')}
-        </QuestionnaireActionButton>
-      </Stack>
+      {/* Once submitted, the step icons are enough to read the answers */}
+      {!questionnaire?.completed && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mx={4}>
+          <BackButton onClick={handleBack} />
+          {!readOnly && (
+            <QuestionnaireActionButton
+              onClick={() => setConfirmOpen(true)}
+              disabled={!canSubmit}
+            >
+              {t('Submit')}
+            </QuestionnaireActionButton>
+          )}
+        </Stack>
+      )}
 
       <Confirmation
         isOpen={confirmOpen}

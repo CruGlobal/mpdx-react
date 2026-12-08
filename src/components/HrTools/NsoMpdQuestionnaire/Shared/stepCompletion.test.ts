@@ -21,6 +21,8 @@ const completeSingle: Questionnaire = {
   id: 'questionnaire-1',
   personNumber: '000123456',
   updatedAt: '2026-01-01T00:00:00Z',
+  completed: false,
+  locked: false,
   maritalStatus: NewStaffQuestionnaireMaritalStatusEnum.Single,
   variant: NewStaffQuestionnaireVariantEnum.SingleMarried,
   phoneNumber: '(305) 000-1111',
@@ -35,6 +37,7 @@ const completeSingle: Questionnaire = {
   nsoSessions: NewStaffQuestionnaireNsoSessionsEnum.Nso,
   nsoSpecialNeedsSupportReceived: 0,
   childcareChildrenCount: 0,
+  childcareOffered: true,
 };
 
 describe('getCompletionPercentage', () => {
@@ -182,5 +185,34 @@ describe('getIncompleteSteps', () => {
         healthcareDependentsCount: null,
       }),
     ).toEqual([]);
+  });
+});
+
+describe('childcare question', () => {
+  const nsoStep = NsoMpdQuestionnaireStepEnum.NsoInformation;
+
+  it('completes the NSO step without a count when the training does not offer childcare', () => {
+    const notOffered: Questionnaire = {
+      ...completeSingle,
+      childcareOffered: false,
+      childcareChildrenCount: null,
+    };
+
+    expect(isStepComplete(nsoStep, notOffered)).toBe(true);
+    expect(getIncompleteSteps(notOffered)).toEqual([]);
+    expect(getCompletionPercentage(notOffered)).toBe(100);
+  });
+
+  it('needs a count when the training offers childcare, and 0 counts', () => {
+    const offered: Questionnaire = {
+      ...completeSingle,
+      childcareOffered: true,
+      childcareChildrenCount: null,
+    };
+
+    expect(getIncompleteSteps(offered)).toEqual([nsoStep]);
+    expect(
+      isStepComplete(nsoStep, { ...offered, childcareChildrenCount: 0 }),
+    ).toBe(true);
   });
 });

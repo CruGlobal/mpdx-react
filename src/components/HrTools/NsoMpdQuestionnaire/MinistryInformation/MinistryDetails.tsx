@@ -1,11 +1,21 @@
 import React, { useMemo } from 'react';
 import LocationOn from '@mui/icons-material/LocationOn';
 import MuseumSharp from '@mui/icons-material/MuseumSharp';
-import { CircularProgress, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  AlertTitle,
+  CircularProgress,
+  Stack,
+  TextField,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
+import { GoalCalculationRole } from 'src/graphql/types.generated';
+import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
 import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
+import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { LabeledField } from '../Shared/LabeledField';
+import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { RadioQuestion } from '../Shared/RadioQuestion';
 import { SelectQuestion } from '../Shared/SelectQuestion';
 import { useQuestionnaireAutoSave } from '../Shared/useQuestionnaireAutoSave';
@@ -13,12 +23,17 @@ import { useOneAppMinistries } from './useOneAppMinistries';
 
 export const MinistryDetails: React.FC = () => {
   const { t } = useTranslation();
+  const { readOnly } = useNsoMpdQuestionnaire();
   const { goalGeographicConstantMap, loading } = useGoalCalculatorConstants();
   const { ministries, loading: ministriesLoading } = useOneAppMinistries();
   const ministriesUnavailable = !ministriesLoading && ministries.length === 0;
 
+  // The questionnaire is for US assignments only
   const cities = useMemo(
-    () => Array.from(goalGeographicConstantMap.keys()),
+    () =>
+      Array.from(goalGeographicConstantMap.keys()).filter(
+        isUsGeographicLocation,
+      ),
     [goalGeographicConstantMap],
   );
 
@@ -54,6 +69,15 @@ export const MinistryDetails: React.FC = () => {
 
   return (
     <Stack spacing={4}>
+      {!readOnly && (
+        <Alert severity="info">
+          <AlertTitle>{t("No final placement yet? That's okay.")}</AlertTitle>
+          {t(
+            'Answer with your requested assignment as your best guess. We will get your final placements shortly before the MPD training and you can update it at that time.',
+          )}
+        </Alert>
+      )}
+
       <SelectQuestion
         fieldName="ministryName"
         schema={schema}
@@ -68,7 +92,7 @@ export const MinistryDetails: React.FC = () => {
         }
         options={ministries.map((ministry) => ({
           value: ministry.name,
-          label: ministry.name,
+          label: ministry.label,
         }))}
       />
 
@@ -76,6 +100,7 @@ export const MinistryDetails: React.FC = () => {
         label={t('What city is your expected ministry assignment in?')}
         required
         error={locationError}
+        disabled={locationFieldProps.disabled}
         helperText={locationHelperText}
       >
         {(aria) => (
@@ -111,8 +136,14 @@ export const MinistryDetails: React.FC = () => {
         row
         label={t('What type of assignment are you expecting?')}
         options={[
-          { value: 'FIELD', label: t('Field') },
-          { value: 'OFFICE', label: t('Office') },
+          {
+            value: GoalCalculationRole.Field,
+            label: getLocalizedRole(t, GoalCalculationRole.Field),
+          },
+          {
+            value: GoalCalculationRole.Office,
+            label: getLocalizedRole(t, GoalCalculationRole.Office),
+          },
         ]}
       />
     </Stack>

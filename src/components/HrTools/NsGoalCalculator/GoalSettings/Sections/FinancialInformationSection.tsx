@@ -3,6 +3,7 @@ import { Box, SxProps, Theme, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 import { useFormikContext } from 'formik';
 import { useTranslation } from 'react-i18next';
+import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
 import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
 import { useFormatters } from '../../../Shared/useFormatters';
 import { GoalSettingsNumberField } from '../Fields/GoalSettingsNumberField';
@@ -11,6 +12,35 @@ import { ColumnHeaderRow, FieldRow, Section } from '../GoalSettingsLayout';
 import { useGoalSettingsPreview } from '../GoalSettingsPreviewContext';
 import { GoalSettingsFormValues } from '../goalSettingsFormValues';
 import { GoalSettingsSectionProps } from '../goalSettingsSectionProps';
+
+// Household-level amounts, so the fields carry no person name
+const HouseholdTransferRows: React.FC = () => {
+  const { t } = useTranslation();
+  const seniorStaffOnly = t('Senior Staff Only');
+
+  return (
+    <>
+      <FieldRow
+        label={t('Staff Conference Transfer')}
+        helperText={seniorStaffOnly}
+      >
+        <GoalSettingsNumberField
+          name="staffConferenceTransfer"
+          label={t('Staff Conference Transfer')}
+          adornment="currency"
+        />
+      </FieldRow>
+
+      <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
+        <GoalSettingsNumberField
+          name="accountTransfers"
+          label={t('Account Transfers')}
+          adornment="currency"
+        />
+      </FieldRow>
+    </>
+  );
+};
 
 export const FinancialInformationSection: React.FC<
   GoalSettingsSectionProps
@@ -43,10 +73,10 @@ export const FinancialInformationSection: React.FC<
 
   const geographicLocationOptions = useMemo<SelectOption[]>(
     () =>
-      Array.from(goalGeographicConstantMap.keys(), (location) => ({
-        value: location,
-        label: location,
-      })),
+      // New staff goals are for US assignments only
+      Array.from(goalGeographicConstantMap.keys())
+        .filter(isUsGeographicLocation)
+        .map((location) => ({ value: location, label: location })),
     [goalGeographicConstantMap],
   );
 
@@ -129,27 +159,6 @@ export const FinancialInformationSection: React.FC<
             />
           </FieldRow>
 
-          <FieldRow
-            label={t('Staff Conference Transfer')}
-            helperText={seniorStaffOnly}
-          >
-            <GoalSettingsNumberField
-              name="staffConferenceTransfer"
-              label={t('Staff Conference Transfer')}
-              personName={primaryName}
-              adornment="currency"
-            />
-          </FieldRow>
-
-          <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
-            <GoalSettingsNumberField
-              name="accountTransfers"
-              label={t('Account Transfers')}
-              personName={primaryName}
-              adornment="currency"
-            />
-          </FieldRow>
-
           <FieldRow label={t('Advocacy')} helperText={seniorStaffOnly}>
             <GoalSettingsNumberField
               name="advocacyTransfers"
@@ -162,6 +171,8 @@ export const FinancialInformationSection: React.FC<
       )}
 
       <ColumnHeaderRow columns={[sharedHeader]} />
+
+      {seniorStaff && <HouseholdTransferRows />}
 
       <FieldRow
         label={t('Geographic Location')}
