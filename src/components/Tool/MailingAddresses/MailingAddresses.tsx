@@ -85,7 +85,13 @@ export const MailingAddresses: React.FC<Props> = ({ accountListId }) => {
         onChange={handleTabChange}
         variant="fullWidth"
         slotProps={{ indicator: { sx: { display: 'none' } } }}
-        sx={{ '& .MuiTabs-flexContainer': { gap: 1, alignItems: 'flex-end' } }}
+        sx={{
+          // MUI clips the tabs, which would hide the selected tab's overlap.
+          // The scroller's overflow is an inline style, so it needs !important.
+          overflow: 'visible',
+          '& .MuiTabs-scroller': { overflow: 'visible !important' },
+          '& .MuiTabs-flexContainer': { gap: 1, alignItems: 'flex-end' },
+        }}
       >
         <Tab
           label={
