@@ -256,6 +256,60 @@ describe('UserTypeAccess', () => {
     expect(await findByText('Test Content')).toBeInTheDocument();
   });
 
+  describe('MPD Supervisor gate for any user group', () => {
+    it.each([
+      ['Non-Cru', UserTypeEnum.NonCru],
+      ['Cru Global Staff', UserTypeEnum.GlobalStaff],
+    ])(
+      'should render child component for a %s user who supervises staff',
+      async (_label, userType) => {
+        const { findByText } = render(
+          <TestComponent
+            userType={userType}
+            requireUserGroups={RequiredUserGroupEnum.MpdSupervisor}
+            supervisesStaff
+          />,
+        );
+
+        expect(await findByText('Test Content')).toBeInTheDocument();
+      },
+    );
+
+    it('should render LimitedAccess for a Non-Cru user who supervises no staff', async () => {
+      const { findByText } = render(
+        <TestComponent
+          userType={UserTypeEnum.NonCru}
+          requireUserGroups={RequiredUserGroupEnum.MpdSupervisor}
+          supervisesStaff={false}
+        />,
+      );
+
+      expect(
+        await findByText(
+          /our records show that you do not supervise any staff/i,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('should keep the user type check on other gates for a Non-Cru supervisor', async () => {
+      const { findByRole, queryByText } = render(
+        <TestComponent
+          userType={UserTypeEnum.NonCru}
+          requireUserGroups={RequiredUserGroupEnum.StaffAccount}
+          usStaffGroup={UsStaffGroupEnum.SeniorStaff}
+          supervisesStaff
+        />,
+      );
+
+      expect(
+        await findByRole('heading', {
+          name: 'Access to this feature is limited.',
+        }),
+      ).toBeInTheDocument();
+      expect(queryByText('Test Content')).not.toBeInTheDocument();
+    });
+  });
+
   it('should render LimitedAccess when the user may not open the admin table', async () => {
     const { findByRole } = render(
       <TestComponent
