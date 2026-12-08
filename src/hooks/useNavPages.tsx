@@ -2,10 +2,7 @@ import { LinkProps } from 'next/link';
 import { ReactElement, useMemo } from 'react';
 import CompassIcon from '@mui/icons-material/Explore';
 import { useTranslation } from 'react-i18next';
-import { useGetUserQuery } from 'src/components/User/GetUser.generated';
-import { UserTypeEnum } from 'src/graphql/types.generated';
 import { useAccountListId } from 'src/hooks/useAccountListId';
-import { useDeveloperBypass } from './useDeveloperBypass';
 import { useHrToolsNavItems } from './useHrToolsNavItems';
 import { useReportNavItems } from './useReportNavItems';
 import { useSettingsNavItems } from './useSettingsNavItems';
@@ -51,16 +48,6 @@ export interface NavPage {
 export function useNavPages(coachingAccountCount: boolean, isSearch = false) {
   const accountListId = useAccountListId();
   const { t } = useTranslation();
-  const { data } = useGetUserQuery();
-
-  const userType = data?.user.userType;
-  const developerBypass = useDeveloperBypass();
-  const canSeeHrTools =
-    userType === UserTypeEnum.UsStaff ||
-    userType === UserTypeEnum.HybridStaff ||
-    !!data?.user.supervisesStaff ||
-    developerBypass;
-
   const reportItems = useReportNavItems();
   const toolsItems = useToolsNavItems();
   const settingsItems = useSettingsNavItems();
@@ -121,10 +108,7 @@ export function useNavPages(coachingAccountCount: boolean, isSearch = false) {
           showInSearchDialog: true,
         })),
         showInNav: true,
-        hideTab:
-          (!!data && !canSeeHrTools) ||
-          hrToolsLoading ||
-          hrToolsItems.length === 0,
+        hideTab: hrToolsLoading || hrToolsItems.length === 0,
       },
       {
         id: 'mpdx-tools-page',
@@ -192,8 +176,6 @@ export function useNavPages(coachingAccountCount: boolean, isSearch = false) {
     settingsItems,
     hrToolsItems,
     hrToolsLoading,
-    canSeeHrTools,
-    data,
   ]);
 
   const navPages = useMemo(

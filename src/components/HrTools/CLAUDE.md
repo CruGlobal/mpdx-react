@@ -16,7 +16,7 @@ here is load-bearing.
 There is **no** shared HrTools layout, index, or barrel component. Each tool is
 exposed only through its own `pages/accountLists/[accountListId]/hrTools/<slug>`
 entry, and the nav group `'hr-tools-page'` in `src/hooks/useNavPages.tsx`
-(visibility-gated on `canSeeHrTools`, among other `hideTab` conditions).
+(shown whenever `useHrToolsNavItems` returns any item).
 Cross-tool cohesion comes only from that nav group plus the shared wizard
 framework below.
 
@@ -40,11 +40,11 @@ query (`User/GetUser.graphql`). This is UX gating, **not** the security
 boundary — every HrTools operation (query and mutation) requires auth
 server-side, and resolvers scope data to the user's own account lists.
 
-- **Layer 1 — user type (whole tab):** `canSeeHrTools` in `useNavPages.tsx`
-  shows the group only for `userType` `UsStaff`/`HybridStaff` (plus
-  `reportsDisabled` + `developerBypass`). Hybrid staff are US-payroll global staff.
-  It also shows for anyone with `supervisesStaff`, whatever their user type;
-  outside US/Hybrid, `useHrToolsNavItems` keeps only MpdSupervisorReport.
+- **Layer 1 — user type:** `useHrToolsItemAccess` holds the rule. `userType`
+  `UsStaff`/`HybridStaff` get every tool they qualify for; anyone else gets only
+  MpdSupervisorReport (`developerBypass` lifts this). Hybrid staff are US-payroll
+  global staff. The tab in `useNavPages.tsx` shows whenever `useHrToolsNavItems`
+  returns any item.
 - **Layer 2 — US staff group (per tool):** each tool gates on `usStaffGroup` /
   `spouseUsStaffGroup` via `useIneligibleByGroup.ts` (nav) **and** a page-level
   `UserTypeAccess` guard. The group is resolved server-side from HCM; the client

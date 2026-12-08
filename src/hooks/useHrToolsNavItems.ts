@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isUsStaffLike } from 'src/components/Shared/UserTypeAccess/UserTypeAccess';
 import { useNewStaffQuestionnaireStatusQuery } from './NewStaffQuestionnaireStatus.generated';
 import { useAccountListId } from './useAccountListId';
 import { useDeveloperBypass } from './useDeveloperBypass';
+import { useHrToolsItemAccess } from './useHrToolsItemAccess';
 import { useIneligibleByGroup } from './useIneligibleByGroup';
 import { useNsGoalCalculatorAccess } from './useNsGoalCalculatorAccess';
 import { NavItems } from './useReportNavItems';
 import { useReportsDisabled } from './useReportsDisabled';
-import { useRequiredSession } from './useRequiredSession';
 
 export function useHrToolsNavItems(): {
   items: NavItems[];
@@ -26,19 +25,12 @@ export function useHrToolsNavItems(): {
     inStaffAccountIneligibleGroup,
     canViewNewStaffCohorts,
     hasNoStaffAccount,
-    userType,
     userLoading,
   } = useIneligibleByGroup();
   const developerBypass = useDeveloperBypass();
   const { reportsDisabled } = useReportsDisabled();
   const { canUseNsGoalCalculator } = useNsGoalCalculatorAccess();
-  const { impersonating, isImpersonatorDeveloper } = useRequiredSession();
-  // Non-developer impersonators must never see the supervisor report (MPDX-10066).
-  // Applied outside the developerBypass filter because session.developer reflects
-  // the impersonated user, not the impersonator.
-  const blockedImpersonation = !!impersonating && !isImpersonatorDeveloper;
-  // Outside US/Hybrid staff, supervisors get only the supervisor report
-  const supervisorReportOnly = !isUsStaffLike(userType) && !developerBypass;
+  const canShowItem = useHrToolsItemAccess();
 
   const accountListId = useAccountListId();
 
@@ -125,12 +117,7 @@ export function useHrToolsNavItems(): {
       },
     ]
       .filter((item) => developerBypass || !item.hideItem)
-      .filter(
-        (item) => !supervisorReportOnly || item.id === 'mpdSupervisorReport',
-      )
-      .filter(
-        (item) => !(item.id === 'mpdSupervisorReport' && blockedImpersonation),
-      );
+      .filter((item) => canShowItem(item.id));
   }, [
     t,
     inAsrIneligibleGroup,
@@ -147,8 +134,7 @@ export function useHrToolsNavItems(): {
     hasNoStaffAccount,
     developerBypass,
     reportsDisabled,
-    blockedImpersonation,
-    supervisorReportOnly,
+    canShowItem,
   ]);
 
   return { items, loading: userLoading };
