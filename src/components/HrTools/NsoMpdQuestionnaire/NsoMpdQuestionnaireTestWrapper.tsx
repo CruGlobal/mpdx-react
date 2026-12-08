@@ -1,4 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
+import { GraphQLError } from 'graphql';
 import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
 import { merge } from 'lodash';
 import { SnackbarProvider } from 'notistack';
@@ -26,6 +27,8 @@ export const newStaffQuestionnaireMock: DeepPartial<
   completedAt: null,
   deadline: null,
   locked: false,
+  trainingName: null,
+  trainingStartDate: null,
   viewerIsStaffMember: null,
   personNumber: '000123456',
   firstName: 'John',
@@ -43,6 +46,9 @@ export const newStaffQuestionnaireMock: DeepPartial<
   studentLoanMonthlyPayment: null,
   carLoanMonthlyPayment: null,
   creditCardDebtMonthlyPayment: null,
+  solidMonthlySupportOverridden: false,
+  // Most tests cover a Summer training, where the childcare question shows
+  childcareOffered: true,
 };
 
 type MinistryMock = { name: string; children: { name: string }[] };
@@ -72,6 +78,15 @@ export interface NsoMpdQuestionnaireTestWrapperProps {
   accountGeographicLocation?: string | null;
   /** The signed-in viewer's HR staff group. Defaults to New Staff. */
   usStaffGroup?: UsStaffGroupEnum;
+  /**
+   * The 14 Month Report amount, the error the report raises, or a promise of the amount to hold
+   * the report open. Defaults to null.
+   */
+  calculatedSolidMonthlySupport?:
+    | number
+    | null
+    | GraphQLError
+    | Promise<number | null>;
   children?: React.ReactNode;
 }
 
@@ -85,6 +100,7 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
   ministries = defaultMinistries,
   accountGeographicLocation = null,
   usStaffGroup = UsStaffGroupEnum.NewStaff,
+  calculatedSolidMonthlySupport = null,
   children,
 }) => {
   return (
@@ -134,11 +150,25 @@ export const NsoMpdQuestionnaireTestWrapper: React.FC<
                   { location: 'Atlanta, GA' },
                   { location: 'Miami, FL' },
                   { location: 'None' },
+                  { location: 'Singapore' },
                 ],
               },
             },
             Ministries: {
               ministries,
+            },
+            CalculatedSolidMonthlySupport: {
+              newStaffQuestionnaire: () => {
+                if (calculatedSolidMonthlySupport instanceof GraphQLError) {
+                  throw calculatedSolidMonthlySupport;
+                }
+                if (calculatedSolidMonthlySupport instanceof Promise) {
+                  return calculatedSolidMonthlySupport.then((amount) => ({
+                    calculatedSolidMonthlySupport: amount,
+                  }));
+                }
+                return { calculatedSolidMonthlySupport };
+              },
             },
           }}
           onCall={onCall}

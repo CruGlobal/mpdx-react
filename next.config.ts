@@ -8,9 +8,6 @@ if (process.env.secrets && process.env.secrets !== '{}') {
   process.env.OKTA_CLIENT_SECRET = JSON.parse(
     process.env.secrets,
   ).OKTA_CLIENT_SECRET;
-  process.env.API_OAUTH_CLIENT_SECRET = JSON.parse(
-    process.env.secrets,
-  ).API_OAUTH_CLIENT_SECRET;
   process.env.ROLLBAR_SERVER_ACCESS_TOKEN = JSON.parse(
     process.env.secrets,
   ).ROLLBAR_SERVER_ACCESS_TOKEN;
@@ -43,18 +40,6 @@ const config: NextConfig = {
     OKTA_ISSUER: process.env.OKTA_ISSUER ?? 'https://signon.okta.com',
     OKTA_SIGNOUT_REDIRECT_URL:
       process.env.OKTA_SIGNOUT_REDIRECT_URL ?? 'http://localhost:3000',
-    API_OAUTH_CLIENT_ID:
-      process.env.API_OAUTH_CLIENT_ID ??
-      '3nxoth_gyetHdpjKp2WYkND1PUQlvYcjXQHW9ZdDxq4',
-    API_OAUTH_CLIENT_SECRET: process.env.API_OAUTH_CLIENT_SECRET,
-    API_OAUTH_ISSUER_AUTHORIZATION_URL:
-      process.env.API_OAUTH_ISSUER_AUTHORIZATION_URL ??
-      'https://api.stage.mpdx.org/oauth/authorize',
-    API_OAUTH_ISSUER_TOKEN_URL:
-      process.env.API_OAUTH_ISSUER_TOKEN_URL ??
-      'https://api.stage.mpdx.org/oauth/token',
-    API_OAUTH_SCOPE: process.env.API_OAUTH_SCOPE ?? 'read write',
-    API_OAUTH_VISIBLE_NAME: process.env.API_OAUTH_VISIBLE_NAME ?? 'SSO',
     GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
     GOOGLE_TAG_MANAGER_CONTAINER_ID:
       process.env.GOOGLE_TAG_MANAGER_CONTAINER_ID,

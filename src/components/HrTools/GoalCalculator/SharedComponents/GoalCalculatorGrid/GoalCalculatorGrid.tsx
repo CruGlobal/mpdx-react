@@ -52,6 +52,7 @@ import {
   useUpdatePrimaryBudgetCategoryMutation,
   useUpdateSubBudgetCategoryMutation,
 } from './GoalCalculatorGrid.generated';
+import { useLumpSumToggle } from './useLumpSumToggle';
 
 const categoriesWithDefaults = [
   PrimaryBudgetCategoryEnum.MinistryAndMedicalMileage,
@@ -122,9 +123,6 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
   const [cellErrors, setCellErrors] = useState<
     Record<string, string | undefined>
   >({});
-  const [lumpSumValue, setLumpSumValue] = useState(
-    category.directInput?.toString() ?? '',
-  );
   const [updatePrimaryBudgetCategory] =
     useUpdatePrimaryBudgetCategoryMutation();
   const [updateSubBudgetCategory] = useUpdateSubBudgetCategoryMutation();
@@ -202,30 +200,18 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
     );
   };
 
+  const { toggleLumpSum, lineItemMaxError, toggleError } = useLumpSumToggle({
+    directInput: category.directInput,
+    totalAmount,
+    maxTotal,
+    directInputSchema,
+    saveDirectInput: updateDirectInput,
+  });
+
   const handleDirectInputToggle = (enableDirectInput: boolean) => {
-    if (enableDirectInput) {
-      // Switching to "Lump Sum" mode
-      // Parse the current input value, or use null if empty/invalid
-      const existingValue = lumpSumValue ? parseFloat(lumpSumValue) : null;
-
-      // If no input value exists, populate with the current total from line items
-      if (!lumpSumValue) {
-        setLumpSumValue(totalAmount.toString());
-      }
-
-      // Set directInput to the existing value or fall back to totalAmount
-      // This preserves user input or defaults to the calculated total
-      // The global Apollo error link already shows and reports mutation errors.
-      // Catch here and below so RUM doesn't also log an unhandled rejection.
-      updateDirectInput(existingValue || totalAmount).catch(() => {});
-    } else {
-      // Switching to "Line Item" mode
-      // Set directInput to null to indicate line item mode
-      updateDirectInput(null).catch(() => {});
-    }
-
     // Clear any validation errors when switching modes
     setCellErrors({});
+    toggleLumpSum(enableDirectInput);
   };
 
   // Update line item defaults when defaultType changes (user changed role/family size)
@@ -235,11 +221,15 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       return;
     }
 
+    if (!defaultTypeChanged || directInput) {
+      return;
+    }
+
     // Wait for the settings mutation to finish before repopulating. Changing role/family size
     // recomputes newStaffCalculations on the server, but the optimistic response still carries the
     // previous reference values; reading them mid-flight would seed the wrong defaults. Once the
     // mutation resolves the cache holds the freshly recomputed reference.
-    if (!defaultTypeChanged || directInput || isMutating) {
+    if (isMutating) {
       return;
     }
 
@@ -666,15 +656,16 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             {error}
           </FormHelperText>
         ))}
-      {!directInput &&
-        typeof maxTotal === 'number' &&
-        totalAmount > maxTotal && (
-          <FormHelperText error sx={{ mb: 0.5 }}>
-            {t('Total must be less than {{max}}', {
-              max: currencyFormat(maxTotal, 'USD', locale),
-            })}
-          </FormHelperText>
-        )}
+      {lineItemMaxError && (
+        <FormHelperText error sx={{ mb: 0.5 }}>
+          {lineItemMaxError}
+        </FormHelperText>
+      )}
+      {toggleError && (
+        <FormHelperText error role="alert" sx={{ mb: 0.5 }}>
+          {toggleError}
+        </FormHelperText>
+      )}
     </GoalCalculatorSection>
   );
 };

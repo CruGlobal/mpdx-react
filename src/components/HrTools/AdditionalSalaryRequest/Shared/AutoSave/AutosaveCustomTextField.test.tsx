@@ -96,6 +96,7 @@ const defaultMockContextValue: AdditionalSalaryRequestType = {
 interface TestComponentProps {
   contextOverrides?: Partial<AdditionalSalaryRequestType>;
   initialValues?: Partial<CompleteFormValues>;
+  disabled?: boolean;
 }
 
 const TestFormikWrapper: React.FC<{
@@ -118,6 +119,7 @@ const TestFormikWrapper: React.FC<{
 const TestComponent: React.FC<TestComponentProps> = ({
   contextOverrides = {},
   initialValues,
+  disabled,
 }) => {
   const contextValue = { ...defaultMockContextValue, ...contextOverrides };
   mockUseAdditionalSalaryRequest.mockReturnValue(contextValue);
@@ -130,7 +132,10 @@ const TestComponent: React.FC<TestComponentProps> = ({
         onCall={mutationSpy}
       >
         <TestFormikWrapper initialValues={initialValues}>
-          <AutosaveCustomTextField fieldName="currentYearSalaryNotReceived" />
+          <AutosaveCustomTextField
+            fieldName="currentYearSalaryNotReceived"
+            disabled={disabled}
+          />
         </TestFormikWrapper>
       </GqlMockedProvider>
     </ThemeProvider>
@@ -219,6 +224,18 @@ describe('AutosaveCustomTextField', () => {
 
     const input = getByRole('textbox');
     expect(input).toBeDisabled();
+  });
+
+  it('is disabled by the disabled prop on an editable page', () => {
+    const { getByRole } = render(<TestComponent disabled />);
+
+    expect(getByRole('textbox')).toBeDisabled();
+  });
+
+  it('is not disabled when the disabled prop is false', () => {
+    const { getByRole } = render(<TestComponent disabled={false} />);
+
+    expect(getByRole('textbox')).toBeEnabled();
   });
 
   it('is not disabled when requestData is missing', async () => {

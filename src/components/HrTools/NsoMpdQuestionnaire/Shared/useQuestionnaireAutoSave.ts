@@ -13,6 +13,8 @@ interface UseQuestionnaireAutoSaveOptions {
   fieldName: QuestionnaireField;
   schema: yup.Schema;
   saveOnChange?: boolean;
+  /** Holds the field even while the questionnaire can be edited. */
+  disabled?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ interface UseQuestionnaireAutoSaveOptions {
  */
 export const useQuestionnaireAutoSave = ({
   fieldName,
+  disabled = false,
   ...options
 }: UseQuestionnaireAutoSaveOptions) => {
   const { questionnaire, saveField, readOnly } = useNsoMpdQuestionnaire();
@@ -29,7 +32,7 @@ export const useQuestionnaireAutoSave = ({
     value: questionnaire?.[fieldName],
     saveValue: (value) => saveField({ [fieldName]: value }),
     fieldName,
-    disabled: readOnly,
+    disabled: readOnly || disabled,
     ...options,
   });
 };

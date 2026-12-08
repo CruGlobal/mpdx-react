@@ -10,9 +10,9 @@ export const getLocalizedRole = (
 ): string => {
   switch (role) {
     case GoalCalculationRole.Field:
-      return t('Field');
+      return t('Field (Campus Ministry)');
     case GoalCalculationRole.Office:
-      return t('Office');
+      return t('Office (Capacity)');
     default:
       return '';
   }

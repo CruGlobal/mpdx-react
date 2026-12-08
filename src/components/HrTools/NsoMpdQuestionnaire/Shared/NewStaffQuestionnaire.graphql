@@ -22,11 +22,14 @@ fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   completedAt
   deadline
   locked
+  trainingName
+  trainingStartDate
   viewerIsStaffMember
   accountTransfers
   assignmentType
   carLoanMonthlyPayment
   childcareChildrenCount
+  childcareOffered
   creditCardDebtMonthlyPayment
   geographicLocation
   healthcareDependentsCount
@@ -40,6 +43,8 @@ fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   spouseMhaAmount
   spousePhoneNumber
   spouseRequestedAnnualSalary
+  solidMonthlySupport
+  solidMonthlySupportOverridden
   staffConferenceTransfer
   studentLoanMonthlyPayment
 }

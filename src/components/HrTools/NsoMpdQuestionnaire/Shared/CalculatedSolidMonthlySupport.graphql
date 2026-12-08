@@ -1,0 +1,7 @@
+# Runs the 14 Month Report, so it has its own query: a report error only loses the prefill
+query CalculatedSolidMonthlySupport($accountListId: ID!) {
+  newStaffQuestionnaire(accountListId: $accountListId) {
+    id
+    calculatedSolidMonthlySupport
+  }
+}

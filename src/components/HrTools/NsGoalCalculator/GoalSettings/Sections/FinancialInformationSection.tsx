@@ -3,6 +3,7 @@ import { Box, SxProps, Theme, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 import { useFormikContext } from 'formik';
 import { useTranslation } from 'react-i18next';
+import { isUsGeographicLocation } from 'src/hooks/isUsGeographicLocation';
 import { useGoalCalculatorConstants } from 'src/hooks/useGoalCalculatorConstants';
 import { useFormatters } from '../../../Shared/useFormatters';
 import { GoalSettingsNumberField } from '../Fields/GoalSettingsNumberField';
@@ -11,6 +12,89 @@ import { ColumnHeaderRow, FieldRow, Section } from '../GoalSettingsLayout';
 import { useGoalSettingsPreview } from '../GoalSettingsPreviewContext';
 import { GoalSettingsFormValues } from '../goalSettingsFormValues';
 import { GoalSettingsSectionProps } from '../goalSettingsSectionProps';
+
+interface CalculatedAmountProps {
+  label: string;
+  amount: number;
+  calculating: boolean;
+}
+
+const CalculatedAmount: React.FC<CalculatedAmountProps> = ({
+  label,
+  amount,
+  calculating,
+}) => {
+  const { formatCurrency } = useFormatters();
+
+  return (
+    <Typography
+      variant="body1"
+      aria-busy={calculating}
+      sx={{ opacity: calculating ? 0.56 : 1 }}
+    >
+      <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
+        {label}
+      </Box>
+      {formatCurrency(amount)}
+    </Typography>
+  );
+};
+
+/** Line 17. Scenario goals have no account list, so no calculated amount and no row. */
+const SolidMonthlySupportRow: React.FC<{ calculated?: number | null }> = ({
+  calculated,
+}) => {
+  const { t } = useTranslation();
+  const { formatCurrency } = useFormatters();
+
+  if (typeof calculated !== 'number') {
+    return null;
+  }
+  return (
+    <FieldRow
+      label={t('Solid Monthly Support')}
+      helperText={t(
+        'Line 17. Leave blank to use the amount from the 14 Month Report: {{amount}}',
+        { amount: formatCurrency(calculated) },
+      )}
+    >
+      <GoalSettingsNumberField
+        name="solidMonthlySupport"
+        label={t('Solid Monthly Support')}
+        adornment="currency"
+      />
+    </FieldRow>
+  );
+};
+
+// Household-level amounts, so the fields carry no person name
+const HouseholdTransferRows: React.FC = () => {
+  const { t } = useTranslation();
+  const seniorStaffOnly = t('Senior Staff Only');
+
+  return (
+    <>
+      <FieldRow
+        label={t('Staff Conference Transfer')}
+        helperText={seniorStaffOnly}
+      >
+        <GoalSettingsNumberField
+          name="staffConferenceTransfer"
+          label={t('Staff Conference Transfer')}
+          adornment="currency"
+        />
+      </FieldRow>
+
+      <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
+        <GoalSettingsNumberField
+          name="accountTransfers"
+          label={t('Account Transfers')}
+          adornment="currency"
+        />
+      </FieldRow>
+    </>
+  );
+};
 
 export const FinancialInformationSection: React.FC<
   GoalSettingsSectionProps
@@ -24,7 +108,6 @@ export const FinancialInformationSection: React.FC<
   sharedHeader,
 }) => {
   const { t } = useTranslation();
-  const { formatCurrency } = useFormatters();
   const seniorStaffOnly = t('Senior Staff Only');
 
   const preview = useGoalSettingsPreview();
@@ -43,10 +126,10 @@ export const FinancialInformationSection: React.FC<
 
   const geographicLocationOptions = useMemo<SelectOption[]>(
     () =>
-      Array.from(goalGeographicConstantMap.keys(), (location) => ({
-        value: location,
-        label: location,
-      })),
+      // New staff goals are for US assignments only
+      Array.from(goalGeographicConstantMap.keys())
+        .filter(isUsGeographicLocation)
+        .map((location) => ({ value: location, label: location })),
     [goalGeographicConstantMap],
   );
 
@@ -95,27 +178,17 @@ export const FinancialInformationSection: React.FC<
         label={t('403(b) Amount')}
         helperText={t('Calculated monthly amount')}
       >
-        <Typography
-          variant="body1"
-          aria-busy={calculating}
-          sx={{ opacity: calculating ? 0.56 : 1 }}
-        >
-          <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
-            {t('403(b) Amount — {{name}}', { name: primaryName })}
-          </Box>
-          {formatCurrency(contributing403bAmount)}
-        </Typography>
+        <CalculatedAmount
+          label={t('403(b) Amount — {{name}}', { name: primaryName })}
+          amount={contributing403bAmount}
+          calculating={calculating}
+        />
         {hasSpouse && (
-          <Typography
-            variant="body1"
-            aria-busy={calculating}
-            sx={{ opacity: calculating ? 0.56 : 1 }}
-          >
-            <Box component="span" sx={visuallyHidden as SxProps<Theme>}>
-              {t('403(b) Amount — {{name}}', { name: spouseName })}
-            </Box>
-            {formatCurrency(spouseContributing403bAmount)}
-          </Typography>
+          <CalculatedAmount
+            label={t('403(b) Amount — {{name}}', { name: spouseName })}
+            amount={spouseContributing403bAmount}
+            calculating={calculating}
+          />
         )}
       </FieldRow>
 
@@ -125,27 +198,6 @@ export const FinancialInformationSection: React.FC<
             <GoalSettingsNumberField
               name="spouseMhaAmount"
               label={t('MHA Amount')}
-              adornment="currency"
-            />
-          </FieldRow>
-
-          <FieldRow
-            label={t('Staff Conference Transfer')}
-            helperText={seniorStaffOnly}
-          >
-            <GoalSettingsNumberField
-              name="staffConferenceTransfer"
-              label={t('Staff Conference Transfer')}
-              personName={primaryName}
-              adornment="currency"
-            />
-          </FieldRow>
-
-          <FieldRow label={t('Account Transfers')} helperText={seniorStaffOnly}>
-            <GoalSettingsNumberField
-              name="accountTransfers"
-              label={t('Account Transfers')}
-              personName={primaryName}
               adornment="currency"
             />
           </FieldRow>
@@ -162,6 +214,8 @@ export const FinancialInformationSection: React.FC<
       )}
 
       <ColumnHeaderRow columns={[sharedHeader]} />
+
+      {seniorStaff && <HouseholdTransferRows />}
 
       <FieldRow
         label={t('Geographic Location')}
@@ -208,6 +262,10 @@ export const FinancialInformationSection: React.FC<
           adornment="currency"
         />
       </FieldRow>
+
+      <SolidMonthlySupportRow
+        calculated={calculations.calculatedSolidMonthlySupport}
+      />
     </Section>
   );
 };

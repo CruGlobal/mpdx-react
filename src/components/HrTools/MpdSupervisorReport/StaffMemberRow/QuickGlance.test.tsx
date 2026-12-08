@@ -116,7 +116,7 @@ describe('QuickGlance', () => {
         }),
       );
       expect(getByTestId('quick-glance')).toHaveTextContent(
-        'New Staff Monthly SalaryWhy New Staff Monthly Salary does not applyN/A',
+        'New Staff Monthly SalaryN/A',
       );
       expect(queryByLabelText(/below the New Staff/)).not.toBeInTheDocument();
     },
@@ -131,9 +131,7 @@ describe('QuickGlance', () => {
       managedStaffMember({ userPersonType, geographicLocation: 'Orlando, FL' }),
     );
     const glance = getByTestId('quick-glance');
-    expect(glance).toHaveTextContent(
-      'Geographic locationWhy geographic location does not applyN/A',
-    );
+    expect(glance).toHaveTextContent('Geographic locationN/A');
     expect(glance).not.toHaveTextContent('Orlando, FL');
   });
 
@@ -144,9 +142,12 @@ describe('QuickGlance', () => {
       }),
     );
 
-    userEvent.hover(
-      getByRole('img', { name: 'Why New Staff Monthly Salary does not apply' }),
-    );
+    const icon = getByRole('img', {
+      name: 'Why New Staff Monthly Salary does not apply',
+    });
+    // MPDX-10435: an SVG <title> shows a second, native tooltip
+    expect(icon.querySelector('title')).not.toBeInTheDocument();
+    userEvent.hover(icon);
     expect(await findByRole('tooltip')).toHaveTextContent(
       "Interns, part-time field staff and volunteers aren't measured against the New Staff Monthly Salary.",
     );

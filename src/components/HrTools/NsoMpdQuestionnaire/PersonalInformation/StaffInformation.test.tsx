@@ -121,17 +121,37 @@ describe('StaffInformation', () => {
     );
   });
 
-  it('points the user at their coordinator to correct the tenure', async () => {
+  it('points the user at HR to correct the tenure', async () => {
     const { findByRole } = render(
       <NsoMpdQuestionnaireTestWrapper>
         <StaffInformation />
       </NsoMpdQuestionnaireTestWrapper>,
     );
 
-    expect(
-      await findByRole('textbox', { name: 'Tenure' }),
-    ).toHaveAccessibleDescription(
-      'Talk to your MPD coordinator to update this.',
+    const tenure = await findByRole('textbox', { name: 'Tenure' });
+    const helper = document.getElementById(
+      tenure.getAttribute('aria-describedby') ?? '',
+    );
+    expect(helper).toHaveTextContent('Email HR (hr@cru.org) to update this.');
+  });
+
+  it('asks the user to email HR, copying the MPD Team, to correct their information', async () => {
+    const { findAllByRole } = render(
+      <NsoMpdQuestionnaireTestWrapper>
+        <StaffInformation />
+      </NsoMpdQuestionnaireTestWrapper>,
+    );
+
+    const links = await findAllByRole('link', { name: 'hr@cru.org' });
+    expect(links).toHaveLength(2);
+    expect(links[0].closest('p')).toHaveTextContent(
+      'If something is incorrect, please email HR (hr@cru.org) and HR will make the correction.',
+    );
+    links.forEach((link) =>
+      expect(link).toHaveAttribute(
+        'href',
+        'mailto:hr@cru.org?cc=mpdhelp@cru.org',
+      ),
     );
   });
 

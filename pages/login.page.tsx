@@ -6,6 +6,7 @@ import { Button, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { getSession, signIn } from 'next-auth/react';
 import { useTranslation } from 'react-i18next';
+import { sameSitePath } from 'pages/api/auth/sameSiteRedirect';
 import BaseLayout from 'src/components/Layouts/Basic';
 import Loading from 'src/components/Loading';
 import Welcome from 'src/components/Welcome';
@@ -18,28 +19,20 @@ const SignUpBox = styled('div')(({ theme }) => ({
 }));
 
 export interface LoginProps {
-  signInAuthProviderId: string;
   immediateSignIn: boolean;
-  isOkta: boolean;
 }
 
-const Login = ({
-  signInAuthProviderId,
-  immediateSignIn,
-  isOkta,
-}: LoginProps): ReactElement => {
+const OKTA_PROVIDER_ID = 'okta';
+
+const Login = ({ immediateSignIn }: LoginProps): ReactElement => {
   const { t } = useTranslation();
   const appName = getAppName();
 
-  const signInButtonText = isOkta
-    ? t('Sign In')
-    : t('Sign In with {{authProviderName}}', {
-        authProviderName: process.env.API_OAUTH_VISIBLE_NAME,
-      });
+  const signInButtonText = t('Sign In');
 
   useEffect(() => {
     if (immediateSignIn) {
-      signIn(signInAuthProviderId);
+      signIn(OKTA_PROVIDER_ID);
     }
   }, []);
 
@@ -68,7 +61,7 @@ const Login = ({
           id="sign-in-button"
           size="large"
           variant="contained"
-          onClick={() => signIn(signInAuthProviderId)}
+          onClick={() => signIn(OKTA_PROVIDER_ID)}
           color="inherit"
         >
           {signInButtonText}
@@ -85,16 +78,14 @@ const Login = ({
             Find help
           </Button>
         )}
-        {isOkta && (
-          <SignUpBox>
-            <Typography>
-              Don&apos;t have an Okta account?
-              <br />
-              Click the <strong>Sign in</strong> button above, then{' '}
-              <strong>Sign up</strong>.
-            </Typography>
-          </SignUpBox>
-        )}
+        <SignUpBox>
+          <Typography>
+            Don&apos;t have an Okta account?
+            <br />
+            Click the <strong>Sign in</strong> button above, then{' '}
+            <strong>Sign up</strong>.
+          </Typography>
+        </SignUpBox>
       </Welcome>
     </>
   );
@@ -104,9 +95,6 @@ Login.layout = BaseLayout;
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const session = await getSession(context);
-  const authProvider = process.env.AUTH_PROVIDER;
-
-  const signInAuthProviderId = authProvider?.toLowerCase()?.replace(/_/g, '');
 
   const redirectCookie = extractCookie(
     context.req.headers?.cookie,
@@ -125,10 +113,14 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     );
   }
   if (session && !impersonateCookie) {
+    const siteUrl = process.env.NEXTAUTH_URL;
     const queryRedirectUrl = getQueryParam(context.query, 'redirect');
     return {
       redirect: {
-        destination: redirectCookie ?? queryRedirectUrl ?? '/accountLists',
+        destination:
+          sameSitePath(redirectCookie, siteUrl) ??
+          sameSitePath(queryRedirectUrl, siteUrl) ??
+          '/accountLists',
         permanent: false,
       },
     };
@@ -136,9 +128,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
 
   return {
     props: {
-      signInAuthProviderId,
       immediateSignIn,
-      isOkta: authProvider === 'OKTA',
     },
   };
 };

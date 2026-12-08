@@ -1,5 +1,6 @@
 import { DataGrid } from '@mui/x-data-grid';
 import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import {
   DesignationSupportFormType,
   DesignationSupportSalaryType,
@@ -242,5 +243,43 @@ describe('buildSupportItemBreakdownColumns', () => {
         name: 'To change this amount, update the Reimbursable Expenses step',
       }),
     ).toBeInTheDocument();
+  });
+
+  // MPDX-10437: an SVG <title> shows a second, native tooltip
+  it('shows one tooltip on the tooltip icon', async () => {
+    const tooltip =
+      'To change this amount, update the Reimbursable Expenses step';
+    const { getByRole, findByRole, getAllByRole } = renderBreakdown([
+      {
+        id: 'reimbursable-expenses',
+        category: 'Reimbursable Expenses',
+        amount: 300,
+        format: 'currency',
+        tooltip,
+      },
+    ]);
+    const icon = getByRole('img', { name: tooltip });
+
+    expect(icon.querySelector('title')).not.toBeInTheDocument();
+    expect(icon).not.toHaveAttribute('title');
+
+    userEvent.hover(icon);
+    expect(await findByRole('tooltip')).toHaveTextContent(tooltip);
+    expect(getAllByRole('tooltip')).toHaveLength(1);
+  });
+
+  it('renders no tooltip icon when tooltip is missing', () => {
+    const { getByRole } = renderBreakdown([
+      {
+        id: 'hours-per-week',
+        category: 'Hours per Week',
+        amount: 40,
+        format: 'number',
+      },
+    ]);
+
+    expect(
+      getByRole('gridcell', { name: 'Hours per Week' }).querySelector('svg'),
+    ).not.toBeInTheDocument();
   });
 });
