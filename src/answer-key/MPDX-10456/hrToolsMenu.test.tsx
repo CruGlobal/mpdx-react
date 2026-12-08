@@ -9,9 +9,15 @@ import {
   MultiPageMenu,
   NavTypeEnum,
 } from 'src/components/Shared/MultiPageLayout/MultiPageMenu/MultiPageMenu';
-import { GetUserQuery } from 'src/components/User/GetUser.generated';
+import {
+  GetUserQuery,
+  useGetUserQuery,
+} from 'src/components/User/GetUser.generated';
 import { UsStaffGroupEnum, UserTypeEnum } from 'src/graphql/types.generated';
-import { UserOptionQuery } from 'src/hooks/UserPreference.generated';
+import {
+  UserOptionQuery,
+  useUserOptionQuery,
+} from 'src/hooks/UserPreference.generated';
 import { useNavPages } from 'src/hooks/useNavPages';
 import theme from 'src/theme';
 
@@ -65,6 +71,20 @@ const usStaffSupervisor = {
 };
 
 // What a confirmed Senior Staff member with a staff account sees today
+// Every HR tool title other than the MPD Supervisor Report
+const otherToolTitles = [
+  'Salary Calculation Form',
+  'Savings Fund Transfer',
+  'New Staff Goal Calculator',
+  'NSO MPD Questionnaire',
+  'MPD Goal Calculator',
+  'MPD Goal Calculator Admin Table',
+  'MHA Calculation Tool',
+  'Additional Salary Request',
+  'Paid with Designation Support Goal Calculator',
+  'Ministry Partner Reminders',
+];
+
 const seniorStaffTools = [
   'salaryCalculator',
   'staffSavingFund',
@@ -95,17 +115,21 @@ const makeWrapper = (user: User, userTypeVerified = 'true') => {
 
 // The HR Tools menu items, or null when the HR Tools menu is not shown
 const hrToolsMenu = async (user: User, userTypeVerified = 'true') => {
-  const { result, waitFor } = renderHook(() => useNavPages(false), {
-    wrapper: makeWrapper(user, userTypeVerified),
-  });
-  // Let the user, the user option and the menu settle
-  await waitFor(() =>
-    expect(
-      result.current.navPages.some((page) => page.id === 'reports-page'),
-    ).toBe(true),
+  const { result, waitFor } = renderHook(
+    () => ({
+      nav: useNavPages(false),
+      user: useGetUserQuery().data,
+      option: useUserOptionQuery({ variables: { key: 'user_type_verified' } })
+        .data,
+    }),
+    { wrapper: makeWrapper(user, userTypeVerified) },
   );
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const page = result.current.navPages.find(
+  // Read the menu only once the user and their user group option have loaded
+  await waitFor(() => {
+    expect(result.current.user).toBeDefined();
+    expect(result.current.option).toBeDefined();
+  });
+  const page = result.current.nav.navPages.find(
     (page) => page.id === 'hr-tools-page',
   );
   return page ? (page.items ?? []).map((item) => item.id) : null;
@@ -136,35 +160,40 @@ describe('MPDX-10456 HR Tools menu for supervisors of any user group', () => {
     ]);
   });
 
-  it('AC4: the side menu on HR Tools pages lists only the MPD Supervisor Report for a Non-Cru supervisor', async () => {
-    const { findByText, queryByText } = render(
-      <ThemeProvider theme={theme}>
-        <TestRouter router={{ query: { accountListId }, isReady: true }}>
-          <GqlMockedProvider<Mocks>
-            mocks={{
-              GetUser: { user: { ...nonCruSupervisor, ...qualifyingHrData } },
-              UserOption: {
-                userOption: { key: 'user_type_verified', value: 'true' },
-              },
-            }}
-          >
-            <MultiPageMenu
-              isOpen
-              selectedId="mpdSupervisorReport"
-              onClose={() => {}}
-              navType={NavTypeEnum.HrTools}
-            />
-          </GqlMockedProvider>
-        </TestRouter>
-      </ThemeProvider>,
-    );
+  it.each([
+    ['Non-Cru', nonCruSupervisor],
+    ['Cru Global Staff', globalSupervisor],
+  ])(
+    'AC4: the side menu on HR Tools pages lists only the MPD Supervisor Report for a %s supervisor',
+    async (_label, supervisor) => {
+      const { findByText, queryByText } = render(
+        <ThemeProvider theme={theme}>
+          <TestRouter router={{ query: { accountListId }, isReady: true }}>
+            <GqlMockedProvider<Mocks>
+              mocks={{
+                GetUser: { user: { ...supervisor, ...qualifyingHrData } },
+                UserOption: {
+                  userOption: { key: 'user_type_verified', value: 'true' },
+                },
+              }}
+            >
+              <MultiPageMenu
+                isOpen
+                selectedId="mpdSupervisorReport"
+                onClose={() => {}}
+                navType={NavTypeEnum.HrTools}
+              />
+            </GqlMockedProvider>
+          </TestRouter>
+        </ThemeProvider>,
+      );
 
-    expect(await findByText('MPD Supervisor Report')).toBeInTheDocument();
-    expect(queryByText('Salary Calculation Form')).not.toBeInTheDocument();
-    expect(queryByText('MPD Goal Calculator')).not.toBeInTheDocument();
-    expect(queryByText('Ministry Partner Reminders')).not.toBeInTheDocument();
-    expect(queryByText('Savings Fund Transfer')).not.toBeInTheDocument();
-  });
+      expect(await findByText('MPD Supervisor Report')).toBeInTheDocument();
+      otherToolTitles.forEach((title) =>
+        expect(queryByText(title)).not.toBeInTheDocument(),
+      );
+    },
+  );
 
   it.each([
     ['Non-Cru', nonCruSupervisor],
@@ -226,5 +255,34 @@ describe('MPDX-10456 HR Tools menu for supervisors of any user group', () => {
     const items = await hrToolsMenu(nonCruSupervisor);
 
     expect(items ?? []).not.toContain('mpdSupervisorReport');
+  });
+
+  it('Decided: a Non-Cru developer in a development env still sees every HR tool', async () => {
+    process.env.DEVELOPMENT_ENV = 'true';
+    mockSession({
+      developer: true,
+      impersonating: false,
+      isImpersonatorDeveloper: false,
+    });
+
+    expect(
+      await hrToolsMenu({
+        ...baseUser,
+        userType: UserTypeEnum.NonCru,
+        supervisesStaff: false,
+      }),
+    ).toEqual([
+      'salaryCalculator',
+      'staffSavingFund',
+      'nsGoalCalculator',
+      'nsoMpdQuestionnaire',
+      'goalCalculator',
+      'mpdGoalAdmin',
+      'mhaCalculator',
+      'additionalSalaryRequest',
+      'pdsGoalCalculator',
+      'partnerReminders',
+      'mpdSupervisorReport',
+    ]);
   });
 });

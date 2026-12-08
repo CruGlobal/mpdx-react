@@ -221,6 +221,34 @@ describe('MPDX-10456 Supervisor Report pages for supervisors of any user group',
     );
   });
 
+  describe('AC11: a person who does not supervise staff cannot open a staff member report', () => {
+    const nonSupervisor = {
+      ...baseUser,
+      userType: UserTypeEnum.NonCru,
+      supervisesStaff: false,
+    };
+
+    it('shows limited access on the Income/Expense Analysis', async () => {
+      const { findByText } = render(
+        <Providers user={nonSupervisor} staffAccountId={viewedStaffAccountId}>
+          <MPGAReportPage />
+        </Providers>,
+      );
+
+      expect(await findByText(limitedAccess)).toBeInTheDocument();
+    });
+
+    it('shows limited access on the Staff Expense Report', async () => {
+      const { findByText } = render(
+        <Providers user={nonSupervisor} staffAccountId={viewedStaffAccountId}>
+          <StaffExpenseReportPage />
+        </Providers>,
+      );
+
+      expect(await findByText(limitedAccess)).toBeInTheDocument();
+    });
+  });
+
   describe('AC12: opening those reports for themselves keeps the user group rule', () => {
     it.each(supervisorsWithOwnAccount)(
       'a %s person gets limited access on their own Income/Expense Analysis',
