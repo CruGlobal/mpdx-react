@@ -45,8 +45,7 @@ operation.
   generated files whose source `.graphql` is gone. A PR that deletes a `.graphql` but leaves a stale
   `.generated.ts` import behind will fail `yarn lint:ts`.
 - All of `src/graphql/` and every `*.generated.ts` is **gitignored** — never review them as source,
-  never commit them (the one deliberate exception is `pages/api/auth/apiOauthSignIn.ts`, hand-written
-  in generated style because the field is staging-only).
+  never commit them.
 - Look for: a `.graphql` change with no evidence `yarn gql` was run; a hand-written type that
   duplicates a generated one; a generated file accidentally committed.
 

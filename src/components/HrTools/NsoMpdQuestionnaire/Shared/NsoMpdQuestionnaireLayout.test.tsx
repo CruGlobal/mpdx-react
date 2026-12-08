@@ -262,4 +262,26 @@ describe('NsoMpdQuestionnaireLayout', () => {
       await findByRole('progressbar', { name: 'Form Progress' }),
     ).toHaveAttribute('aria-valuenow', '75');
   });
+
+  it.each([
+    [false, 100],
+    [true, 75],
+  ])(
+    'with childcare offered %s and no count, the ring shows %s%%',
+    async (childcareOffered, percent) => {
+      const { findByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            childcareOffered,
+            childcareChildrenCount: null,
+            ...filledDebtFields,
+          }}
+        />,
+      );
+
+      expect(
+        await findByRole('progressbar', { name: 'Form Progress' }),
+      ).toHaveAttribute('aria-valuenow', String(percent));
+    },
+  );
 });

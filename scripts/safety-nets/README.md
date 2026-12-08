@@ -43,3 +43,5 @@ caveats).
 - **Alerting is email, not paging.** Critical breaches notify
   `local.rum_alert_handle` in `datadog.tf`; warnings are visible in Datadog but
   notify no one.
+
+Who gets alerted, the self-healing agent, the stage smoke test and how to roll back: see `docs/safety-nets.md`.

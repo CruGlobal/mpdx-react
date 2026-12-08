@@ -29,6 +29,7 @@ fragment NewStaffQuestionnaireFields on NewStaffQuestionnaire {
   assignmentType
   carLoanMonthlyPayment
   childcareChildrenCount
+  childcareOffered
   creditCardDebtMonthlyPayment
   geographicLocation
   healthcareDependentsCount

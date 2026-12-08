@@ -101,6 +101,7 @@ fragment NewStaffGoalCalculationFields on NewStaffGoalCalculation {
   nsoSessions
   nsoSpecialNeedsSupportReceived
   childcareChildrenCount
+  childcareOffered
 
   # Exemptions
   healthcareExempt

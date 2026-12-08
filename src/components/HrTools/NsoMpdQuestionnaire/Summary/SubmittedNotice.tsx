@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from 'src/hooks/useLocale';
 import { dateFormat, dateFormatShort } from 'src/lib/intlFormat';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
+import { getTrainingDisplayName } from '../Shared/helpers/getTrainingDisplayName';
 
 const MPD_TEAM_EMAIL = 'mpdhelp@cru.org';
 
@@ -16,7 +17,7 @@ export const SubmittedNotice: React.FC = () => {
 
   const completedAt = questionnaire?.completedAt;
   const submittedAt = completedAt ? DateTime.fromISO(completedAt) : null;
-  const trainingName = questionnaire?.trainingName;
+  const trainingName = getTrainingDisplayName(questionnaire?.trainingName);
   const startDate = questionnaire?.trainingStartDate;
 
   return (

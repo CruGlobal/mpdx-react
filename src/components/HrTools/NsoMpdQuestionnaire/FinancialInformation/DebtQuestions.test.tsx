@@ -1,8 +1,19 @@
 import React from 'react';
+import { ThemeProvider } from '@mui/material/styles';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
 import { MockLinkCallHandler } from 'graphql-ergonomock/dist/apollo/MockLink';
-import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
+import { SnackbarProvider } from 'notistack';
+import TestRouter from '__tests__/util/TestRouter';
+import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
+import theme from 'src/theme';
+import {
+  NsoMpdQuestionnaireTestWrapper,
+  newStaffQuestionnaireMock,
+} from '../NsoMpdQuestionnaireTestWrapper';
+import { NewStaffQuestionnaireQuery } from '../Shared/NewStaffQuestionnaire.generated';
+import { NsoMpdQuestionnaireProvider } from '../Shared/NsoMpdQuestionnaireContext';
 import { DebtQuestions } from './DebtQuestions';
 
 const mutationSpy = jest.fn();
@@ -19,6 +30,32 @@ const TestComponent: React.FC<{
   >
     <DebtQuestions />
   </NsoMpdQuestionnaireTestWrapper>
+);
+
+const FailingSaveComponent: React.FC = () => (
+  <ThemeProvider theme={theme}>
+    <TestRouter>
+      <GqlMockedProvider<{ NewStaffQuestionnaire: NewStaffQuestionnaireQuery }>
+        mocks={{
+          NewStaffQuestionnaire: {
+            newStaffQuestionnaire: { ...newStaffQuestionnaireMock },
+          },
+          UpdateNewStaffQuestionnaire: {
+            updateNewStaffQuestionnaire: () => {
+              throw new GraphQLError('Server error');
+            },
+          },
+        }}
+        onCall={mutationSpy}
+      >
+        <SnackbarProvider>
+          <NsoMpdQuestionnaireProvider>
+            <DebtQuestions />
+          </NsoMpdQuestionnaireProvider>
+        </SnackbarProvider>
+      </GqlMockedProvider>
+    </TestRouter>
+  </ThemeProvider>
 );
 
 const studentLoanQuestion =
@@ -129,6 +166,22 @@ describe('DebtQuestions', () => {
     ).toBeInTheDocument();
   });
 
+  it('asks for the monthly payment, not the balance, once Yes is selected', () => {
+    const { getByRole, getByText, queryByText } = render(<TestComponent />);
+
+    expect(
+      queryByText('Enter your monthly payment only'),
+    ).not.toBeInTheDocument();
+    userEvent.click(getByRole('radio', { name: 'Yes' }));
+
+    expect(getByText('Enter your monthly payment only')).toBeInTheDocument();
+    expect(
+      getByText(
+        "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('hides the payment fields again when switching to No', () => {
     const { getByRole, queryByRole } = render(<TestComponent />);
 
@@ -197,6 +250,31 @@ describe('DebtQuestions', () => {
       ),
     );
   });
+
+  // Jest fails a test that leaves a rejected promise unhandled
+  it('catches a failed save when the user has no debt', async () => {
+    const { findByRole } = render(<FailingSaveComponent />);
+
+    userEvent.click(await findByRole('radio', { name: 'No' }));
+
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNewStaffQuestionnaire',
+        {
+          input: {
+            attributes: {
+              studentLoanMonthlyPayment: 0,
+              carLoanMonthlyPayment: 0,
+              creditCardDebtMonthlyPayment: 0,
+            },
+          },
+        },
+      ),
+    );
+    // Let the rejected save settle so an unhandled rejection would surface
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
   it('disables the debt question once the questionnaire is submitted', async () => {
     const { getByRole } = render(
       <TestComponent newStaffQuestionnaire={{ completed: true }} />,

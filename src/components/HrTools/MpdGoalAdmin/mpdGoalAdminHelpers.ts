@@ -151,6 +151,8 @@ export interface Cohort {
   questionnaireOpen: boolean;
   /** ISO instant after which the questionnaire locks; null for no deadline. */
   questionnaireDeadline: string | null;
+  /** Whether this training offers childcare, which shows the questionnaire's childcare question. */
+  childcareOffered: boolean;
   /** Saved training cost figures; undefined until every cost is entered. */
   trainingCosts?: TrainingCosts;
 }
@@ -194,6 +196,7 @@ export const cohortNodeToCohort = (
   canRunAndSend: node.canRunAndSend,
   questionnaireOpen: node.questionnaireOpen,
   questionnaireDeadline: node.questionnaireDeadline ?? null,
+  childcareOffered: node.childcareOffered,
   trainingCosts: cohortToTrainingCosts(node),
 });
 

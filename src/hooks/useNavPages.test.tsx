@@ -35,6 +35,7 @@ const nonUsStaffUser = {
   usStaffGroup: null,
   spouseUsStaffGroup: null,
   staffAccountId: null,
+  supervisesStaff: false,
 };
 
 const Wrapper = ({ children }: { children: ReactElement }) => (
@@ -95,6 +96,47 @@ describe('useNavPages', () => {
       ),
     );
   });
+
+  it.each([
+    ['Non-Cru', UserTypeEnum.NonCru],
+    ['Cru Global Staff', UserTypeEnum.GlobalStaff],
+  ])(
+    'shows the HR Tools tab with only the supervisor report to a %s supervisor',
+    async (_label, userType) => {
+      mockSession({ developer: false });
+      const SupervisorWrapper = ({ children }: { children: ReactElement }) => (
+        <TestRouter router={{ query: { accountListId }, isReady: true }}>
+          <GqlMockedProvider<{
+            GetUser: GetUserQuery;
+            UserOption: UserOptionQuery;
+          }>
+            mocks={{
+              GetUser: {
+                user: { ...nonUsStaffUser, userType, supervisesStaff: true },
+              },
+              UserOption: {
+                userOption: { key: 'user_type_verified', value: 'true' },
+              },
+            }}
+          >
+            {children}
+          </GqlMockedProvider>
+        </TestRouter>
+      );
+
+      const { result, waitFor } = renderHook(() => useNavPages(false), {
+        wrapper: SupervisorWrapper,
+      });
+
+      await waitFor(() =>
+        expect(
+          result.current.navPages
+            .find((page) => page.id === 'hr-tools-page')
+            ?.items?.map((item) => item.id),
+        ).toEqual(['mpdSupervisorReport']),
+      );
+    },
+  );
 
   it('hides the HR Tools tab for a non-US Staff user when not in a development env', async () => {
     mockSession({ developer: false });

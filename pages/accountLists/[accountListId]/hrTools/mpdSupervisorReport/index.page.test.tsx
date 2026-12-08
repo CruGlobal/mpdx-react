@@ -107,9 +107,9 @@ describe('MPD Supervisor Page', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('should show limited access if user does not have access to page', async () => {
+  it('should show limited access to a Non-Cru user who supervises no staff', async () => {
     const { findByText } = render(
-      <Components userType={UserTypeEnum.NonCru} />,
+      <Components userType={UserTypeEnum.NonCru} supervisesStaff={false} />,
     );
 
     expect(

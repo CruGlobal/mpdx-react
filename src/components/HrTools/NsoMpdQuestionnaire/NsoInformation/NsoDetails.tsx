@@ -12,6 +12,7 @@ import {
   getLocalizedNsoHousingDescription,
 } from 'src/lib/functions/getLocalizedNsoHousing';
 import { getLocalizedNsoSessions } from 'src/lib/functions/getLocalizedNsoSessions';
+import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NumberQuestion } from '../Shared/NumberQuestion';
 import { RadioOption, RadioQuestion } from '../Shared/RadioQuestion';
 import { getAmountSchema } from '../Shared/helpers/getAmountSchema';
@@ -30,6 +31,7 @@ export const getNsoDetailsSchema = (t: TFunction) =>
 
 export const NsoDetails: React.FC = () => {
   const { t } = useTranslation();
+  const { questionnaire } = useNsoMpdQuestionnaire();
 
   const schema = useMemo(() => getNsoDetailsSchema(t), [t]);
 
@@ -86,14 +88,16 @@ export const NsoDetails: React.FC = () => {
         startAdornment={<CurrencyAdornment />}
       />
 
-      <NumberQuestion
-        fieldName="childcareChildrenCount"
-        schema={schema}
-        question={t(
-          'If you are a parent with children in Childcare, please enter how many.',
-        )}
-        helperText={t('Please enter 0 if this does not apply to you.')}
-      />
+      {questionnaire?.childcareOffered && (
+        <NumberQuestion
+          fieldName="childcareChildrenCount"
+          schema={schema}
+          question={t(
+            'If you are a parent with children in Childcare, please enter how many.',
+          )}
+          helperText={t('Please enter 0 if this does not apply to you.')}
+        />
+      )}
     </Stack>
   );
 };
