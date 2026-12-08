@@ -56,7 +56,11 @@ const makeWrapper = (mocks: DeepPartial<Mocks>) => {
   return MocksWrapper;
 };
 
-const Wrapper = makeWrapper({ GetUser: { user: ineligibleUser } });
+// The household is in no open training, so the API returns no questionnaire
+const Wrapper = makeWrapper({
+  GetUser: { user: ineligibleUser },
+  NewStaffQuestionnaireStatus: { newStaffQuestionnaire: null },
+});
 
 const MpdGoalEligibleWrapper = makeWrapper({
   GetUser: { user: mpdGoalEligibleUser },
@@ -68,6 +72,17 @@ const SupervisorEligibleWrapper = makeWrapper({
   GetUser: { user: { ...mpdGoalEligibleUser, supervisesStaff: true } },
   UserOption: verifiedUserOption,
 });
+
+// Renders as a verified user and returns the visible item ids
+const renderVerifiedItemIds = async (
+  user: DeepPartial<GetUserQuery['user']>,
+) => {
+  const { result, waitForNextUpdate } = renderHook(() => useHrToolsNavItems(), {
+    wrapper: makeWrapper({ GetUser: { user }, UserOption: verifiedUserOption }),
+  });
+  await waitForNextUpdate();
+  return result.current.items.map((item) => item.id);
+};
 
 describe('useHrToolsNavItems', () => {
   afterEach(() => {
@@ -286,33 +301,19 @@ describe('useHrToolsNavItems', () => {
   });
 
   describe('staffSavingFund', () => {
-    const renderItemIds = async (user: DeepPartial<GetUserQuery['user']>) => {
-      const { result, waitForNextUpdate } = renderHook(
-        () => useHrToolsNavItems(),
-        {
-          wrapper: makeWrapper({
-            GetUser: { user },
-            UserOption: verifiedUserOption,
-          }),
-        },
-      );
-      await waitForNextUpdate();
-      return result.current.items.map((item) => item.id);
-    };
-
     beforeEach(() => {
       mockSession({ developer: false });
     });
 
     it('is shown to a user with a staff account', async () => {
-      expect(await renderItemIds(mpdGoalEligibleUser)).toContain(
+      expect(await renderVerifiedItemIds(mpdGoalEligibleUser)).toContain(
         'staffSavingFund',
       );
     });
 
     it('is hidden from paid with designation staff with a staff account', async () => {
       expect(
-        await renderItemIds({
+        await renderVerifiedItemIds({
           ...mpdGoalEligibleUser,
           usStaffGroup: UsStaffGroupEnum.PaidWithDesignation,
         }),
@@ -321,27 +322,13 @@ describe('useHrToolsNavItems', () => {
   });
 
   describe('partnerReminders', () => {
-    const renderItemIds = async (user: DeepPartial<GetUserQuery['user']>) => {
-      const { result, waitForNextUpdate } = renderHook(
-        () => useHrToolsNavItems(),
-        {
-          wrapper: makeWrapper({
-            GetUser: { user },
-            UserOption: verifiedUserOption,
-          }),
-        },
-      );
-      await waitForNextUpdate();
-      return result.current.items.map((item) => item.id);
-    };
-
     beforeEach(() => {
       mockSession({ developer: false });
     });
 
     it('is shown to a user with a staff account even when their group is ineligible for every other tool', async () => {
       expect(
-        await renderItemIds({
+        await renderVerifiedItemIds({
           ...ineligibleUser,
           staffAccountId: 'staff-account-1',
         }),
@@ -349,7 +336,7 @@ describe('useHrToolsNavItems', () => {
     });
 
     it('is hidden from a user without a staff account', async () => {
-      expect(await renderItemIds(ineligibleUser)).not.toContain(
+      expect(await renderVerifiedItemIds(ineligibleUser)).not.toContain(
         'partnerReminders',
       );
     });
