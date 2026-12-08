@@ -44,7 +44,12 @@ server-side, and resolvers scope data to the user's own account lists.
   `UsStaff`/`HybridStaff` get every tool they qualify for; anyone else gets only
   MpdSupervisorReport (`developerBypass` lifts this). Hybrid staff are US-payroll
   global staff. The tab in `useNavPages.tsx` shows whenever `useHrToolsNavItems`
-  returns any item.
+  returns any item. Most tools also hide while `reportsDisabled`
+  (`useReportsDisabled.ts`: `DISABLE_NEW_REPORTS`, or the user has not yet
+  confirmed their user group in the `user_type_verified` option). The NSO MPD
+  Questionnaire skips that confirmation check, because new staff often reach NSO
+  before answering it: `useNsoMpdQuestionnaireHidden` reads the
+  `DISABLE_NEW_REPORTS` and `DISABLE_NS_GOAL_CALCULATOR` flags directly.
 - **Layer 2 — US staff group (per tool):** each tool gates on `usStaffGroup` /
   `spouseUsStaffGroup` via `useIneligibleByGroup.ts` (nav) **and** a page-level
   `UserTypeAccess` guard. The group is resolved server-side from HCM; the client
