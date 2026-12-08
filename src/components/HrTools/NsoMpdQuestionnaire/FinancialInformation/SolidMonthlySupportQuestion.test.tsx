@@ -56,7 +56,7 @@ describe('VariantQuestions solid monthly support', () => {
     );
     expect(
       position(
-        'How much do you set aside automatically each month for biannual staff conference?',
+        'How much does your household set aside automatically each month for biannual staff conference?',
       ),
     ).toBe(position(question) + 1);
   });
