@@ -37,6 +37,7 @@ fragment CoachedPerson on CoachingAccountList {
   currency
   monthlyGoal
   balance
+  savingsFundBalance
   receivedPledges
   totalPledges
 }

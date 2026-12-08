@@ -20,7 +20,13 @@ const router = {
 
 const mutationSpy = jest.fn();
 
-const TestComponent: React.FC = () => {
+interface TestComponentProps {
+  savingsFundBalance?: number | null;
+}
+
+const TestComponent: React.FC<TestComponentProps> = ({
+  savingsFundBalance = null,
+}) => {
   const coachingAccount = gqlMock<CoachedPersonFragment>(
     CoachedPersonFragmentDoc,
     {
@@ -30,6 +36,7 @@ const TestComponent: React.FC = () => {
         currency: 'USD',
         primaryAppeal: null,
         balance: 100,
+        savingsFundBalance,
         users: {
           nodes: [
             { firstName: 'John', lastName: 'Doe' },
@@ -63,6 +70,24 @@ describe('CoachingRow', () => {
     ).toBeInTheDocument();
     expect(getByText('John Doe, Sally Doe')).toBeInTheDocument();
     expect(getByText('Balance: $100')).toBeInTheDocument();
+  });
+
+  it('shows the Staff Savings Fund balance under the balance', () => {
+    const { getByText } = render(<TestComponent savingsFundBalance={2500.5} />);
+
+    expect(getByText('Staff Savings Fund: $2,500.50')).toBeInTheDocument();
+  });
+
+  it('shows a zero Staff Savings Fund balance', () => {
+    const { getByText } = render(<TestComponent savingsFundBalance={0} />);
+
+    expect(getByText('Staff Savings Fund: $0')).toBeInTheDocument();
+  });
+
+  it('hides the Staff Savings Fund line when there is no balance', () => {
+    const { queryByText } = render(<TestComponent savingsFundBalance={null} />);
+
+    expect(queryByText(/Staff Savings Fund/)).not.toBeInTheDocument();
   });
 
   it('deletes coaching account list', async () => {
