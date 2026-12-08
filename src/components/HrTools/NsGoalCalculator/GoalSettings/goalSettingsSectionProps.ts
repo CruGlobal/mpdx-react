@@ -30,4 +30,6 @@ export interface GoalSettingsSectionProps {
   sharedHeader: string;
   /** Attendee-owned read-only values; absent for scenario goals and non-admins. */
   attendee: GoalSettingsAttendee | null;
+  /** Whether the household's training offers childcare; false for scenario goals. */
+  childcareOffered: boolean;
 }

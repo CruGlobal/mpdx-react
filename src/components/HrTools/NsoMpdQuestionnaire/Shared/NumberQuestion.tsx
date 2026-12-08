@@ -11,7 +11,7 @@ interface NumberQuestionProps {
   fieldName: QuestionnaireField;
   schema: yup.Schema;
   question: string;
-  helperText: string;
+  helperText: React.ReactNode;
   /** Optional leading adornment rendered inside the input. */
   startAdornment?: React.ReactNode;
   /** Optional trailing adornment rendered inside the input. */
@@ -41,6 +41,7 @@ export const NumberQuestion: React.FC<NumberQuestionProps> = ({
       label={question}
       required
       error={error}
+      disabled={fieldProps.disabled}
       helperText={error ? errorText : helperText}
     >
       {(aria) => (

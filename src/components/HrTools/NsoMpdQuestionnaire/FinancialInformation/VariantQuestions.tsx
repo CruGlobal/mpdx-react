@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { TFunction, useTranslation } from 'react-i18next';
+import { Alert, AlertTitle, Link } from '@mui/material';
+import { TFunction, Trans, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import {
   CurrencyAdornment,
@@ -11,6 +12,10 @@ import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NumberQuestion } from '../Shared/NumberQuestion';
 import { getAmountSchema } from '../Shared/helpers/getAmountSchema';
 import { getWholeNumberSchema } from '../Shared/helpers/getWholeNumberSchema';
+
+// Staff Web's paycheck history page, where staff find the requested salary
+const STAFF_WEB_PAYCHECK_HISTORY_URL =
+  'https://staffweb.workvivo.us/spaces/115360/pages/home--8';
 
 export const getVariantQuestionsSchema = (t: TFunction) =>
   yup.object({
@@ -56,6 +61,17 @@ export const VariantQuestions: React.FC = () => {
 
       {variant === NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff && (
         <>
+          <Alert severity="info">
+            <AlertTitle>
+              {spouseFirstName
+                ? t('{{spouseName}} is already senior staff', { spouseName })
+                : t('Your spouse is already senior staff')}
+            </AlertTitle>
+            {t(
+              "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
+              { spouseName },
+            )}
+          </Alert>
           <NumberQuestion
             fieldName="spouseRequestedAnnualSalary"
             schema={schema}
@@ -63,10 +79,21 @@ export const VariantQuestions: React.FC = () => {
               "What is {{spouseName}}'s current requested annual salary?",
               { spouseName },
             )}
-            helperText={t(
-              "Requested salary is the same as net salary or take-home pay. {{spouseName}}'s pre-filled amount is estimated from their current salary. Round to the nearest dollar.",
-              { spouseName },
-            )}
+            helperText={
+              <Trans t={t} values={{ spouseName }} parent="span">
+                Requested salary is the same as net salary or take-home pay. You
+                can find {{ spouseName }}&apos;s requested annual salary on
+                their{' '}
+                <Link
+                  href={STAFF_WEB_PAYCHECK_HISTORY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  pay stubs
+                </Link>
+                . Round to the nearest dollar.
+              </Trans>
+            }
             startAdornment={<CurrencyAdornment />}
           />
           <NumberQuestion
@@ -84,20 +111,26 @@ export const VariantQuestions: React.FC = () => {
           <NumberQuestion
             fieldName="spouseMhaAmount"
             schema={schema}
-            question={t("What is {{spouseName}}'s current requested MHA?", {
-              spouseName,
-            })}
-            helperText={t('Please enter zero if you have not requested MHA.')}
+            question={t(
+              "What is {{spouseName}}'s current annual requested MHA?",
+              {
+                spouseName,
+              },
+            )}
+            helperText={t(
+              'Please enter zero if {{spouseName}} has not requested MHA.',
+              { spouseName },
+            )}
             startAdornment={<CurrencyAdornment />}
           />
           <NumberQuestion
             fieldName="staffConferenceTransfer"
             schema={schema}
             question={t(
-              'How much do you set aside automatically each month for biannual staff conference?',
+              'How much does your household set aside automatically each month for biannual staff conference?',
             )}
             helperText={t(
-              'Please enter zero if you do not have a monthly amount taken out of your staff account for staff conference.',
+              'Please enter zero if no one in your household has a monthly amount taken out of their staff account for staff conference.',
             )}
             startAdornment={<CurrencyAdornment />}
           />
@@ -105,10 +138,10 @@ export const VariantQuestions: React.FC = () => {
             fieldName="accountTransfers"
             schema={schema}
             question={t(
-              'How much do you transfer in giving to other staff each month from your staff account?',
+              'How much does your household transfer in giving to other staff each month from your staff accounts?',
             )}
             helperText={t(
-              'Please enter zero if you do not transfer money from your staff account each month as giving to other staff.',
+              'Please enter zero if no one in your household transfers money from their staff account each month as giving to other staff.',
             )}
             startAdornment={<CurrencyAdornment />}
           />

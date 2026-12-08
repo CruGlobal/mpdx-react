@@ -58,17 +58,18 @@ variants.** `useIneligibleByGroup.ts` treats `SeniorInternationalStaff` and
 The table below is an orientation aid — verify against each tool's
 `UserTypeAccess` guard, which is authoritative and can lag this list.
 
-| Tool                                   | Eligible group (self unless noted)                       |
-| -------------------------------------- | -------------------------------------------------------- |
-| AdditionalSalaryRequest                | SeniorStaff / NationalExpat (self **or spouse**)         |
-| MinisterHousingAllowance               | SeniorStaff / NationalExpat (self **or spouse**)         |
-| SalaryCalculator                       | SeniorStaff / NationalExpat                              |
-| GoalCalculator (MPD)                   | SeniorStaff                                              |
-| NsGoalCalculator + NsoMpdQuestionnaire | NewStaff                                                 |
-| PdsGoalCalculator                      | PaidWithDesignation                                      |
-| StaffSavingFund                        | staff account, not PaidWithDesignation (`StaffAccount`)  |
-| MinistryPartnerReminders               | any staff account (`requireStaffAccount`, no group gate) |
-| MpdSupervisorReport                    | `supervisesStaff` (no group gate)                        |
+| Tool                     | Eligible group (self unless noted)                       |
+| ------------------------ | -------------------------------------------------------- |
+| AdditionalSalaryRequest  | SeniorStaff / NationalExpat (self **or spouse**)         |
+| MinisterHousingAllowance | SeniorStaff / NationalExpat (self **or spouse**)         |
+| SalaryCalculator         | SeniorStaff / NationalExpat                              |
+| GoalCalculator (MPD)     | SeniorStaff                                              |
+| NsGoalCalculator         | NewStaff                                                 |
+| NsoMpdQuestionnaire      | none: shown when the API returns one, even submitted     |
+| PdsGoalCalculator        | PaidWithDesignation                                      |
+| StaffSavingFund          | staff account, not PaidWithDesignation (`StaffAccount`)  |
+| MinistryPartnerReminders | any staff account (`requireStaffAccount`, no group gate) |
+| MpdSupervisorReport      | `supervisesStaff` (no group gate)                        |
 
 **MpdSupervisorReport gates on supervision, not a staff group.**
 `useIneligibleByGroup` derives `inMpdSupervisorIneligibleGroup` from
@@ -216,8 +217,15 @@ has a distinct `Complete` mutation, and the request forms autosave a draft but
   processing. The request list is assumed newest-first; married state is derived
   from the HCM query returning a second record (the spouse).
 - **MpdGoalAdmin** — no longer a mock. It runs `NewStaffCohorts.graphql`
-  (`NewStaffCohorts`, `NewStaffCohortAttendees`, `UpdateNewStaffCohort`) and
-  `ScenarioGoals/ScenarioGoals.graphql`. `trainingSize` only counts attendees
+  (`NewStaffCohorts`, `NewStaffCohortAttendees`, `UpdateNewStaffCohort`),
+  `QuestionnaireOpenSwitch/SetNewStaffCohortQuestionnaireOpen.graphql` (the
+  training bar's Questionnaire Open/Closed switch, admins only),
+  `QuestionnaireDeadline/` (the training's questionnaire deadline, entered and
+  shown in Eastern time through `Shared/questionnaireDeadline.ts`; admins edit
+  it), `GoalRowActions/` (the row menu: Run & Send, and Reopen Questionnaire,
+  refused by the API once the goal was sent) and
+  `ScenarioGoals/ScenarioGoals.graphql`. Rows the deadline locked out before
+  submitting show "Not submitted"; reopened rows show "Reopened". `trainingSize` only counts attendees
   the caller can see, so for coordinators (not `mpdSupervisorAdmin`) the context
   **drops cohorts with `trainingSize` 0**, and a coordinator can get an empty
   list while cohorts exist. The list is held empty until GetUser data exists, so
@@ -259,7 +267,18 @@ has a distinct `Complete` mutation, and the request forms autosave a draft but
   about). `0` and `false` are valid answers (only null/undefined/'' count as
   empty). Required fields are variant-driven (`Sosa`, `SpouseSeniorStaff`); the
   ministry dropdown is a separate OneApp source with brittle string-matched
-  labels.
+  labels. A **submitted** questionnaire (`completed`) still comes back while the
+  training's questionnaire is open: the context sets `readOnly`, opens on
+  Summary ("Submitted on {date}", no Edit/Submit), no-ops `saveField` and
+  `completeQuestionnaire`, and every field is disabled, so route any new input
+  through `useQuestionnaireAutoSave` or `readOnly`. Past the training's
+  deadline the API returns `locked` and refuses saves (`QUESTIONNAIRE_LOCKED`),
+  so `readOnly` covers `locked` too and `DeadlineNotice` explains it on every
+  step; a reopen clears `deadline` until the household submits again.
+  `viewerIsStaffMember` says
+  whether the viewer is the staff member or the spouse; it is null when the API
+  can't tell, and only then does `useStaffCardViewer` guess from the staff
+  group.
 
 ## Every tool in this tree is wired to the primary API
 

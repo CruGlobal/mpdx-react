@@ -19,6 +19,7 @@ export const NsoInformationSection: React.FC<GoalSettingsSectionProps> = ({
   calculations,
   sharedHeader,
   attendee,
+  childcareOffered,
 }) => {
   const { t } = useTranslation();
   const { formatCurrency } = useFormatters();
@@ -79,12 +80,14 @@ export const NsoInformationSection: React.FC<GoalSettingsSectionProps> = ({
         />
       </FieldRow>
 
-      <FieldRow label={t('Number Needing Childcare')}>
-        <GoalSettingsNumberField
-          name="childcareChildrenCount"
-          label={t('Number Needing Childcare')}
-        />
-      </FieldRow>
+      {childcareOffered && (
+        <FieldRow label={t('Number Needing Childcare')}>
+          <GoalSettingsNumberField
+            name="childcareChildrenCount"
+            label={t('Number Needing Childcare')}
+          />
+        </FieldRow>
+      )}
 
       <FieldRow label={t('Support Raised for NSO')}>
         <GoalSettingsNumberField

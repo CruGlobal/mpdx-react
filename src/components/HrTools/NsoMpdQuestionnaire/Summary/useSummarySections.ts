@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  GoalCalculationRole,
-  NewStaffQuestionnaireVariantEnum,
-} from 'src/graphql/types.generated';
+import { TFunction, useTranslation } from 'react-i18next';
+import { NewStaffQuestionnaireVariantEnum } from 'src/graphql/types.generated';
 import { useLocale } from 'src/hooks/useLocale';
 import { getLocalizedAge } from 'src/lib/functions/getLocalizedAge';
+import { getLocalizedMinistryName } from 'src/lib/functions/getLocalizedMinistryName';
 import { getLocalizedNsoHousing } from 'src/lib/functions/getLocalizedNsoHousing';
 import { getLocalizedNsoSessions } from 'src/lib/functions/getLocalizedNsoSessions';
+import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { currencyFormat } from 'src/lib/intlFormat';
 import { NsoMpdQuestionnaireStepEnum } from '../NsoMpdQuestionnaireHelper';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
@@ -23,6 +22,21 @@ export interface SummarySectionData {
 const formatText = (value?: string | null): string | null => value || null;
 const formatNumber = (value?: number | null): string | null =>
   value === undefined || value === null ? null : value.toString();
+
+/** The childcare row, listed only when the household's training offers childcare. */
+const childcareRows = (
+  t: TFunction,
+  childcareOffered?: boolean,
+  childcareChildrenCount?: number | null,
+): SummaryRow[] =>
+  childcareOffered
+    ? [
+        {
+          label: t('Childcare children'),
+          value: formatNumber(childcareChildrenCount),
+        },
+      ]
+    : [];
 
 /**
  * Resolves the loaded questionnaire into the four read-only Summary sections, formatting each
@@ -66,6 +80,7 @@ export const useSummarySections = (): SummarySectionData[] => {
       nsoSessions,
       nsoSpecialNeedsSupportReceived,
       childcareChildrenCount,
+      childcareOffered,
     } = questionnaire ?? {};
 
     const formatMoney = (value?: number | null): string | null =>
@@ -73,12 +88,7 @@ export const useSummarySections = (): SummarySectionData[] => {
         ? null
         : currencyFormat(value, 'USD', locale);
 
-    const assignmentTypeLabel =
-      assignmentType === GoalCalculationRole.Office
-        ? t('Office')
-        : assignmentType === GoalCalculationRole.Field
-          ? t('Field')
-          : null;
+    const assignmentTypeLabel = getLocalizedRole(t, assignmentType) || null;
 
     const familyStatus = getFamilyStatusLabel(t, maritalStatus);
 
@@ -129,7 +139,10 @@ export const useSummarySections = (): SummarySectionData[] => {
         title: t('Ministry Information'),
         step: NsoMpdQuestionnaireStepEnum.MinistryInformation,
         rows: [
-          { label: t('Ministry'), value: formatText(ministryName) },
+          {
+            label: t('Ministry'),
+            value: formatText(getLocalizedMinistryName(t, ministryName)),
+          },
           { label: t('Location'), value: formatText(ministryLocation) },
           { label: t('Nearby city'), value: formatText(geographicLocation) },
           { label: t('Assignment type'), value: assignmentTypeLabel },
@@ -162,15 +175,15 @@ export const useSummarySections = (): SummarySectionData[] => {
                       : `${spouseContribution403bPercentage}%`,
                 },
                 {
-                  label: t("Spouse's requested MHA"),
+                  label: t("Spouse's annual requested MHA"),
                   value: formatMoney(spouseMhaAmount),
                 },
                 {
-                  label: t('Staff conference monthly set-aside'),
+                  label: t('Household staff conference monthly set-aside'),
                   value: formatMoney(staffConferenceTransfer),
                 },
                 {
-                  label: t('Monthly account transfers'),
+                  label: t('Household monthly account transfers'),
                   value: formatMoney(accountTransfers),
                 },
               ]
@@ -205,10 +218,7 @@ export const useSummarySections = (): SummarySectionData[] => {
             label: t('Special needs support received'),
             value: formatMoney(nsoSpecialNeedsSupportReceived),
           },
-          {
-            label: t('Childcare children'),
-            value: formatNumber(childcareChildrenCount),
-          },
+          ...childcareRows(t, childcareOffered, childcareChildrenCount),
         ],
       },
     ];

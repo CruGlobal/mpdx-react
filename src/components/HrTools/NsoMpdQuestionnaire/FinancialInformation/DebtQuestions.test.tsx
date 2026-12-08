@@ -166,6 +166,22 @@ describe('DebtQuestions', () => {
     ).toBeInTheDocument();
   });
 
+  it('asks for the monthly payment, not the balance, once Yes is selected', () => {
+    const { getByRole, getByText, queryByText } = render(<TestComponent />);
+
+    expect(
+      queryByText('Enter your monthly payment only'),
+    ).not.toBeInTheDocument();
+    userEvent.click(getByRole('radio', { name: 'Yes' }));
+
+    expect(getByText('Enter your monthly payment only')).toBeInTheDocument();
+    expect(
+      getByText(
+        "Not your total balance. If you aren't sure of the exact amount for student loans yet, give your best estimate.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('hides the payment fields again when switching to No', () => {
     const { getByRole, queryByRole } = render(<TestComponent />);
 
@@ -257,5 +273,16 @@ describe('DebtQuestions', () => {
     );
     // Let the rejected save settle so an unhandled rejection would surface
     await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+  it('disables the debt question once the questionnaire is submitted', async () => {
+    const { getByRole } = render(
+      <TestComponent newStaffQuestionnaire={{ completed: true }} />,
+    );
+
+    await waitFor(() =>
+      expect(getByRole('radio', { name: 'Yes' })).toBeDisabled(),
+    );
+    expect(getByRole('radio', { name: 'No' })).toBeDisabled();
   });
 });
