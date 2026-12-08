@@ -1,0 +1,10 @@
+mutation SetNewStaffCohortChildcareOffered(
+  $input: NewStaffCohortSetChildcareOfferedMutationInput!
+) {
+  setNewStaffCohortChildcareOffered(input: $input) {
+    newStaffCohort {
+      id
+      childcareOffered
+    }
+  }
+}

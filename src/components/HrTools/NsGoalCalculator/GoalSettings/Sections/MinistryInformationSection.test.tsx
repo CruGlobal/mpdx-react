@@ -31,6 +31,7 @@ const defaultProps: GoalSettingsSectionProps = {
   visibleHeaders: ['John (Joining)'],
   sharedHeader: 'John (Joining)',
   attendee,
+  childcareOffered: true,
 };
 
 const TestComponent: React.FC<Partial<GoalSettingsSectionProps>> = (

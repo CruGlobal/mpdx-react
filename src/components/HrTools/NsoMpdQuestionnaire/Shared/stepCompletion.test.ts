@@ -38,6 +38,7 @@ const completeSingle: Questionnaire = {
   nsoSessions: NewStaffQuestionnaireNsoSessionsEnum.Nso,
   nsoSpecialNeedsSupportReceived: 0,
   childcareChildrenCount: 0,
+  childcareOffered: true,
 };
 
 describe('getCompletionPercentage', () => {
@@ -229,5 +230,34 @@ describe('getIncompleteSteps', () => {
         healthcareDependentsCount: null,
       }),
     ).toEqual([]);
+  });
+});
+
+describe('childcare question', () => {
+  const nsoStep = NsoMpdQuestionnaireStepEnum.NsoInformation;
+
+  it('completes the NSO step without a count when the training does not offer childcare', () => {
+    const notOffered: Questionnaire = {
+      ...completeSingle,
+      childcareOffered: false,
+      childcareChildrenCount: null,
+    };
+
+    expect(isStepComplete(nsoStep, notOffered)).toBe(true);
+    expect(getIncompleteSteps(notOffered)).toEqual([]);
+    expect(getCompletionPercentage(notOffered)).toBe(100);
+  });
+
+  it('needs a count when the training offers childcare, and 0 counts', () => {
+    const offered: Questionnaire = {
+      ...completeSingle,
+      childcareOffered: true,
+      childcareChildrenCount: null,
+    };
+
+    expect(getIncompleteSteps(offered)).toEqual([nsoStep]);
+    expect(
+      isStepComplete(nsoStep, { ...offered, childcareChildrenCount: 0 }),
+    ).toBe(true);
   });
 });
