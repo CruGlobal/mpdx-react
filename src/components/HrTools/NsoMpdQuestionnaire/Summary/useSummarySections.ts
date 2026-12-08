@@ -12,6 +12,7 @@ import { NsoMpdQuestionnaireStepEnum } from '../NsoMpdQuestionnaireHelper';
 import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { getFamilyStatusLabel } from '../Shared/helpers/getFamilyStatusLabel';
 import { SummaryRow } from './SummarySection';
+import { getSpouseSeniorStaffRows } from './getSpouseSeniorStaffRows';
 
 export interface SummarySectionData {
   title: string;
@@ -47,7 +48,7 @@ const childcareRows = (
 export const useSummarySections = (): SummarySectionData[] => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { questionnaire, hasSpouse } = useNsoMpdQuestionnaire();
+  const { questionnaire, hasSpouse, readOnly } = useNsoMpdQuestionnaire();
 
   return useMemo<SummarySectionData[]>(() => {
     const {
@@ -71,11 +72,6 @@ export const useSummarySections = (): SummarySectionData[] => {
       carLoanMonthlyPayment,
       creditCardDebtMonthlyPayment,
       healthcareDependentsCount,
-      spouseRequestedAnnualSalary,
-      spouseContribution403bPercentage,
-      spouseMhaAmount,
-      staffConferenceTransfer,
-      accountTransfers,
       nsoHousing,
       nsoSessions,
       nsoSpecialNeedsSupportReceived,
@@ -161,32 +157,7 @@ export const useSummarySections = (): SummarySectionData[] => {
               ]
             : []),
           ...(isSpouseSeniorStaff
-            ? [
-                {
-                  label: t("Spouse's requested annual salary"),
-                  value: formatMoney(spouseRequestedAnnualSalary),
-                },
-                {
-                  label: t("Spouse's 403(b) contribution"),
-                  value:
-                    spouseContribution403bPercentage === undefined ||
-                    spouseContribution403bPercentage === null
-                      ? null
-                      : `${spouseContribution403bPercentage}%`,
-                },
-                {
-                  label: t("Spouse's annual requested MHA"),
-                  value: formatMoney(spouseMhaAmount),
-                },
-                {
-                  label: t('Household staff conference monthly set-aside'),
-                  value: formatMoney(staffConferenceTransfer),
-                },
-                {
-                  label: t('Household monthly account transfers'),
-                  value: formatMoney(accountTransfers),
-                },
-              ]
+            ? getSpouseSeniorStaffRows(questionnaire, t, formatMoney, readOnly)
             : []),
           {
             label: t('Student loan monthly payment'),
@@ -233,5 +204,5 @@ export const useSummarySections = (): SummarySectionData[] => {
             rows: section.rows.map((row) => ({ ...row, required: true })),
           },
     );
-  }, [questionnaire, hasSpouse, t, locale]);
+  }, [questionnaire, hasSpouse, readOnly, t, locale]);
 };
