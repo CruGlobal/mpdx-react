@@ -99,9 +99,9 @@ risk:
     - { glob: 'scripts/**/*.ts', points: 1, tier: medium }
     # Shared test infrastructure: a broken helper breaks every suite that uses it.
     - { glob: '__tests__/util/**', points: 1, tier: medium }
+    - { glob: '**/*.test.{ts,tsx}', points: 1, tier: medium }
 
     # ── low (0) — documentation of intent; these never change the score ───────
-    - { glob: '**/*.test.{ts,tsx}', points: 0, tier: low }
     - { glob: '**/*.snap', points: 0, tier: low }
     - { glob: '__tests__/fixtures/**', points: 0, tier: low }
 
@@ -418,6 +418,9 @@ excluded_paths:
   - 'public/fonts/**'
   - 'src/images/**'
   - '.github/ISSUE_TEMPLATE/**'
+  - '.claude/review/learnings/feedback.jsonl'
+  - '.claude/review/metrics/**'
+  - '.claude/review/index/**'
 
 # ── Deterministic evidence ────────────────────────────────────────────────────
 # ast-grep runs trusted, repo-authored AST rules before the model. Only matches
@@ -453,11 +456,74 @@ context:
   enabled: false
   manifest: context/repositories.json
 
-# Advisory rollout: reviews post normally but never block merges. Still
-# label-gated. Move to `enforce` only once these gates pass.
+# Review engine: agent-review (the default) | code-review.
+# code_review keys: effort low|medium|high|xhigh|max, model opus|sonnet|haiku,
+# replaces and always are lists of agent ids; max_findings is optional (an integer >= 1 or all).
+engine:
+  name: code-review
+  code_review:
+    effort: xhigh
+    model: opus
+    replaces: [architecture]
+    always: [security, testing, standards]
+
+# Where reviews run: local | local-and-ci (the default). This repo runs reviews only
+# locally, so no CI workflow reviews its PRs.
+reviews_run: local
+
+# People-only approval: the bot never approves a PR that touches these paths.
+# Keep this list in step with the owned paths in .github/CODEOWNERS.
+human_approval:
+  paths:
+    # The review's own rules: what the bot and CI check
+    - '.github/**'
+    - '.husky/**'
+    - '.gitleaksignore'
+    - 'CLAUDE.md'
+    - 'AGENTS.md'
+    # All of .claude except the review's outcome logs, as in CODEOWNERS. A bare * also
+    # matches subfolders, so each level names what it skips with !( ).
+    - '.claude/!(review)'
+    - '.claude/!(review)/**'
+    - '.claude/review/!(learnings)'
+    - '.claude/review/!(learnings)/**'
+    - '.claude/review/learnings/!(feedback|feedback.jsonl)'
+    - '.claude/review/learnings/!(feedback)/**'
+    - '.claude/review/learnings/feedback/**/!(*.jsonl)'
+    - '.eslintrc*'
+    - '.eslintignore'
+    - 'jest.config.js'
+    - '__tests__/util/setup.ts'
+    - 'scripts/jest-shards/*.js'
+    - 'tsconfig.json'
+    # Sign-in, page access, and clearing one user's data before the next
+    - 'pages/api/auth/**'
+    - 'pages/api/stop-impersonating.page.ts'
+    - 'pages/api/utils/cookies.ts'
+    - 'pages/api/utils/pagePropsHelpers.ts'
+    - 'src/components/CacheRestoreGate/**'
+    - 'src/lib/apollo/persistence/**'
+    - 'src/lib/clearSessionData.ts'
+    - 'src/sw/**'
+    - 'src/lib/serviceWorker/**'
+    - 'serwist.config.mjs'
+    # Code that puts the user's API token on outgoing calls
+    - 'src/lib/apollo/link.ts'
+    - 'pages/api/graphql-rest.page.ts'
+    - 'pages/api/uploads/**'
+    - 'pages/api/csv-update.page.ts'
+    # Build and deploy config, where secrets are in reach
+    - 'next.config.ts'
+    - 'amplify.yml'
+    - '.yarnrc.yml'
+    - '.yarn/releases/**'
+
+# Reports approve by default (`advisory`). Set `shadow` to post advice only. This repo is
+# local-only, so there is no CI caller and this key is the only place the mode lives.
+# auto_approve in .github/workflows/agent-review-approve.yml decides whether a passing
+# report approves.
 rollout:
   mode: advisory
-  label: agent-review
   minimum_evaluated_runs: 50
   minimum_dispositions: 30
   thresholds:

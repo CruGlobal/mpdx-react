@@ -96,7 +96,8 @@ interface SentGoalCardProps {
 
 const SentGoalCard: React.FC<SentGoalCardProps> = ({ accountListId, goal }) => {
   const { t } = useTranslation();
-  const optionKey = `new_staff_goal_acknowledged_${goal.id}`;
+  // The API only accepts letters, numbers and underscores in option keys, and goal ids are UUIDs.
+  const optionKey = `new_staff_goal_acknowledged_${goal.id.replace(/[^A-Za-z0-9_]/g, '_')}`;
   // Read the option from the query directly; useUserPreference applies it a frame late and flashes the card.
   const { data } = useUserOptionQuery({ variables: { key: optionKey } });
   const [updateUserOption] = useUpdateUserOptionMutation();

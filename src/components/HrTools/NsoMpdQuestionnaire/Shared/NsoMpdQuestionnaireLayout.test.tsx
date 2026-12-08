@@ -92,6 +92,14 @@ describe('NsoMpdQuestionnaireLayout', () => {
     expect(getByText('Main panel content')).toBeInTheDocument();
   });
 
+  it('keeps the form about 600px wide (MUI sm) inside its margins', () => {
+    const { getByTestId } = render(<TestComponent />);
+
+    expect(getByTestId('NsoMpdQuestionnaireContent')).toHaveStyle({
+      maxWidth: 'calc(600px + 64px)',
+    });
+  });
+
   it('enables every step icon in the rail', () => {
     const { getByRole } = render(<TestComponent />);
 
@@ -254,4 +262,26 @@ describe('NsoMpdQuestionnaireLayout', () => {
       await findByRole('progressbar', { name: 'Form Progress' }),
     ).toHaveAttribute('aria-valuenow', '75');
   });
+
+  it.each([
+    [false, 100],
+    [true, 75],
+  ])(
+    'with childcare offered %s and no count, the ring shows %s%%',
+    async (childcareOffered, percent) => {
+      const { findByRole } = render(
+        <TestComponent
+          newStaffQuestionnaire={{
+            childcareOffered,
+            childcareChildrenCount: null,
+            ...filledDebtFields,
+          }}
+        />,
+      );
+
+      expect(
+        await findByRole('progressbar', { name: 'Form Progress' }),
+      ).toHaveAttribute('aria-valuenow', String(percent));
+    },
+  );
 });

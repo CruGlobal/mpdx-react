@@ -61,7 +61,7 @@ describe('MailingAddresses', () => {
     [18, '18'],
     [150, '99+'],
   ])(
-    'shows %s contacts to confirm as %s on the To Confirm tab',
+    'shows %s contacts to confirm as %s on the Confirm addresses tab',
     async (toConfirmCount, badgeText) => {
       const { findByTestId } = render(
         <TestComponent toConfirmCount={toConfirmCount} />,
@@ -71,6 +71,14 @@ describe('MailingAddresses', () => {
     },
   );
 
+  it('tells screen readers what the count means', async () => {
+    const { findByRole } = render(<TestComponent toConfirmCount={18} />);
+
+    expect(
+      await findByRole('tab', { name: /Confirm addresses 18 to confirm/ }),
+    ).toBeInTheDocument();
+  });
+
   it('hides the badge when there are no contacts to confirm', async () => {
     const { findByTestId, queryByTestId } = render(<TestComponent />);
 
@@ -78,22 +86,33 @@ describe('MailingAddresses', () => {
     expect(queryByTestId('toConfirmCount')).not.toBeInTheDocument();
   });
 
-  it('opens on To Confirm by default', async () => {
+  it('describes each tab', () => {
+    const { getByRole } = render(<TestComponent />);
+
+    expect(getByRole('tab', { name: /Confirm addresses/ })).toHaveTextContent(
+      "Pick each partner's primary address.",
+    );
+    expect(getByRole('tab', { name: /Change history/ })).toHaveTextContent(
+      'See what changed, when, and by whom.',
+    );
+  });
+
+  it('opens on Confirm addresses by default', async () => {
     const { findByTestId, getByRole } = render(<TestComponent />);
 
-    expect(getByRole('tab', { name: 'To Confirm' })).toHaveAttribute(
+    expect(getByRole('tab', { name: /Confirm addresses/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     expect(await findByTestId('Home')).toBeInTheDocument();
   });
 
-  it('opens on Change History from the URL', async () => {
+  it('opens on Change history from the URL', async () => {
     const { findByText, getByRole, queryByTestId } = render(
       <TestComponent tab="history" />,
     );
 
-    expect(getByRole('tab', { name: 'Change History' })).toHaveAttribute(
+    expect(getByRole('tab', { name: /Change history/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -104,7 +123,7 @@ describe('MailingAddresses', () => {
   it('puts the selected tab in the URL', () => {
     const { getByRole } = render(<TestComponent />);
 
-    userEvent.click(getByRole('tab', { name: 'Change History' }));
+    userEvent.click(getByRole('tab', { name: /Change history/ }));
 
     expect(push).toHaveBeenCalledWith(
       { pathname, query: { accountListId, mailingTab: 'history' } },
@@ -113,7 +132,7 @@ describe('MailingAddresses', () => {
     );
   });
 
-  it('stays on Change History when a partner is opened', async () => {
+  it('stays on Change history when a partner is opened', async () => {
     const { findByRole } = render(<TestComponent tab="history" />);
 
     expect(

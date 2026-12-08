@@ -3,6 +3,7 @@ import InfoIcon from '@mui/icons-material/Info';
 import { Box, Tooltip, styled } from '@mui/material';
 import { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { TFunction } from 'i18next';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import {
   DesignationSupportFormType,
   DesignationSupportSalaryType,
@@ -188,7 +189,7 @@ export const buildSupportItemBreakdownColumns = (
               color="action"
               fontSize="small"
               tabIndex={0}
-              titleAccess={params.row.tooltip}
+              {...iconLabelProps(params.row.tooltip)}
             />
           </Tooltip>
         )}

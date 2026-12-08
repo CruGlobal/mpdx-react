@@ -67,7 +67,12 @@ describe('groupMadeByOptions', () => {
       mpdx: [
         { value: 'user:user-2', label: 'Jane Smith' },
         { value: 'user:user-1', label: 'You' },
-        { value: 'unknown_user', label: 'Not recorded (before Nov 2026)' },
+        {
+          value: 'unknown_user',
+          label: 'Not recorded (before Nov 2026)',
+          tooltip:
+            "MPDX started saving who made each change in Nov 2026. Changes made in MPDX before then don't have a name.",
+        },
       ],
     });
   });

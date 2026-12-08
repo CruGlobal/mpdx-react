@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { GraphQLError } from 'graphql';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
 import {
   GoalCalculatorTestWrapper,
@@ -15,14 +16,25 @@ const mutationSpy = jest.fn();
 type TestComponentProps = {
   directInputNull?: boolean;
   readOnly?: boolean;
+  mutationFails?: boolean;
 };
 
 const TestComponent: React.FC<TestComponentProps> = ({
   directInputNull = false,
   readOnly = false,
+  mutationFails = false,
 }) => (
   <GqlMockedProvider<{ GoalCalculation: GoalCalculationQuery }>
     mocks={{
+      ...(mutationFails
+        ? {
+            UpdateHouseholdDirectInput: {
+              updateBudgetFamily: () => {
+                throw new GraphQLError('Server error');
+              },
+            },
+          }
+        : {}),
       GoalCalculation: {
         goalCalculation: {
           ...goalCalculationMock,
@@ -148,7 +160,27 @@ describe('HouseholdExpensesHeader', () => {
       userEvent.clear(directInputTextfield);
       userEvent.type(directInputTextfield, '-1');
       expect(getByRole('button', { name: 'Save' })).toBeDisabled();
+      // Enter must follow the same rule as the Save button
+      userEvent.type(directInputTextfield, '{enter}');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mutationSpy).not.toHaveGraphqlOperation(
+        'UpdateHouseholdDirectInput',
+      );
+      expect(directInputTextfield).toHaveValue(-1);
       expect(getByText('Amount must be positive')).toBeInTheDocument();
+    });
+
+    it('enter should save once a negative amount is fixed', async () => {
+      const { findByRole, findByText } = render(<TestComponent />);
+      userEvent.click(
+        await findByRole('button', { name: 'Edit monthly budget' }),
+      );
+      const directInputTextfield = await findByRole('spinbutton');
+      userEvent.clear(directInputTextfield);
+      userEvent.type(directInputTextfield, '-1{enter}');
+      userEvent.clear(directInputTextfield);
+      userEvent.type(directInputTextfield, '2500{enter}');
+      expect(await findByText('$2,500')).toBeInTheDocument();
     });
 
     it('cancel should abort setting override', async () => {
@@ -191,6 +223,22 @@ describe('HouseholdExpensesHeader', () => {
           },
         ),
       );
+    });
+
+    // Jest fails the test if the rejected mutation is left unhandled
+    it('should not leave an unhandled rejection when the update fails', async () => {
+      const { findByRole } = render(<TestComponent mutationFails />);
+
+      userEvent.click(
+        await findByRole('button', { name: 'Use paycheck amount' }),
+      );
+
+      await waitFor(() =>
+        expect(mutationSpy).toHaveGraphqlOperation(
+          'UpdateHouseholdDirectInput',
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
   });
 

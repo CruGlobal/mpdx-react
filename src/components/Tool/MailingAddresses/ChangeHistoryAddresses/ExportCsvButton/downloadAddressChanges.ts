@@ -32,6 +32,8 @@ export const createAddressChangesCsv = ({
     t('Address'),
     t('Previous Address'),
     t('Made by'),
+    t('Primary phone (current)'),
+    t('Primary email (current)'),
   ],
   ...addressChanges.map((addressChange) => [
     dateFormat(DateTime.fromISO(addressChange.date), locale),
@@ -45,6 +47,8 @@ export const createAddressChangesCsv = ({
       ? formatAddress(addressChange.previousAddress)
       : '',
     formatChangeMadeBy(addressChange, currentUserId, t),
+    addressChange.partnerPhone ?? '',
+    addressChange.partnerEmail ?? '',
   ]),
 ];
 

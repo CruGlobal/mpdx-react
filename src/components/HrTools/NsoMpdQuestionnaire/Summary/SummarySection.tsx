@@ -25,12 +25,15 @@ export interface SummaryRow {
   label: string;
   value: React.ReactNode;
   required?: boolean;
+  /** A short line shown under the value. */
+  note?: string;
 }
 
 interface SummarySectionProps {
   title: string;
   rows: SummaryRow[];
-  onEdit: () => void;
+  /** Omit to hide the Edit button, e.g. on a submitted questionnaire. */
+  onEdit?: () => void;
 }
 
 export const SummarySection: React.FC<SummarySectionProps> = ({
@@ -45,13 +48,15 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
     <Box>
       <StyledStack>
         <Typography variant="h6">{title}</Typography>
-        <Button
-          size="small"
-          onClick={onEdit}
-          aria-label={t('Edit {{section}}', { section: title })}
-        >
-          {t('Edit')}
-        </Button>
+        {onEdit && (
+          <Button
+            size="small"
+            onClick={onEdit}
+            aria-label={t('Edit {{section}}', { section: title })}
+          >
+            {t('Edit')}
+          </Button>
+        )}
       </StyledStack>
       <Table size="small" sx={{ tableLayout: 'fixed' }}>
         <TableHead>
@@ -89,6 +94,14 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
                     }}
                   >
                     {t('No value provided')}
+                  </Typography>
+                )}
+                {row.note && (
+                  <Typography
+                    variant="body2"
+                    sx={{ color: theme.palette.text.secondary }}
+                  >
+                    {row.note}
                   </Typography>
                 )}
               </TableCell>

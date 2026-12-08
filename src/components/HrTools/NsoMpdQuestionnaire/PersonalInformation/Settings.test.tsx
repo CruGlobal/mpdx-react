@@ -1,16 +1,26 @@
 import React from 'react';
-import { ThemeProvider } from '@mui/material/styles';
-import { render } from '@testing-library/react';
-import theme from 'src/theme';
+import { render } from '__tests__/util/testingLibraryReactMock';
+import { NsoMpdQuestionnaireTestWrapper } from '../NsoMpdQuestionnaireTestWrapper';
 import { Settings } from './Settings';
 
 const TestComponent: React.FC = () => (
-  <ThemeProvider theme={theme}>
+  <NsoMpdQuestionnaireTestWrapper
+    newStaffQuestionnaire={{ deadline: '2027-01-20T22:00:00Z' }}
+  >
     <Settings />
-  </ThemeProvider>
+  </NsoMpdQuestionnaireTestWrapper>
 );
 
 describe('Settings', () => {
+  it('opens with Before You Start and the due date', async () => {
+    const { findByText, getByRole } = render(<TestComponent />);
+
+    expect(
+      getByRole('heading', { name: 'Before You Start' }),
+    ).toBeInTheDocument();
+    expect(await findByText('Complete this form by')).toBeInTheDocument();
+  });
+
   it('renders the informational title and description', () => {
     const { getByText } = render(<TestComponent />);
 

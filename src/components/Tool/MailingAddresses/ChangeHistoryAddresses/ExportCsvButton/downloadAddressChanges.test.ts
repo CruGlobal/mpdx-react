@@ -29,6 +29,8 @@ describe('createAddressChangesCsv', () => {
       'Address',
       'Previous Address',
       'Made by',
+      'Primary phone (current)',
+      'Primary email (current)',
     ]);
     expect(rows[1]).toEqual([
       'Sep 30, 2026',
@@ -38,6 +40,8 @@ describe('createAddressChangesCsv', () => {
       '2125 6th Ave W, Seattle, WA 98119',
       '98 Lake St, Seattle, WA 98109',
       'Automatic update from US Donation Services',
+      '(206) 555-0100',
+      'pongo@example.com',
     ]);
   });
 
@@ -52,6 +56,18 @@ describe('createAddressChangesCsv', () => {
 
     expect(rows[6][1]).toBe('Doe, John and Jane');
     expect(rows[6][5]).toBe('');
+  });
+
+  it('leaves the phone and email blank when the partner has none', () => {
+    const rows = createAddressChangesCsv({
+      addressChanges: mockAddressChanges,
+      currentUserId,
+      getStatusLabel,
+      t: i18n.t,
+      locale: 'en-US',
+    });
+
+    expect(rows[6].slice(-2)).toEqual(['', '']);
   });
 });
 

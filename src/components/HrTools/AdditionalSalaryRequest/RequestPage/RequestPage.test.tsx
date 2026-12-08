@@ -653,7 +653,7 @@ describe('RequestPage', () => {
     });
   });
 
-  it('does calls handleNextStep when createNewRequest fails', async () => {
+  it('calls handleNextStep when the create mutation returns no payload', async () => {
     const mockHandleNextStep = jest.fn();
 
     mockUseAdditionalSalaryRequest.mockReturnValue({

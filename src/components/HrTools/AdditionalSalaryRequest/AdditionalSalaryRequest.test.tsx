@@ -15,6 +15,8 @@ const accountListId = 'account-list-1';
 const mockRequest = {
   id: 'request-1',
   status: AsrStatusEnum.InProgress,
+  asrYear: 2024,
+  currentYearBackpayAllowed: true,
   totalAdditionalSalaryRequested: 5000,
   currentYearSalaryNotReceived: 1000,
   previousYearSalaryNotReceived: 500,
@@ -40,6 +42,9 @@ const mockRequest = {
   calculations: {
     currentSalaryCap: 50000,
     staffAccountBalance: 10000,
+    staffAccountDeficitLimit: 0,
+    unpaidHouseholdAsrAmount: 0,
+    unpaidHouseholdAsrs: [],
     availableStaffAccountBalance: 10000,
     ytdAsrAmount: 0,
     grossAnnualSalary: 40000,

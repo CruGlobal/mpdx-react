@@ -5,8 +5,8 @@ const t = (key: string) => key;
 
 describe('getLocalizedRole', () => {
   it.each([
-    [GoalCalculationRole.Field, 'Field'],
-    [GoalCalculationRole.Office, 'Office'],
+    [GoalCalculationRole.Field, 'Field (Campus Ministry)'],
+    [GoalCalculationRole.Office, 'Office (Capacity)'],
   ])('maps %s to "%s"', (role, expected) => {
     expect(getLocalizedRole(t, role)).toBe(expected);
   });

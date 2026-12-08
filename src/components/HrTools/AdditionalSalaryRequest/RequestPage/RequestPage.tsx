@@ -18,18 +18,19 @@ import {
   CompleteFormValues,
   mainContentWidth,
 } from '../AdditionalSalaryRequest';
-import { useCreateAdditionalSalaryRequestMutation } from '../AdditionalSalaryRequest.generated';
 import { EditForm } from '../FormVersions/Edit/EditForm';
 import { NewForm } from '../FormVersions/New/NewForm';
 import { ViewForm } from '../FormVersions/View/ViewForm';
 import { useAdditionalSalaryRequest } from '../Shared/AdditionalSalaryRequestContext';
 import { calculateCompletionPercentage } from '../Shared/calculateCompletionPercentage';
+import { useNeedsApproval } from '../Shared/useNeedsApproval';
 import { useSalaryCalculations } from '../Shared/useSalaryCalculations';
 import { StepList } from '../SharedComponents/StepList';
 import { CapSubContent } from './Helper/CapSubContent';
 import { SplitCapSubContent } from './Helper/SplitCapSubContent';
 import { SpouseOverCapSubContent } from './Helper/SpouseOverCapSubContent';
 import { getCapOverrides } from './Helper/getCapOverrides';
+import { useCreateRequest } from './Helper/useCreateRequest';
 
 const MainContent: React.FC = () => {
   const { t } = useTranslation();
@@ -45,18 +46,14 @@ const MainContent: React.FC = () => {
     pageType,
     setPageType,
     loading,
-    trackMutation,
-    user,
     spouse,
-    isSpouse,
     setIsNewAsr,
   } = useAdditionalSalaryRequest();
 
   const latestRequest = requestData?.latestAdditionalSalaryRequest;
   const reason = latestRequest?.progressiveApprovalTierReason ?? null;
 
-  const [createRequest, { loading: creatingRequest }] =
-    useCreateAdditionalSalaryRequestMutation();
+  const { createNewRequest, creatingRequest } = useCreateRequest();
 
   const {
     values,
@@ -73,18 +70,9 @@ const MainContent: React.FC = () => {
       latestRequest === null ||
       latestRequest?.status === AsrStatusEnum.ApprovedAndPaid
     ) {
-      await trackMutation(
-        createRequest({
-          variables: {
-            attributes: {
-              phoneNumber: user?.staffInfo?.primaryPhoneNumber,
-              emailAddress: user?.staffInfo?.emailAddress,
-            },
-            isSpouse: isSpouse || undefined,
-          },
-          refetchQueries: ['AdditionalSalaryRequest'],
-        }),
-      );
+      if (!(await createNewRequest())) {
+        return;
+      }
       setPageType(PageEnum.New);
       setIsNewAsr(true);
     } else {
@@ -93,14 +81,16 @@ const MainContent: React.FC = () => {
     handleNextStep();
   };
 
-  const { exceedsCap, splitAsr, splitAsrType, additionalApproval } =
-    useSalaryCalculations({
-      values,
-    });
+  const { splitAsr, splitAsrType, additionalApproval } = useSalaryCalculations({
+    values,
+  });
+  const needsApproval = useNeedsApproval(values);
 
   const handleDiscard = async () => {
     if (requestId) {
-      await handleDeleteRequest(requestId, false);
+      // The global Apollo error link already shows and reports mutation errors.
+      // Catch them here so RUM doesn't also log an unhandled rejection.
+      await handleDeleteRequest(requestId, false).catch(() => {});
     }
   };
 
@@ -172,7 +162,7 @@ const MainContent: React.FC = () => {
                 splitAsr={splitAsr}
                 disableSubmit={
                   (splitAsr && !!errors.additionalInfo) ||
-                  (exceedsCap && !!errors.additionalInfo)
+                  (needsApproval && !!errors.additionalInfo)
                 }
                 overrideNext={isFirstFormPage ? handleContinue : undefined}
                 loadingNext={creatingRequest}
