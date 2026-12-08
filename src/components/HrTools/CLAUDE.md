@@ -43,6 +43,8 @@ server-side, and resolvers scope data to the user's own account lists.
 - **Layer 1 — user type (whole tab):** `canSeeHrTools` in `useNavPages.tsx`
   shows the group only for `userType` `UsStaff`/`HybridStaff` (plus
   `reportsDisabled` + `developerBypass`). Hybrid staff are US-payroll global staff.
+  It also shows for anyone with `supervisesStaff`, whatever their user type;
+  outside US/Hybrid, `useHrToolsNavItems` keeps only MpdSupervisorReport.
 - **Layer 2 — US staff group (per tool):** each tool gates on `usStaffGroup` /
   `spouseUsStaffGroup` via `useIneligibleByGroup.ts` (nav) **and** a page-level
   `UserTypeAccess` guard. The group is resolved server-side from HCM; the client
@@ -72,7 +74,11 @@ The table below is an orientation aid — verify against each tool's
 `useIneligibleByGroup` derives `inMpdSupervisorIneligibleGroup` from
 `user.supervisesStaff` alone, and it reaches both layers through the usual
 `RequiredUserGroupEnum` opt-in — `RequiredUserGroupEnum.MpdSupervisor` on the
-page's `UserTypeAccess`, and the same flag on the nav item. Register any future
+page's `UserTypeAccess`, and the same flag on the nav item. With that flag,
+`UserTypeAccess` skips the user-type check, so the page opens for supervisors
+in any user group. The MPGA and Staff Expense report pages pass the same flag
+when opened for a staff member (`staffAccountId` in the URL), so they skip it
+too; opened for oneself they keep it. Register any future
 non-group gate the same way: a standalone check inside `UserTypeAccess` applies
 to all ~20 pages that wrap it and skips `developerBypass`.
 

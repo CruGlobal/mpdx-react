@@ -58,6 +58,7 @@ export function useNavPages(coachingAccountCount: boolean, isSearch = false) {
   const canSeeHrTools =
     userType === UserTypeEnum.UsStaff ||
     userType === UserTypeEnum.HybridStaff ||
+    !!data?.user.supervisesStaff ||
     developerBypass;
 
   const reportItems = useReportNavItems();

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isUsStaffLike } from 'src/components/Shared/UserTypeAccess/UserTypeAccess';
 import { useNewStaffQuestionnaireStatusQuery } from './NewStaffQuestionnaireStatus.generated';
 import { useAccountListId } from './useAccountListId';
 import { useDeveloperBypass } from './useDeveloperBypass';
@@ -25,6 +26,7 @@ export function useHrToolsNavItems(): {
     inStaffAccountIneligibleGroup,
     canViewNewStaffCohorts,
     hasNoStaffAccount,
+    userType,
     userLoading,
   } = useIneligibleByGroup();
   const developerBypass = useDeveloperBypass();
@@ -35,6 +37,8 @@ export function useHrToolsNavItems(): {
   // Applied outside the developerBypass filter because session.developer reflects
   // the impersonated user, not the impersonator.
   const blockedImpersonation = !!impersonating && !isImpersonatorDeveloper;
+  // Outside US/Hybrid staff, supervisors get only the supervisor report
+  const supervisorReportOnly = !isUsStaffLike(userType) && !developerBypass;
 
   const accountListId = useAccountListId();
 
@@ -122,6 +126,9 @@ export function useHrToolsNavItems(): {
     ]
       .filter((item) => developerBypass || !item.hideItem)
       .filter(
+        (item) => !supervisorReportOnly || item.id === 'mpdSupervisorReport',
+      )
+      .filter(
         (item) => !(item.id === 'mpdSupervisorReport' && blockedImpersonation),
       );
   }, [
@@ -141,6 +148,7 @@ export function useHrToolsNavItems(): {
     developerBypass,
     reportsDisabled,
     blockedImpersonation,
+    supervisorReportOnly,
   ]);
 
   return { items, loading: userLoading };
