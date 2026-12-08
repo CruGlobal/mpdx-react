@@ -24,6 +24,8 @@ export const ChildcareOfferedSwitch: React.FC = () => {
     try {
       await setChildcareOffered({
         variables: { input: { id: selectedCohort.id, offered: checked } },
+        // Each row's MPD Goal is computed on the server from the childcare switch
+        refetchQueries: ['NewStaffCohortAttendees'],
       });
     } catch {
       // The global Apollo error link already toasts; the switch keeps the saved value.

@@ -150,6 +150,24 @@ describe('ChildcareOfferedSwitch', () => {
     );
   });
 
+  it('refetches the attendees after a save, so MPD Goals update', async () => {
+    const { findByRole } = render(<TestComponent />);
+    const attendeeCalls = () =>
+      mutationSpy.mock.calls.filter(
+        ([{ operation }]) =>
+          operation.operationName === 'NewStaffCohortAttendees',
+      ).length;
+
+    const toggle = await findByRole('switch', {
+      name: 'Childcare: Not Offered',
+    });
+    await waitFor(() => expect(attendeeCalls()).toBe(1));
+
+    userEvent.click(toggle);
+
+    await waitFor(() => expect(attendeeCalls()).toBe(2));
+  });
+
   it('keeps the saved value and shows no success toast when the save fails', async () => {
     const { findByRole } = render(<TestComponent failSave />);
 
