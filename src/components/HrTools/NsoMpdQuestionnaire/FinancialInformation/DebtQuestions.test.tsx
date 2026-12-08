@@ -250,16 +250,6 @@ describe('DebtQuestions', () => {
       ),
     );
   });
-  it('disables the debt question once the questionnaire is submitted', async () => {
-    const { getByRole } = render(
-      <TestComponent newStaffQuestionnaire={{ completed: true }} />,
-    );
-
-    await waitFor(() =>
-      expect(getByRole('radio', { name: 'Yes' })).toBeDisabled(),
-    );
-    expect(getByRole('radio', { name: 'No' })).toBeDisabled();
-  });
 
   // Jest fails a test that leaves a rejected promise unhandled
   it('catches a failed save when the user has no debt', async () => {
@@ -283,5 +273,16 @@ describe('DebtQuestions', () => {
     );
     // Let the rejected save settle so an unhandled rejection would surface
     await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+
+  it('disables the debt question once the questionnaire is submitted', async () => {
+    const { getByRole } = render(
+      <TestComponent newStaffQuestionnaire={{ completed: true }} />,
+    );
+
+    await waitFor(() =>
+      expect(getByRole('radio', { name: 'Yes' })).toBeDisabled(),
+    );
+    expect(getByRole('radio', { name: 'No' })).toBeDisabled();
   });
 });
