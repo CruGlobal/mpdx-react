@@ -106,6 +106,10 @@ describe('NavMenu', () => {
       await findByRole('menuitem', { name: 'Reports' }),
     ).toBeInTheDocument();
     userEvent.click(getByTestId('ReportMenuToggle'));
+    // Staff Expense Report waits on the user's type, which loads after Reports
+    expect(
+      await findByRole('menuitem', { name: 'Staff Expense Report' }),
+    ).toBeInTheDocument();
     expectMenuItems(getByRole, [
       'Donations',
       '14 Month Partner Report',
