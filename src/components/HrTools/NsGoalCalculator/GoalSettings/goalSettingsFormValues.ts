@@ -66,6 +66,8 @@ export interface GoalSettingsFormValues {
   carLoanMonthlyPayment: number | '';
   creditCardDebtMonthlyPayment: number | '';
   otherExpenses: number | '';
+  /** Line 17; '' uses the calculated Solid Monthly Support */
+  solidMonthlySupport: number | '';
 
   // --- 3. Healthcare Information (shared) ---
   benefitsPlan: MpdGoalBenefitsConstantPlanEnum | '';

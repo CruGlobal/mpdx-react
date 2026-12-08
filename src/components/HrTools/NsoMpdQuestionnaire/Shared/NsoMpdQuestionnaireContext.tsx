@@ -16,6 +16,7 @@ import {
 } from './NewStaffQuestionnaire.generated';
 import { useUpdateNewStaffQuestionnaireMutation } from './UpdateNewStaffQuestionnaire.generated';
 import { getHasSpouse } from './helpers/getHasSpouse';
+import { useSolidMonthlySupportPrefill } from './helpers/withSolidMonthlySupportPrefill';
 import { getCompletionPercentage } from './stepCompletion';
 import { NsoMpdQuestionnaireStep, useSteps } from './useSteps';
 
@@ -36,6 +37,10 @@ export type NsoMpdQuestionnaireType = {
   hasSpouse: boolean;
   /** A submitted or deadline-locked questionnaire can be read but not changed. */
   readOnly: boolean;
+  /** Whether solid monthly support shows the 14 Month Report amount rather than a saved answer. */
+  solidMonthlySupportPrefilled: boolean;
+  /** Whether solid monthly support is still waiting on the 14 Month Report for its prefill. */
+  solidMonthlySupportLoading: boolean;
   loading: boolean;
   isMutating: boolean;
   saveField: (
@@ -61,6 +66,34 @@ interface Props {
   children?: React.ReactNode;
 }
 
+/** Loads the questionnaire, showing the 14 Month Report prefill while it can still be edited. */
+const useLoadedQuestionnaire = (accountListId: string) => {
+  const { data, loading } = useNewStaffQuestionnaireQuery({
+    variables: { accountListId },
+  });
+  const savedQuestionnaire = data?.newStaffQuestionnaire;
+  // Past the deadline nothing saves either, so a locked questionnaire reads like a submitted one
+  const readOnly = !!(
+    savedQuestionnaire?.completed || savedQuestionnaire?.locked
+  );
+  const {
+    questionnaire,
+    solidMonthlySupportPrefilled,
+    solidMonthlySupportLoading,
+  } = useSolidMonthlySupportPrefill(
+    accountListId,
+    savedQuestionnaire,
+    readOnly,
+  );
+  // One stable object, so the context changes only when a flag does
+  const solidMonthlySupport = useMemo(
+    () => ({ solidMonthlySupportPrefilled, solidMonthlySupportLoading }),
+    [solidMonthlySupportPrefilled, solidMonthlySupportLoading],
+  );
+
+  return { questionnaire, solidMonthlySupport, readOnly, loading };
+};
+
 export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
   const steps = useSteps();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -70,12 +103,8 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
 
   const accountListId = useAccountListId();
 
-  const { data: questionnaireData, loading } = useNewStaffQuestionnaireQuery({
-    variables: { accountListId },
-  });
-  const questionnaire = questionnaireData?.newStaffQuestionnaire ?? null;
-  // Past the deadline nothing saves either, so a locked questionnaire reads like a submitted one
-  const readOnly = !!(questionnaire?.completed || questionnaire?.locked);
+  const { questionnaire, solidMonthlySupport, readOnly, loading } =
+    useLoadedQuestionnaire(accountListId);
 
   const hasSpouse = getHasSpouse(questionnaire?.maritalStatus);
 
@@ -165,6 +194,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
+      ...solidMonthlySupport,
       loading,
       isMutating,
       saveField,
@@ -182,6 +212,7 @@ export const NsoMpdQuestionnaireProvider: React.FC<Props> = ({ children }) => {
       questionnaire,
       hasSpouse,
       readOnly,
+      solidMonthlySupport,
       loading,
       isMutating,
       saveField,

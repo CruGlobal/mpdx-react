@@ -12,6 +12,7 @@ import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NumberQuestion } from '../Shared/NumberQuestion';
 import { getAmountSchema } from '../Shared/helpers/getAmountSchema';
 import { getWholeNumberSchema } from '../Shared/helpers/getWholeNumberSchema';
+import { SolidMonthlySupportQuestion } from './SolidMonthlySupportQuestion';
 
 // Staff Web's paycheck history page, where staff find the requested salary
 const STAFF_WEB_PAYCHECK_HISTORY_URL =
@@ -31,9 +32,36 @@ export const getVariantQuestionsSchema = (t: TFunction) =>
       .lessThan(100, t('403(b) contribution percentage must be less than 100%'))
       .required(t('Please enter a percentage, or 0 if you contribute none.')),
     spouseMhaAmount: getAmountSchema(t),
+    solidMonthlySupport: getAmountSchema(t),
     staffConferenceTransfer: getAmountSchema(t),
     accountTransfers: getAmountSchema(t),
   });
+
+interface SpouseSeniorStaffAlertProps {
+  spouseFirstName: string | null | undefined;
+  spouseName: string;
+}
+
+const SpouseSeniorStaffAlert: React.FC<SpouseSeniorStaffAlertProps> = ({
+  spouseFirstName,
+  spouseName,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="info">
+      <AlertTitle>
+        {spouseFirstName
+          ? t('{{spouseName}} is already senior staff', { spouseName })
+          : t('Your spouse is already senior staff')}
+      </AlertTitle>
+      {t(
+        "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
+        { spouseName },
+      )}
+    </Alert>
+  );
+};
 
 export const VariantQuestions: React.FC = () => {
   const { t } = useTranslation();
@@ -61,17 +89,10 @@ export const VariantQuestions: React.FC = () => {
 
       {variant === NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff && (
         <>
-          <Alert severity="info">
-            <AlertTitle>
-              {spouseFirstName
-                ? t('{{spouseName}} is already senior staff', { spouseName })
-                : t('Your spouse is already senior staff')}
-            </AlertTitle>
-            {t(
-              "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
-              { spouseName },
-            )}
-          </Alert>
+          <SpouseSeniorStaffAlert
+            spouseFirstName={spouseFirstName}
+            spouseName={spouseName}
+          />
           <NumberQuestion
             fieldName="spouseRequestedAnnualSalary"
             schema={schema}
@@ -122,6 +143,10 @@ export const VariantQuestions: React.FC = () => {
               { spouseName },
             )}
             startAdornment={<CurrencyAdornment />}
+          />
+          <SolidMonthlySupportQuestion
+            schema={schema}
+            spouseName={spouseName}
           />
           <NumberQuestion
             fieldName="staffConferenceTransfer"

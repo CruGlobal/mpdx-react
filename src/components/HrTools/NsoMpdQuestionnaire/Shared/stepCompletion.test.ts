@@ -23,6 +23,7 @@ const completeSingle: Questionnaire = {
   updatedAt: '2026-01-01T00:00:00Z',
   completed: false,
   locked: false,
+  solidMonthlySupportOverridden: false,
   maritalStatus: NewStaffQuestionnaireMaritalStatusEnum.Single,
   variant: NewStaffQuestionnaireVariantEnum.SingleMarried,
   phoneNumber: '(305) 000-1111',
@@ -175,6 +176,50 @@ describe('getIncompleteSteps', () => {
     expect(
       getIncompleteSteps({ ...sosa, healthcareDependentsCount: 2 }),
     ).toEqual([]);
+  });
+
+  it('flags the financial step until the senior staff spouse solid monthly support is answered', () => {
+    const seniorSpouse: Questionnaire = {
+      ...completeSingle,
+      variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+      spouseRequestedAnnualSalary: 50000,
+      spouseContribution403bPercentage: 5,
+      spouseMhaAmount: 0,
+      staffConferenceTransfer: 0,
+      accountTransfers: 0,
+      solidMonthlySupport: null,
+    };
+
+    expect(getIncompleteSteps(seniorSpouse)).toEqual([
+      NsoMpdQuestionnaireStepEnum.FinancialInformation,
+    ]);
+    expect(
+      getIncompleteSteps({ ...seniorSpouse, solidMonthlySupport: 0 }),
+    ).toEqual([]);
+  });
+
+  it('counts a blank solid monthly support as following the report once submitted', () => {
+    const seniorSpouse: Questionnaire = {
+      ...completeSingle,
+      variant: NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff,
+      spouseRequestedAnnualSalary: 50000,
+      spouseContribution403bPercentage: 5,
+      spouseMhaAmount: 0,
+      staffConferenceTransfer: 0,
+      accountTransfers: 0,
+      solidMonthlySupport: null,
+    };
+
+    expect(getIncompleteSteps({ ...seniorSpouse, completed: true })).toEqual(
+      [],
+    );
+    expect(
+      getIncompleteSteps({ ...seniorSpouse, completed: true, locked: true }),
+    ).toEqual([]);
+    // Locked before it was submitted, the blank answer is just unanswered
+    expect(getIncompleteSteps({ ...seniorSpouse, locked: true })).toEqual([
+      NsoMpdQuestionnaireStepEnum.FinancialInformation,
+    ]);
   });
 
   it('ignores the Sosa-only healthcare dependents field for non-Sosa variants', () => {
