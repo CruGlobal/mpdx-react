@@ -70,8 +70,12 @@ export const UserTypeAccess: React.FC<UserTypeAccessProps> = ({
       ? isUsStaffLike(userType)
       : isGlobalStaffLike(userType);
 
+  // Supervision comes from HR's supervisor list, not the user group
+  const skipUserTypeCheck =
+    requireUserGroups === RequiredUserGroupEnum.MpdSupervisor;
+
   const limitedAccess =
-    (userType && !meetsRequiredUserType) ||
+    (userType && !meetsRequiredUserType && !skipUserTypeCheck) ||
     (requireUserGroups && ineligibleByGroup[requireUserGroups]);
 
   // Once HCM is ready to go live and DISABLE_NEW_REPORTS is removed, we can remove the alwaysAllow prop
