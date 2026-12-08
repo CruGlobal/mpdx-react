@@ -12,6 +12,7 @@ import { useNsoMpdQuestionnaire } from '../Shared/NsoMpdQuestionnaireContext';
 import { NumberQuestion } from '../Shared/NumberQuestion';
 import { getAmountSchema } from '../Shared/helpers/getAmountSchema';
 import { getWholeNumberSchema } from '../Shared/helpers/getWholeNumberSchema';
+import { SolidMonthlySupportQuestion } from './SolidMonthlySupportQuestion';
 
 // Staff Web's paycheck history page, where staff find the requested salary
 const STAFF_WEB_PAYCHECK_HISTORY_URL =
@@ -36,21 +37,30 @@ export const getVariantQuestionsSchema = (t: TFunction) =>
     accountTransfers: getAmountSchema(t),
   });
 
-const getSolidMonthlySupportHelperText = (
-  t: TFunction,
-  loading: boolean,
-  prefilled: boolean,
-): string => {
-  if (loading) {
-    return t('Loading your 14 Month Report…');
-  }
-  return prefilled
-    ? t(
-        "We filled this in from your 14 Month Report: each partner's average gift over the last 12 months, up to their commitment. Change it if it's not right.",
-      )
-    : t(
-        "Each partner's average monthly gift over the last 12 months, up to their commitment.",
-      );
+interface SpouseSeniorStaffAlertProps {
+  spouseFirstName: string | null | undefined;
+  spouseName: string;
+}
+
+const SpouseSeniorStaffAlert: React.FC<SpouseSeniorStaffAlertProps> = ({
+  spouseFirstName,
+  spouseName,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <Alert severity="info">
+      <AlertTitle>
+        {spouseFirstName
+          ? t('{{spouseName}} is already senior staff', { spouseName })
+          : t('Your spouse is already senior staff')}
+      </AlertTitle>
+      {t(
+        "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
+        { spouseName },
+      )}
+    </Alert>
+  );
 };
 
 export const VariantQuestions: React.FC = () => {
@@ -58,11 +68,7 @@ export const VariantQuestions: React.FC = () => {
 
   const schema = useMemo(() => getVariantQuestionsSchema(t), [t]);
 
-  const {
-    questionnaire,
-    solidMonthlySupportPrefilled,
-    solidMonthlySupportLoading,
-  } = useNsoMpdQuestionnaire();
+  const { questionnaire } = useNsoMpdQuestionnaire();
   const { spouseFirstName, variant } = questionnaire ?? {};
   const spouseName = spouseFirstName || t('your spouse');
 
@@ -83,17 +89,10 @@ export const VariantQuestions: React.FC = () => {
 
       {variant === NewStaffQuestionnaireVariantEnum.SpouseSeniorStaff && (
         <>
-          <Alert severity="info">
-            <AlertTitle>
-              {spouseFirstName
-                ? t('{{spouseName}} is already senior staff', { spouseName })
-                : t('Your spouse is already senior staff')}
-            </AlertTitle>
-            {t(
-              "Because you're married or engaged to senior staff, we need {{spouseName}}'s current senior staff salary and benefits. Answer the salary, 403(b) and MHA questions below for {{spouseName}}.",
-              { spouseName },
-            )}
-          </Alert>
+          <SpouseSeniorStaffAlert
+            spouseFirstName={spouseFirstName}
+            spouseName={spouseName}
+          />
           <NumberQuestion
             fieldName="spouseRequestedAnnualSalary"
             schema={schema}
@@ -145,20 +144,9 @@ export const VariantQuestions: React.FC = () => {
             )}
             startAdornment={<CurrencyAdornment />}
           />
-          <NumberQuestion
-            fieldName="solidMonthlySupport"
+          <SolidMonthlySupportQuestion
             schema={schema}
-            question={t(
-              'How much solid monthly support has {{spouseName}} raised?',
-              { spouseName },
-            )}
-            helperText={getSolidMonthlySupportHelperText(
-              t,
-              solidMonthlySupportLoading,
-              solidMonthlySupportPrefilled,
-            )}
-            startAdornment={<CurrencyAdornment />}
-            disabled={solidMonthlySupportLoading}
+            spouseName={spouseName}
           />
           <NumberQuestion
             fieldName="staffConferenceTransfer"
