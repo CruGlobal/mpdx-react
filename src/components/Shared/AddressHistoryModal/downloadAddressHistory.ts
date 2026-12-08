@@ -1,13 +1,13 @@
 import { DateTime } from 'luxon';
-import { buildURI } from 'react-csv/lib/core';
 import { TFunction } from 'react-i18next';
+import { buildCsvUri } from 'src/lib/csv';
 import { dateFormat } from 'src/lib/intlFormat';
 import { AddressHistoryChangeFragment } from './AddressHistory.generated';
 import { formatAddress, formatChangeMadeBy } from './addressHistoryHelpers';
 
 export const downloadCsv = (rows: string[][], title: string): void => {
   const link = document.createElement('a');
-  link.setAttribute('href', buildURI(rows, true));
+  link.setAttribute('href', buildCsvUri(rows));
   link.setAttribute('download', `${title}.csv`);
   document.body.appendChild(link);
   link.click();
