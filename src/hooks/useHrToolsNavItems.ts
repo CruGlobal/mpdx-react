@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDeveloperBypass } from './useDeveloperBypass';
+import { useHrToolsItemAccess } from './useHrToolsItemAccess';
 import { useIneligibleByGroup } from './useIneligibleByGroup';
 import { useNsGoalCalculatorAccess } from './useNsGoalCalculatorAccess';
 import { useNsoMpdQuestionnaireHidden } from './useNsoMpdQuestionnaireHidden';
 import { NavItems } from './useReportNavItems';
 import { useReportsDisabled } from './useReportsDisabled';
-import { useRequiredSession } from './useRequiredSession';
 
 export function useHrToolsNavItems(): {
   items: NavItems[];
@@ -28,11 +28,7 @@ export function useHrToolsNavItems(): {
   const developerBypass = useDeveloperBypass();
   const { reportsDisabled } = useReportsDisabled();
   const { canUseNsGoalCalculator } = useNsGoalCalculatorAccess();
-  const { impersonating, isImpersonatorDeveloper } = useRequiredSession();
-  // Non-developer impersonators must never see the supervisor report (MPDX-10066).
-  // Applied outside the developerBypass filter because session.developer reflects
-  // the impersonated user, not the impersonator.
-  const blockedImpersonation = !!impersonating && !isImpersonatorDeveloper;
+  const canShowItem = useHrToolsItemAccess();
 
   const hideQuestionnaire = useNsoMpdQuestionnaireHidden();
 
@@ -103,9 +99,7 @@ export function useHrToolsNavItems(): {
       },
     ]
       .filter((item) => developerBypass || !item.hideItem)
-      .filter(
-        (item) => !(item.id === 'mpdSupervisorReport' && blockedImpersonation),
-      );
+      .filter((item) => canShowItem(item.id));
   }, [
     t,
     inAsrIneligibleGroup,
@@ -121,7 +115,7 @@ export function useHrToolsNavItems(): {
     hasNoStaffAccount,
     developerBypass,
     reportsDisabled,
-    blockedImpersonation,
+    canShowItem,
   ]);
 
   return { items, loading: userLoading };

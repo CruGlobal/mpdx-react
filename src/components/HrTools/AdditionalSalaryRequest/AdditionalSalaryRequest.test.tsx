@@ -15,6 +15,8 @@ const accountListId = 'account-list-1';
 const mockRequest = {
   id: 'request-1',
   status: AsrStatusEnum.InProgress,
+  asrYear: 2024,
+  currentYearBackpayAllowed: true,
   totalAdditionalSalaryRequested: 5000,
   currentYearSalaryNotReceived: 1000,
   previousYearSalaryNotReceived: 500,

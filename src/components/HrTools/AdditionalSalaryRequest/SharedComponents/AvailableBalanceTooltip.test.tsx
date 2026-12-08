@@ -164,6 +164,20 @@ describe('AvailableBalanceTooltip', () => {
     });
   });
 
+  // MPDX-10437: an SVG <title> or a title attribute shows a second, native tooltip
+  it('shows one tooltip on the icon', async () => {
+    mockCalculations({ staffAccountBalance: 1500 });
+
+    const utils = renderTooltip();
+    const icon = utils.getByRole('img', { name: iconName });
+
+    expect(icon.querySelector('title')).not.toBeInTheDocument();
+    expect(icon).not.toHaveAttribute('title');
+
+    await openTooltip(utils);
+    expect(utils.getAllByRole('tooltip')).toHaveLength(1);
+  });
+
   it('describes the icon with the breakdown while open', async () => {
     mockCalculations({ staffAccountBalance: 1500 });
 
