@@ -52,27 +52,30 @@ const StyledDataGrid = styled(DataGrid)({
 });
 
 /**
- * Browsers reject setSelectionRange on input type="number". To pre-select
- * the full value when the user opens a numeric cell for editing, temporarily
- * flip the input to type="text", select the range, then flip back. The
- * requestAnimationFrame is required because onCellEditStart fires before MUI
- * has mounted the edit input.
+ * Select all of the text in the cell editor that has focus, so typing replaces
+ * it. Browsers reject setSelectionRange on input type="number", so number
+ * inputs are flipped to type="text" while selecting. The requestAnimationFrame
+ * waits for MUI to mount and focus the edit input, which happens after edit
+ * mode starts.
  */
-const selectAllOnEditStart: DataGridProps['onCellEditStart'] = (
-  _params,
-  event,
-) => {
+export const selectEditInput = (): void => {
   requestAnimationFrame(() => {
-    const input =
-      event.target instanceof HTMLElement &&
-      event.target.querySelector('input');
-    if (!input) {
+    const input = document.activeElement;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+    if (input.type !== 'number') {
+      input.select();
       return;
     }
     input.type = 'text';
     input.setSelectionRange(0, input.value.length);
     input.type = 'number';
   });
+};
+
+const selectAllOnEditStart: DataGridProps['onCellEditStart'] = () => {
+  selectEditInput();
 };
 
 export const BaseGrid: React.FC<DataGridProps> = (props) => {
