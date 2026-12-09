@@ -11,11 +11,13 @@ interface NumberQuestionProps {
   fieldName: QuestionnaireField;
   schema: yup.Schema;
   question: string;
-  helperText: string;
+  helperText: React.ReactNode;
   /** Optional leading adornment rendered inside the input. */
   startAdornment?: React.ReactNode;
   /** Optional trailing adornment rendered inside the input. */
   endAdornment?: React.ReactNode;
+  /** Holds the field even while the questionnaire can be edited. */
+  disabled?: boolean;
 }
 
 /**
@@ -29,18 +31,20 @@ export const NumberQuestion: React.FC<NumberQuestionProps> = ({
   helperText,
   startAdornment,
   endAdornment,
+  disabled,
 }) => {
   const {
     error,
     helperText: errorText,
     ...fieldProps
-  } = useQuestionnaireAutoSave({ fieldName, schema });
+  } = useQuestionnaireAutoSave({ fieldName, schema, disabled });
 
   return (
     <LabeledField
       label={question}
       required
       error={error}
+      disabled={fieldProps.disabled}
       helperText={error ? errorText : helperText}
     >
       {(aria) => (

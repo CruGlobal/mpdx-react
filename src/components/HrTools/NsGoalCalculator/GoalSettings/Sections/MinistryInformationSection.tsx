@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoalCalculationRole } from 'src/graphql/types.generated';
+import { getLocalizedMinistryName } from 'src/lib/functions/getLocalizedMinistryName';
 import { getLocalizedRole } from 'src/lib/functions/getLocalizedRole';
 import { GoalSettingsReadOnlyField } from '../Fields/GoalSettingsReadOnlyField';
 import { GoalSettingsSelect, SelectOption } from '../Fields/GoalSettingsSelect';
@@ -37,7 +38,7 @@ export const MinistryInformationSection: React.FC<GoalSettingsSectionProps> = ({
         <FieldRow label={t('Ministry')}>
           <GoalSettingsReadOnlyField
             label={t('Ministry')}
-            value={ministryName}
+            value={getLocalizedMinistryName(t, ministryName)}
           />
         </FieldRow>
       )}

@@ -99,6 +99,7 @@ const typePolicies: TypePolicies = {
     fields: {
       accountLists: paginationFieldPolicy,
       accountListPledges: paginationFieldPolicy,
+      addressChangeHistory: paginationFieldPolicy,
       appeals: paginationFieldPolicy,
       coachingAccountListPledges: paginationFieldPolicy,
       coachingAccountLists: paginationFieldPolicy,

@@ -28,6 +28,7 @@ fragment NewStaffGoalCalculationFields on NewStaffGoalCalculation {
     attrition
     monthlyGoal
     supportRaised
+    calculatedSolidMonthlySupport
     accountBalance
     minimumAccountBalance
     secaRate
@@ -79,6 +80,7 @@ fragment NewStaffGoalCalculationFields on NewStaffGoalCalculation {
   staffConferenceTransfer
   accountTransfers
   advocacyTransfers
+  solidMonthlySupport
   otherExpenses
   geographicLocation
   studentLoanMonthlyPayment
@@ -99,6 +101,7 @@ fragment NewStaffGoalCalculationFields on NewStaffGoalCalculation {
   nsoSessions
   nsoSpecialNeedsSupportReceived
   childcareChildrenCount
+  childcareOffered
 
   # Exemptions
   healthcareExempt

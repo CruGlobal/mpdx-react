@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { CompleteFormValues } from '../AdditionalSalaryRequest';
 import { useAdditionalSalaryRequest } from '../Shared/AdditionalSalaryRequestContext';
 import { getTotal } from '../Shared/Helper/getTotal';
+import { useCurrentYearBackpayWindow } from '../Shared/useCurrentYearBackpayWindow';
 
 export const ValidationAlert: React.FC = () => {
   const { t } = useTranslation();
@@ -12,6 +13,9 @@ export const ValidationAlert: React.FC = () => {
     useFormikContext<CompleteFormValues>();
   const { salaryInfo, isInternational, fieldConfig } =
     useAdditionalSalaryRequest();
+  const { mustMove } = useCurrentYearBackpayWindow(
+    values.currentYearSalaryNotReceived,
+  );
 
   const exceedingLimitFields = useMemo(() => {
     if (!submitCount || !salaryInfo) {
@@ -48,7 +52,8 @@ export const ValidationAlert: React.FC = () => {
   const hasErrors =
     hasRequiredErrors ||
     exceedingLimitFields.length > 0 ||
-    !!errors.totalAdditionalSalaryRequested;
+    !!errors.totalAdditionalSalaryRequested ||
+    mustMove;
 
   if (!submitCount || !hasErrors) {
     return null;
@@ -77,6 +82,13 @@ export const ValidationAlert: React.FC = () => {
               : t(
                   'Enter an amount in at least one category before submitting.',
                 )}
+          </li>
+        )}
+        {mustMove && (
+          <li>
+            {t(
+              "Move this year's salary not received to Previous Year's Salary Not Received.",
+            )}
           </li>
         )}
       </ul>

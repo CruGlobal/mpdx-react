@@ -188,7 +188,7 @@ describe('StaffMemberDrawer', () => {
     const icon = getByRole('img', {
       name: 'How New Staff Monthly Salary is calculated',
     });
-    expect(icon).not.toHaveAttribute('aria-hidden');
+    expect(icon.querySelector('title')).not.toBeInTheDocument();
     userEvent.hover(icon);
 
     const tooltip = await findByRole('tooltip');

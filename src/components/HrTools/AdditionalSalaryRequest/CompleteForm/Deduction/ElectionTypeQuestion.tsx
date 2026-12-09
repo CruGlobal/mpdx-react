@@ -42,7 +42,9 @@ export const ElectionTypeQuestion: React.FC = () => {
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value as ElectionType403bEnum;
       setFieldValue('electionType403b', value);
-      saveField({ electionType403b: value });
+      // The global Apollo error link already shows and reports mutation errors.
+      // Catch them here so RUM doesn't also log an unhandled rejection.
+      saveField({ electionType403b: value }).catch(() => {});
     },
     [saveField, setFieldValue],
   );

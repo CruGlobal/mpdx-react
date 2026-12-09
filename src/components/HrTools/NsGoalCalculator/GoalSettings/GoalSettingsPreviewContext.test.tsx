@@ -41,6 +41,7 @@ const sectionProps: GoalSettingsSectionProps = {
   visibleHeaders: ['John (Joining)', 'Jane (Joining)'],
   sharedHeader: 'John (Joining) & Jane (Joining)',
   attendee: null,
+  childcareOffered: true,
 };
 
 const previewOf = (calculations: {

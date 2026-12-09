@@ -36,6 +36,7 @@ export const CoachingRow: React.FC<Props> = ({
     users,
     name,
     balance,
+    savingsFundBalance,
     totalPledges,
     receivedPledges,
     primaryAppeal,
@@ -84,12 +85,17 @@ export const CoachingRow: React.FC<Props> = ({
             <Typography variant="subtitle1">{usersList}</Typography>
           </Box>
           <Box>
-            <Typography
-              variant="h6"
-              sx={{ float: 'left', marginInline: '5px' }}
-            >
-              {t('Balance:')} {currencyFormat(balance, currency, locale)}
-            </Typography>
+            <Box sx={{ float: 'left', marginInline: '5px' }}>
+              <Typography variant="h6">
+                {t('Balance:')} {currencyFormat(balance, currency, locale)}
+              </Typography>
+              {typeof savingsFundBalance === 'number' && (
+                <Typography variant="body2">
+                  {t('Staff Savings Fund:')}{' '}
+                  {currencyFormat(savingsFundBalance, 'USD', locale)}
+                </Typography>
+              )}
+            </Box>
             <Tooltip title={t('Remove Access')}>
               <Button
                 onClick={(event) => {

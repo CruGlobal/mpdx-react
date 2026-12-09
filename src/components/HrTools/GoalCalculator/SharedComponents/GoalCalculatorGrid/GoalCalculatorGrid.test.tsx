@@ -328,17 +328,17 @@ describe('GoalCalculatorGrid', () => {
   });
 
   it('validates direct input amount', async () => {
-    const { findByText, findByRole, getByRole } = render(
+    // Account Transfers starts in Lump Sum, so the toggle's own check is skipped
+    const { findByText, findByRole } = render(
       <GoalCalculatorTestWrapper>
-        <TestComponent maxTotal={100} />
+        <TestComponent primaryBudgetCategoryIndex={1} maxTotal={100} />
       </GoalCalculatorTestWrapper>,
     );
 
-    userEvent.click(await findByRole('button', { name: 'Lump Sum' }));
-    const directInput = getByRole('spinbutton', { name: 'Total' });
+    const directInput = await findByRole('spinbutton', { name: 'Total' });
     userEvent.clear(directInput);
     userEvent.type(directInput, '3000');
-
+    directInput.blur();
     expect(
       await findByText('Total must be less than $100'),
     ).toBeInTheDocument();

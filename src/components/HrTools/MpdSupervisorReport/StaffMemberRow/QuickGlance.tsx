@@ -3,6 +3,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltipIcon } from 'src/components/HrTools/Shared/InfoTooltipIcon';
 import { getLocalizedTaxStatus } from 'src/components/HrTools/Shared/getLocalizedTaxStatus';
+import { iconLabelProps } from 'src/components/HrTools/Shared/iconLabelProps';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import {
   geographicLocationNotApplicable,
@@ -61,7 +62,7 @@ const ReasonTooltip: React.FC<ReasonTooltipProps> = ({
   reasonLabel,
 }) => (
   <Tooltip title={reason} describeChild>
-    <InfoTooltipIcon tabIndex={0} titleAccess={reasonLabel} />
+    <InfoTooltipIcon tabIndex={0} {...iconLabelProps(reasonLabel)} />
   </Tooltip>
 );
 

@@ -55,7 +55,10 @@ const TestComponent: React.FC<TestComponentProps> = ({
   requestError = false,
   isSpouse = false,
   cache,
-  latestRequest = { status: AsrStatusEnum.ApprovedAndPaid },
+  latestRequest = {
+    status: AsrStatusEnum.ApprovedAndPaid,
+    currentYearBackpayAllowed: true,
+  },
 }) => (
   <ThemeProvider theme={theme}>
     <SnackbarProvider>
@@ -260,6 +263,7 @@ describe('AdditionalSalaryRequest page', () => {
     const zeroRequest = {
       id: 'asr-1',
       status: AsrStatusEnum.InProgress,
+      currentYearBackpayAllowed: true,
       phoneNumber: '4075551234',
       emailAddress: 'staff@cru.org',
       currentYearSalaryNotReceived: 0,
