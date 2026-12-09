@@ -2,8 +2,8 @@ query NsSalaryLanding($accountListId: ID!) {
   newStaffGoalCalculation(accountListId: $accountListId) {
     id
   }
-  # Only what the landing shows. The calculations raise once the goal is no
-  # longer sent, which would hide the draft and its Delete button.
+  # Only what the landing shows. The calculations need the person's sent goal
+  # and raise without it, which would break the whole landing.
   latestSalaryRequest(
     status: [IN_PROGRESS, PENDING, APPROVED, ACTION_REQUIRED]
   ) {
