@@ -56,6 +56,11 @@ const chartColors = {
   blueLight: '#BBDEFB',
   black: '#000000',
   blueDark: '#007890',
+  // Income vs expenses bars, with a darker average line for contributions.
+  // Far apart in lightness so color-blind users can tell the bars apart.
+  contributions: '#43A047',
+  contributionsDark: '#1B5E20',
+  expenses: '#B71C1C',
 };
 
 const chipColors = {
@@ -121,6 +126,8 @@ declare module '@mui/material/styles' {
     chartBlueLight: PaletteColor;
     chartBlack: PaletteColor;
     chartBlueDark: PaletteColor;
+    chartContributions: PaletteColor;
+    chartExpenses: PaletteColor;
     chipYellowDark: PaletteColor;
     chipYellowLight: PaletteColor;
     chipBlueDark: PaletteColor;
@@ -174,6 +181,8 @@ declare module '@mui/material/styles' {
     chartBlueLight: PaletteColorOptions;
     chartBlack: PaletteColorOptions;
     chartBlueDark: PaletteColorOptions;
+    chartContributions: PaletteColorOptions;
+    chartExpenses: PaletteColorOptions;
     chipYellowDark: PaletteColorOptions;
     chipYellowLight: PaletteColorOptions;
     chipBlueDark: PaletteColorOptions;
@@ -265,29 +274,21 @@ const theme = createTheme({
     statusDanger: {
       main: statusColors.danger,
     },
-    chartBlue: {
-      main: chartColors.blue,
+    chartBlue: { main: chartColors.blue },
+    chartGreen: { main: chartColors.green },
+    chartPink: { main: chartColors.pink },
+    chartOrange: { main: chartColors.orange },
+    chartGray: { main: chartColors.gray },
+    chartBlueLight: { main: chartColors.blueLight },
+    chartBlack: { main: chartColors.black },
+    chartBlueDark: { main: chartColors.blueDark },
+    chartContributions: {
+      main: chartColors.contributions,
+      dark: chartColors.contributionsDark,
     },
-    chartGreen: {
-      main: chartColors.green,
-    },
-    chartPink: {
-      main: chartColors.pink,
-    },
-    chartOrange: {
-      main: chartColors.orange,
-    },
-    chartGray: {
-      main: chartColors.gray,
-    },
-    chartBlueLight: {
-      main: chartColors.blueLight,
-    },
-    chartBlack: {
-      main: chartColors.black,
-    },
-    chartBlueDark: {
-      main: chartColors.blueDark,
+    chartExpenses: {
+      main: chartColors.expenses,
+      dark: chartColors.expenses,
     },
     chipYellowDark: {
       main: chipColors.yellowDark,

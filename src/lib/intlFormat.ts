@@ -199,12 +199,13 @@ export const dateFormatWithoutYear = (
 export const dateFormatMonthOnly = (
   date: DateTime | null,
   locale: string,
+  month: 'short' | 'narrow' = 'short',
 ): string => {
   if (date === null) {
     return '';
   }
   return new Intl.DateTimeFormat(locale, {
-    month: 'short',
+    month,
   }).format(date.toJSDate());
 };
 
