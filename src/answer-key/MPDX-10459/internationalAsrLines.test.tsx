@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
-import { render, waitFor, within } from '@testing-library/react';
+import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormikProvider } from 'formik';
 import { SnackbarProvider } from 'notistack';
@@ -119,7 +119,11 @@ const hcmPerson = (isInternational: boolean) => ({
   staffInfo: { isInternational },
 });
 
-const mocks = (request: Request, hcm: Array<ReturnType<typeof hcmPerson>>) => ({
+const mocks = (
+  request: Request,
+  hcm: Array<ReturnType<typeof hcmPerson>>,
+  savedRequest?: Partial<Request>,
+) => ({
   GetUser: {
     user: {
       userType: UserTypeEnum.UsStaff,
@@ -143,17 +147,31 @@ const mocks = (request: Request, hcm: Array<ReturnType<typeof hcmPerson>>) => ({
   AdditionalSalaryRequest: {
     latestAdditionalSalaryRequest: request,
   },
+  // What the server sends back after an autosave
+  ...(savedRequest && {
+    UpdateAdditionalSalaryRequest: {
+      updateAdditionalSalaryRequest: {
+        additionalSalaryRequest: { ...request, ...savedRequest },
+      },
+    },
+  }),
 });
 
 interface RenderOptions {
   isInternational?: boolean;
   hcm?: Array<ReturnType<typeof hcmPerson>>;
   isSpouse?: boolean;
+  savedRequest?: Partial<Request>;
 }
 
 const renderPage = (
   request: Request,
-  { isInternational = false, hcm, isSpouse = false }: RenderOptions = {},
+  {
+    isInternational = false,
+    hcm,
+    isSpouse = false,
+    savedRequest,
+  }: RenderOptions = {},
 ) =>
   render(
     <ThemeProvider theme={theme}>
@@ -167,7 +185,11 @@ const renderPage = (
           }}
         >
           <GqlMockedProvider
-            mocks={mocks(request, hcm ?? [hcmPerson(isInternational)])}
+            mocks={mocks(
+              request,
+              hcm ?? [hcmPerson(isInternational)],
+              savedRequest,
+            )}
             onCall={mutationSpy}
           >
             <AdditionalSalaryRequestPage />
@@ -361,6 +383,23 @@ describe('MPDX-10459 International ASR lines', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('names Settling-in in a below-zero error (9)', async () => {
+      const utils = renderPage(makeRequest(), { isInternational: true });
+      await openForm(utils);
+
+      const input = await utils.findByRole('textbox', { name: settlingIn });
+      userEvent.clear(input);
+      userEvent.type(input, '-5');
+      userEvent.tab();
+
+      expect(
+        await utils.findByText('Settling-in/Moving must be positive'),
+      ).toBeInTheDocument();
+      expect(
+        utils.queryByText('Moving Expense must be positive'),
+      ).not.toBeInTheDocument();
+    });
+
     it('shows the international maximums in the help text (10)', async () => {
       const utils = renderPage(makeRequest(), { isInternational: true });
       await openForm(utils);
@@ -393,8 +432,11 @@ describe('MPDX-10459 International ASR lines', () => {
     });
 
     it('shows a saved private school amount, and keeps the line after it is cleared (6)', async () => {
+      // The server saves $0, so a build that reads the saved request would hide
+      // the line once the response lands
       const utils = renderPage(makeRequest({ nonCollegePrivateSchool: 250 }), {
         isInternational: false,
+        savedRequest: { nonCollegePrivateSchool: 0 },
       });
       await openForm(utils);
 
@@ -414,6 +456,8 @@ describe('MPDX-10459 International ASR lines', () => {
           },
         ),
       );
+      // Let the save's response reach the cache before checking
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
       expect(
         utils.getByRole('textbox', { name: privateSchool }),
       ).toBeInTheDocument();
@@ -447,7 +491,7 @@ describe('MPDX-10459 International ASR lines', () => {
 
   describe('read-only view', () => {
     it("shows an international request's lines and saved amounts (11)", async () => {
-      const { findByText, getByText, queryByText } = render(
+      const { findByText, getByRole, getByText, queryByText } = render(
         <ThemeProvider theme={theme}>
           <SnackbarProvider>
             <TestRouter router={{ query: { accountListId: 'account-list-1' } }}>
@@ -487,6 +531,20 @@ describe('MPDX-10459 International ASR lines', () => {
       expect(rowOf(settlingIn)).toHaveTextContent('$450');
       expect(queryByText('Seminary')).not.toBeInTheDocument();
       expect(queryByText('Moving Expense')).not.toBeInTheDocument();
+      expect(
+        queryByText('For full-time seminary staff'),
+      ).not.toBeInTheDocument();
+
+      // Same International order as the form: each line's name, top to bottom
+      const table = getByRole('columnheader', { name: 'Category' }).closest(
+        'table',
+      ) as HTMLElement;
+      const names = within(table)
+        .getAllByRole('row')
+        .map((row) => row.querySelector('td p')?.textContent ?? '')
+        .filter((name) => name !== '');
+      expectLines(names, internationalLines);
+      expect(names).toHaveLength(15);
     });
   });
 
