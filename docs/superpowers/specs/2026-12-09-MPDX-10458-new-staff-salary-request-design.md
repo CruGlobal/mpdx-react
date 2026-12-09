@@ -227,8 +227,8 @@ small.
   has cents).
 - `deleteSalaryRequest` destroys an in-progress request and cancels a pending
   one in SAA; the new staff landing offers it for IN_PROGRESS only.
-- `hcm.newStaffSalaryRequestEligible` exists but the web gates on the user
-  group (same rule: base group New Staff), like every other tool.
+- `hcm.newStaffSalaryRequestEligible` is the API's on/off switch; the web
+  gates on the user group and on this field (see "The API switch" below).
 - Codegen: stage lacks the fields until #3895 is on staging. Convert the API
   branch's `app/graphql/schema.graphql` to introspection JSON
   (`graphql`'s `buildSchema` + `introspectionFromSchema`, run with
