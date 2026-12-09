@@ -88,7 +88,7 @@ Test household A (the API's paper-form example): single new staff member
 line 15 $56,115, standard 403(b) rate 7% (line 9), own 403(b) rate 7%
 (lines 14 and 19), SECA rate 22%.
 Test household B: married, both joining: "Avery Lee" as above and "Jordan
-Lee" with line 11 $30,000, line 15 $38,526, standard rate 7%, own rate 10%.
+Lee" with line 11 $30,000, line 15 $40,667, standard rate 7%, own rate 10%.
 Test household C: married, "Avery Lee" joining and a senior staff spouse
 "Sam Lee" who is not joining.
 Unless a criterion says otherwise, the user is a US staff member in the New
