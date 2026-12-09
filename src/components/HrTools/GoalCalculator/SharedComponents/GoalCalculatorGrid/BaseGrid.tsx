@@ -51,17 +51,16 @@ const StyledDataGrid = styled(DataGrid)({
   },
 });
 
-/**
- * Select all of the text in the cell editor that has focus, so typing replaces
- * it. Browsers reject setSelectionRange on input type="number", so number
- * inputs are flipped to type="text" while selecting. The requestAnimationFrame
- * waits for MUI to mount and focus the edit input, which happens after edit
- * mode starts.
- */
-export const selectEditInput = (): void => {
+// How many animation frames to wait for the edit input to take focus
+const FRAMES_TO_WAIT_FOR_FOCUS = 5;
+
+const selectFocusedInput = (framesLeft: number): void => {
   requestAnimationFrame(() => {
     const input = document.activeElement;
     if (!(input instanceof HTMLInputElement)) {
+      if (framesLeft > 1) {
+        selectFocusedInput(framesLeft - 1);
+      }
       return;
     }
     if (input.type !== 'number') {
@@ -72,6 +71,18 @@ export const selectEditInput = (): void => {
     input.setSelectionRange(0, input.value.length);
     input.type = 'number';
   });
+};
+
+/**
+ * Select all of the text in the cell editor that has focus, so typing replaces
+ * it. Browsers reject setSelectionRange on input type="number", so number
+ * inputs are flipped to type="text" while selecting. MUI mounts and focuses the
+ * edit input after edit mode starts, sometimes a frame or more later, so this
+ * checks once per animation frame, for up to a few frames, until an input has
+ * focus. If none does, it does nothing.
+ */
+export const selectEditInput = (): void => {
+  selectFocusedInput(FRAMES_TO_WAIT_FOR_FOCUS);
 };
 
 const selectAllOnEditStart: DataGridProps['onCellEditStart'] = () => {
