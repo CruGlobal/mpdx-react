@@ -3,6 +3,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mediaQuery from 'css-mediaquery';
+import { Settings } from 'luxon';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider, gqlMock } from '__tests__/util/graphqlMocking';
 import {
@@ -76,11 +77,22 @@ const openTaskModal = jest.fn();
 const toggleSelectionById = jest.fn();
 const isRowChecked = jest.fn();
 
+const addressChange = {
+  id: 'change-1',
+  date: '2026-08-03',
+  source: 'Siebel',
+  createdByUser: null,
+};
+
 interface ComponentsProps {
   contactRow?: ContactRowFragment;
+  showAddressChange?: boolean;
 }
 
-const Components: React.FC<ComponentsProps> = ({ contactRow = contact }) => (
+const Components: React.FC<ComponentsProps> = ({
+  contactRow = contact,
+  showAddressChange,
+}) => (
   <TestRouter router={router}>
     <GqlMockedProvider>
       <ThemeProvider theme={theme}>
@@ -94,7 +106,10 @@ const Components: React.FC<ComponentsProps> = ({ contactRow = contact }) => (
           }
         >
           <ContactPanelProvider>
-            <ContactRow contact={contactRow} />
+            <ContactRow
+              contact={contactRow}
+              addressChange={showAddressChange ? addressChange : undefined}
+            />
           </ContactPanelProvider>
         </ContactsContext.Provider>
       </ThemeProvider>
@@ -102,7 +117,14 @@ const Components: React.FC<ComponentsProps> = ({ contactRow = contact }) => (
   </TestRouter>
 );
 
+const nowMillis = Settings.now;
+afterEach(() => {
+  Settings.now = nowMillis;
+});
+
 beforeEach(() => {
+  // The address change chip leaves the year off for changes in the current year
+  Settings.now = () => new Date(2026, 9, 21).valueOf();
   (useTaskModal as jest.Mock).mockReturnValue({
     openTaskModal,
     preloadTaskModal: jest.fn(),
@@ -166,6 +188,18 @@ describe('ContactsRow', () => {
       'href',
       `/accountLists/${accountListId}/contacts/${contact.id}`,
     );
+  });
+
+  it('shows the latest address change when asked to', () => {
+    const { getByText } = render(<Components showAddressChange />);
+
+    expect(getByText('Address changed Aug 3 · automatic')).toBeInTheDocument();
+  });
+
+  it('hides the latest address change by default', () => {
+    const { queryByText } = render(<Components />);
+
+    expect(queryByText(/Address changed/)).not.toBeInTheDocument();
   });
 });
 
