@@ -19,7 +19,9 @@ HCM) is a separate PR. This spec is the web side.
   Calculation Form". They see it even if they have not yet confirmed their
   staff group in MPDX, since new staff often reach NSO before doing that (the
   NSO questionnaire works the same way). Senior staff and everyone else do
-  not see it.
+  not see it. The form also has an on/off switch in the API (Jeff, 12/9): it
+  is on in staging and off in production until Marc's testing passes. While
+  it is off, nobody sees the item or can open the form.
 - Its first page explains the form and has a "Start Salary Request" button.
   If they can't send one yet, it says why instead of showing the button:
   - their New Staff goal has not been sent to them yet, or
@@ -76,8 +78,7 @@ HCM) is a separate PR. This spec is the web side.
 - SAA's side: auto-approval, the HCM pay update, emails to Payroll.
 - A second request, or canceling a sent one (changes go through the MPD
   coach).
-- A switch to turn the form off in production. The PR is held until Marc's
-  testing on staging passes, so it does not need one.
+- Building the on/off switch itself: it lives in the API (mpdx_api#3895).
 - A new staff member who reports and becomes senior staff while a draft is
   still open: they delete the draft to start a senior request (API note).
 
@@ -99,6 +100,10 @@ Staff group, with a staff account and a sent New Staff goal.
    International Staff member and a New Staff Stint member see it too. Senior
    Staff, Intern and Paid With Designation members do not, and opening its
    address directly shows the usual "limited access" page.
+   With the API's switch off (the API says the person can't use the form), a
+   New Staff member does not see the item, and opening either page directly
+   shows the "limited access" page. If that answer can't be loaded, the item
+   stays hidden and no error message pops up on every page.
 2. Landing, no request yet: shows "Fill out this form to choose how you are
    paid while you raise support. Your salary comes from your New Staff goal."
    and a "Start Salary Request" button. Pressing it creates a new staff
@@ -263,6 +268,19 @@ No senior file changes except the shared hooks below.
   which hides tools until the user confirms their group (`user_type_verified`)
   and would break AC1. `UserTypeAccess` itself does not read that option. No
   env flag, no `next.config.ts` change.
+- The API switch (Jeff, 12/9): `hcm { newStaffSalaryRequestEligible }` is
+  false for everyone while mpdx_api's `new_staff_salary_request` flag is off,
+  and true for new staff while it is on. `useNsSalaryCalculatorAccess` also
+  requires `hcm[0].newStaffSalaryRequestEligible === true`. Read it through the
+  existing `Hcm` query (`Shared/HcmData/Hcm.graphql`: add the field there;
+  `useHcmQuery()` with no variables, `skip` unless the user's base group is
+  New Staff), not a new `hcm` query: `Hcm` has no id, so a second selection of
+  the same root field could overwrite the cached list the other HR Tools
+  pages read. Pass `context: { suppressErrorCodes: ['HCM_UNAVAILABLE',
+...HANDLED_HCM_ERROR_CODES] }` and treat an error or loading as not
+  eligible (hidden), so the menu never toasts. Both pages show
+  `LimitedAccess` when the hook says no (developer bypass still applies, as
+  for every HR Tools item).
 - Pages: `pages/accountLists/[accountListId]/hrTools/nsSalaryCalculator/index.page.tsx`
   (landing) and `[calculationId]/index.page.tsx`, shaped like the
   `salaryCalculator` pages (`blockImpersonatingNonDevelopers`, `MultiPageMenu
