@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-hooks';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
 import { mockSession } from '__tests__/util/mockSession';
+import { HcmQuery } from 'src/components/HrTools/Shared/HcmData/Hcm.generated';
 import { GetUserQuery } from 'src/components/User/GetUser.generated';
 import { UsStaffGroupEnum, UserTypeEnum } from 'src/graphql/types.generated';
 import { NewStaffQuestionnaireStatusQuery } from './NewStaffQuestionnaireStatus.generated';
@@ -25,6 +26,7 @@ const makeWrapper = (
         GetUser: GetUserQuery;
         UserOption: UserOptionQuery;
         NewStaffQuestionnaireStatus: NewStaffQuestionnaireStatusQuery;
+        Hcm: HcmQuery;
       }>
         mocks={{
           GetUser: {
@@ -38,6 +40,8 @@ const makeWrapper = (
             userOption: { key: 'user_type_verified', value: userTypeVerified },
           },
           NewStaffQuestionnaireStatus: { newStaffQuestionnaire },
+          // The API's switch for the New Staff Salary Calculation Form is on
+          Hcm: { hcm: [{ newStaffSalaryRequestEligible: true }] },
         }}
         onCall={mutationSpy}
       >
