@@ -1,6 +1,7 @@
 query NsSalaryLanding($accountListId: ID!) {
   newStaffGoalCalculation(accountListId: $accountListId) {
     id
+    spouseJoining
   }
   # Only what the landing shows. The calculations need the person's sent goal
   # and raise without it, which would break the whole landing.

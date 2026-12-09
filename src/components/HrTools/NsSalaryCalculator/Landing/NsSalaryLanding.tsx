@@ -178,6 +178,15 @@ const LandingBody: React.FC<LandingBodyProps> = ({ data, staffAccountId }) => {
       </Alert>
     );
   }
+  if (data.newStaffGoalCalculation.spouseJoining === false) {
+    return (
+      <Alert severity="info">
+        {t(
+          'Your spouse is senior staff, so you are paid as senior staff too. Please use the Salary Calculation form instead of this one.',
+        )}
+      </Alert>
+    );
+  }
   if (request && request.status !== SalaryRequestStatusEnum.InProgress) {
     return <NsRequestStatusCard request={request} />;
   }

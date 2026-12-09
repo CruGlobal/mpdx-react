@@ -4,6 +4,7 @@ import {
   PARTIAL_MINIMUM,
   allowedPayOptions,
   formatMax,
+  hasZeroSalary,
   isInfoComplete,
   isPayComplete,
   needsEffectiveDate,
@@ -65,6 +66,21 @@ const partialRequest = (
       spouseTempSalary === undefined
         ? null
         : calculations({ salary: 30000, tempSalary: spouseTempSalary }),
+  });
+
+// Household D: Avery's line 11 is $0, or Jordan's when spouseSalary is given
+const zeroRequest = (
+  payOption: SalaryRequestPayOption | null,
+  { salary = 0, spouseSalary }: { salary?: number; spouseSalary?: number } = {},
+): PayRequest =>
+  request({
+    payOption,
+    effectiveDate: payOption === Delayed ? null : '2027-01-01',
+    newStaffCalculations: calculations({ salary }),
+    spouseNewStaffCalculations:
+      spouseSalary === undefined
+        ? null
+        : calculations({ salary: spouseSalary }),
   });
 
 describe('payRules', () => {
@@ -168,6 +184,79 @@ describe('payRules', () => {
           request({ payOption: Partial, newStaffCalculations: null }),
         ),
       ).toBe(false);
+    });
+  });
+
+  describe('hasZeroSalary', () => {
+    it.each([Full, Partial])(
+      "is true for %s when the user's line 11 is $0",
+      (payOption) => {
+        expect(hasZeroSalary(zeroRequest(payOption))).toBe(true);
+      },
+    );
+
+    it.each([Full, Partial])(
+      "is true for %s when only the joining spouse's line 11 is $0",
+      (payOption) => {
+        expect(
+          hasZeroSalary(
+            zeroRequest(payOption, { salary: 42776.37, spouseSalary: 0 }),
+          ),
+        ).toBe(true);
+      },
+    );
+
+    it('is true for a line 11 that rounds to $0.00', () => {
+      expect(hasZeroSalary(zeroRequest(Full, { salary: 0.004 }))).toBe(true);
+      expect(hasZeroSalary(zeroRequest(Full, { salary: 0.01 }))).toBe(false);
+    });
+
+    it('is false for Delayed Payroll with a $0 line 11', () => {
+      expect(hasZeroSalary(zeroRequest(Delayed))).toBe(false);
+    });
+
+    it('is false before a pay choice is made', () => {
+      expect(hasZeroSalary(zeroRequest(null))).toBe(false);
+      expect(hasZeroSalary(null)).toBe(false);
+      expect(hasZeroSalary(undefined)).toBe(false);
+    });
+
+    it('is false when every joining line 11 has pay', () => {
+      expect(hasZeroSalary(partialRequest(20000, 30000))).toBe(false);
+      expect(hasZeroSalary(request())).toBe(false);
+    });
+  });
+
+  describe('isPayComplete with a $0 line 11', () => {
+    it('blocks Full Pay for the user or a joining spouse', () => {
+      expect(isPayComplete(zeroRequest(Full))).toBe(false);
+      expect(
+        isPayComplete(zeroRequest(Full, { salary: 42776.37, spouseSalary: 0 })),
+      ).toBe(false);
+    });
+
+    it('blocks Full Pay for a line 11 that rounds to $0.00', () => {
+      expect(isPayComplete(zeroRequest(Full, { salary: 0.004 }))).toBe(false);
+    });
+
+    it('blocks Partial Pay', () => {
+      expect(
+        isPayComplete({
+          ...zeroRequest(Partial),
+          newStaffCalculations: calculations({ salary: 0, tempSalary: 1200 }),
+        }),
+      ).toBe(false);
+    });
+
+    it('allows Delayed Payroll', () => {
+      expect(isPayComplete(zeroRequest(Delayed))).toBe(true);
+      expect(
+        isPayComplete(zeroRequest(Delayed, { salary: 0, spouseSalary: 0 })),
+      ).toBe(true);
+    });
+
+    it('is false with no pay choice yet', () => {
+      expect(isPayComplete(zeroRequest(null))).toBe(false);
     });
   });
 

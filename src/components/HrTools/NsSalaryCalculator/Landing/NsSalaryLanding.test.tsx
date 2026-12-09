@@ -16,25 +16,38 @@ const raiseGoalNotFound = () => {
   throw new Error('No sent New Staff goal names this staff member');
 };
 
-const TestComponent: React.FC = () => (
+const draftRequest: Partial<SalaryRequest> = {
+  id: 'ns-request-1',
+  requestType: SalaryRequestFormType.NewStaff,
+  status: SalaryRequestStatusEnum.InProgress,
+  newStaffCalculations: raiseGoalNotFound as never,
+  spouseNewStaffCalculations: raiseGoalNotFound as never,
+};
+
+const SENIOR_SPOUSE_MESSAGE =
+  'Your spouse is senior staff, so you are paid as senior staff too. Please use the Salary Calculation form instead of this one.';
+
+interface TestComponentProps {
+  spouseJoining?: boolean | null;
+  latestSalaryRequest?: Partial<SalaryRequest> | null;
+}
+
+const TestComponent: React.FC<TestComponentProps> = ({
+  spouseJoining = null,
+  latestSalaryRequest = draftRequest,
+}) => (
   <TestRouter>
     <GqlMockedProvider<{
       GetUser: GetUserQuery;
       NsSalaryLanding: Omit<NsSalaryLandingQuery, 'latestSalaryRequest'> & {
-        latestSalaryRequest: SalaryRequest;
+        latestSalaryRequest: SalaryRequest | null;
       };
     }>
       mocks={{
         GetUser: { user: { staffAccountId: 'staff-account-1' } },
         NsSalaryLanding: {
-          newStaffGoalCalculation: { id: 'goal-1' },
-          latestSalaryRequest: {
-            id: 'ns-request-1',
-            requestType: SalaryRequestFormType.NewStaff,
-            status: SalaryRequestStatusEnum.InProgress,
-            newStaffCalculations: raiseGoalNotFound as never,
-            spouseNewStaffCalculations: raiseGoalNotFound as never,
-          },
+          newStaffGoalCalculation: { id: 'goal-1', spouseJoining },
+          latestSalaryRequest,
         },
       }}
     >
@@ -62,4 +75,48 @@ describe('NsSalaryLanding', () => {
       ),
     ).not.toBeInTheDocument();
   });
+
+  describe('household C, a senior staff spouse who is not joining', () => {
+    it('sends the user to the Salary Calculation form with no Start button', async () => {
+      const { findByText, queryByRole } = render(
+        <TestComponent spouseJoining={false} latestSalaryRequest={null} />,
+      );
+
+      expect(await findByText(SENIOR_SPOUSE_MESSAGE)).toBeInTheDocument();
+      expect(
+        queryByRole('button', { name: 'Start Salary Request' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers no Continue or Delete for a draft', async () => {
+      const { findByText, queryByRole } = render(
+        <TestComponent spouseJoining={false} />,
+      );
+
+      expect(await findByText(SENIOR_SPOUSE_MESSAGE)).toBeInTheDocument();
+      expect(
+        queryByRole('link', { name: 'Continue Salary Request' }),
+      ).not.toBeInTheDocument();
+      expect(
+        queryByRole('button', { name: 'Delete request' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it.each([true, null])(
+    'offers Start when the spouse-joining answer is %p',
+    async (spouseJoining) => {
+      const { findByRole, queryByText } = render(
+        <TestComponent
+          spouseJoining={spouseJoining}
+          latestSalaryRequest={null}
+        />,
+      );
+
+      expect(
+        await findByRole('button', { name: 'Start Salary Request' }),
+      ).toBeInTheDocument();
+      expect(queryByText(SENIOR_SPOUSE_MESSAGE)).not.toBeInTheDocument();
+    },
+  );
 });

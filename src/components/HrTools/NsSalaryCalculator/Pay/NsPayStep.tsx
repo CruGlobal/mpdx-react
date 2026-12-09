@@ -22,7 +22,11 @@ import {
   useSecaRate,
 } from '../SalaryLines/NsLinesTable';
 import { useRadioValidity } from '../Shared/YesNoQuestion';
-import { allowedPayOptions, needsEffectiveDate } from '../payRules';
+import {
+  allowedPayOptions,
+  hasZeroSalary,
+  needsEffectiveDate,
+} from '../payRules';
 import { PartialSalaryFields } from './PartialSalaryFields';
 import { PayStartDateField } from './PayStartDateField';
 
@@ -195,6 +199,20 @@ const DelayedPayroll: React.FC = () => {
   );
 };
 
+const ZeroSalaryAlert: React.FC = () => {
+  const { t } = useTranslation();
+  const { request } = useNsSalaryCalculator();
+
+  if (!hasZeroSalary(request)) {
+    return null;
+  }
+  return (
+    <Alert severity="error">
+      {t('Salary cannot be $0 unless you choose Delayed Payroll.')}
+    </Alert>
+  );
+};
+
 const PayOptionDetails: React.FC = () => {
   const { request } = useNsSalaryCalculator();
   // A choice that is no longer allowed shows nothing until a new one is picked
@@ -204,6 +222,7 @@ const PayOptionDetails: React.FC = () => {
 
   return (
     <>
+      <ZeroSalaryAlert />
       {payOption === SalaryRequestPayOption.Full && <FullPayGross />}
       {payOption === SalaryRequestPayOption.Partial && <PartialPay />}
       {payOption === SalaryRequestPayOption.Delayed && <DelayedPayroll />}

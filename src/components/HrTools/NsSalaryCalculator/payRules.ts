@@ -83,9 +83,30 @@ const isPartialComplete = (request: RequestFields): boolean => {
 const isDateComplete = (request: RequestFields): boolean =>
   !needsEffectiveDate(request.payOption) || !!request.effectiveDate;
 
+/** A line 11 salary that rounds to $0.00 */
+const isZeroSalary = (calculations: NsCalculationFieldsFragment): boolean =>
+  Math.round(calculations.salary * 100) <= 0;
+
+/** True when a joining person's salary is $0 and the pay choice is not Delayed Payroll */
+export const hasZeroSalary = (
+  request: RequestFields | null | undefined,
+): boolean => {
+  if (
+    !request?.payOption ||
+    request.payOption === SalaryRequestPayOption.Delayed
+  ) {
+    return false;
+  }
+  return joiningCalculations(request).some(isZeroSalary);
+};
+
+const isSalaryAllowed = (request: RequestFields): boolean =>
+  !hasZeroSalary(request);
+
 /**
  * Step 3 is done once an allowed pay choice is saved, each joining person has a valid partial
- * salary (Partial Pay), and a pay start date is picked (unless Delayed Payroll).
+ * salary (Partial Pay), a pay start date is picked (unless Delayed Payroll), and no joining
+ * person's salary is $0 (unless Delayed Payroll).
  */
 export const isPayComplete = (
   request: RequestFields | null | undefined,
@@ -93,9 +114,12 @@ export const isPayComplete = (
   if (!request) {
     return false;
   }
-  return [isPayOptionAllowed, isPartialComplete, isDateComplete].every(
-    (check) => check(request),
-  );
+  return [
+    isPayOptionAllowed,
+    isPartialComplete,
+    isDateComplete,
+    isSalaryAllowed,
+  ].every((check) => check(request));
 };
 
 /** A partial salary maximum as currency, with cents only when the value has cents */
