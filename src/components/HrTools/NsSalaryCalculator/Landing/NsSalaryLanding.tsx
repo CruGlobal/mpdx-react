@@ -194,6 +194,10 @@ const LandingBody: React.FC<LandingBodyProps> = ({ data, staffAccountId }) => {
   );
 };
 
+/** True while a query has no data to show yet */
+const firstLoad = (loading: boolean, data: unknown): boolean =>
+  loading && !data;
+
 export const NsSalaryLanding: React.FC = () => {
   const { t } = useTranslation();
   const accountListId = useAccountListId();
@@ -203,7 +207,7 @@ export const NsSalaryLanding: React.FC = () => {
     skip: !accountListId,
   });
 
-  if ((loading && !data) || (userLoading && !userData)) {
+  if (firstLoad(loading, data) || firstLoad(userLoading, userData)) {
     return <Loading loading />;
   }
 

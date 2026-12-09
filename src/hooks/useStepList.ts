@@ -1,10 +1,78 @@
 import { useCallback, useMemo, useState } from 'react';
+import { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   FormEnum,
   PageEnum,
 } from 'src/components/HrTools/Shared/CalculationReports/Shared/sharedTypes';
 import { Steps } from '../components/HrTools/Shared/CalculationReports/StepsList/StepsList';
+
+/** Fresh steps for these titles, starting on the first */
+const freshSteps = (titles: string[]): Steps[] =>
+  titles.map((title, index) => ({
+    title,
+    current: index === 0,
+    complete: false,
+  }));
+
+const mhaSteps = (t: TFunction, isEdit: boolean): Steps[] => [
+  {
+    title: t('1. About this Form'),
+    current: isEdit ? false : true,
+    complete: isEdit ? true : false,
+  },
+  {
+    title: t('2. Rent or Own?'),
+    current: isEdit ? true : false,
+    complete: false,
+  },
+  {
+    title: isEdit ? t('3. Edit Your MHA') : t('3. Calculate Your MHA'),
+    current: false,
+    complete: false,
+  },
+  {
+    title: t('4. Receipt'),
+    current: false,
+    complete: false,
+  },
+];
+
+/** The steps each form starts with */
+const initialSteps = (
+  formType: FormEnum,
+  t: TFunction,
+  isEdit: boolean,
+): Steps[] => {
+  switch (formType) {
+    case FormEnum.MHA:
+      return mhaSteps(t, isEdit);
+    case FormEnum.SalaryCalc:
+      return freshSteps([
+        t('1. Effective Date'),
+        t('2. Your Information'),
+        t('3. Salary Calculation'),
+        t('4. Summary'),
+        t('5. Receipt'),
+      ]);
+    case FormEnum.NsSalaryCalc:
+      return freshSteps([
+        t('1. Your Information'),
+        t('2. Salary Calculation'),
+        t('3. Pay While Raising Support'),
+        t('4. Summary'),
+        t('5. Receipt'),
+      ]);
+    case FormEnum.AdditionalSalary:
+      return freshSteps([
+        t('1. About this Form'),
+        t('2. Complete Form'),
+        t('3. Receipt'),
+      ]);
+    default:
+      return [];
+  }
+};
 
 export function useStepList(
   formType: FormEnum,
@@ -19,104 +87,7 @@ export function useStepList(
   );
 
   const [steps, setSteps] = useState<Steps[]>(() =>
-    formType === FormEnum.MHA
-      ? [
-          {
-            title: t('1. About this Form'),
-            current: isEdit ? false : true,
-            complete: isEdit ? true : false,
-          },
-          {
-            title: t('2. Rent or Own?'),
-            current: isEdit ? true : false,
-            complete: false,
-          },
-          {
-            title: isEdit ? t('3. Edit Your MHA') : t('3. Calculate Your MHA'),
-            current: false,
-            complete: false,
-          },
-          {
-            title: t('4. Receipt'),
-            current: false,
-            complete: false,
-          },
-        ]
-      : formType === FormEnum.SalaryCalc
-        ? [
-            {
-              title: t('1. Effective Date'),
-              current: true,
-              complete: false,
-            },
-            {
-              title: t('2. Your Information'),
-              current: false,
-              complete: false,
-            },
-            {
-              title: t('3. Salary Calculation'),
-              current: false,
-              complete: false,
-            },
-            {
-              title: t('4. Summary'),
-              current: false,
-              complete: false,
-            },
-            {
-              title: t('5. Receipt'),
-              current: false,
-              complete: false,
-            },
-          ]
-        : formType === FormEnum.NsSalaryCalc
-          ? [
-              {
-                title: t('1. Your Information'),
-                current: true,
-                complete: false,
-              },
-              {
-                title: t('2. Salary Calculation'),
-                current: false,
-                complete: false,
-              },
-              {
-                title: t('3. Pay While Raising Support'),
-                current: false,
-                complete: false,
-              },
-              {
-                title: t('4. Summary'),
-                current: false,
-                complete: false,
-              },
-              {
-                title: t('5. Receipt'),
-                current: false,
-                complete: false,
-              },
-            ]
-          : formType === FormEnum.AdditionalSalary
-            ? [
-                {
-                  title: t('1. About this Form'),
-                  current: true,
-                  complete: false,
-                },
-                {
-                  title: t('2. Complete Form'),
-                  current: false,
-                  complete: false,
-                },
-                {
-                  title: t('3. Receipt'),
-                  current: false,
-                  complete: false,
-                },
-              ]
-            : [],
+    initialSteps(formType, t, isEdit),
   );
 
   const percentComplete = useMemo(

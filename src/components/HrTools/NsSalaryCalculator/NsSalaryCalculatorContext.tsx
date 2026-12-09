@@ -99,6 +99,18 @@ const isEditableStatus = (status: SalaryRequestStatusEnum | undefined) =>
   status === SalaryRequestStatusEnum.InProgress ||
   status === SalaryRequestStatusEnum.ActionRequired;
 
+/** True until the first answer (data or an error) comes back for a request in the URL */
+const awaitingFirstLoad = (
+  calculationId: string,
+  data: unknown,
+  error: unknown,
+): boolean => {
+  if (!calculationId) {
+    return false;
+  }
+  return !data && !error;
+};
+
 const useNsRequest = (calculationId: string) => {
   const {
     data,
@@ -269,7 +281,7 @@ export const NsSalaryCalculatorProvider: React.FC<
     ],
   );
 
-  if (calculationId && !data && !error) {
+  if (awaitingFirstLoad(calculationId, data, error)) {
     return (
       <Box
         display="flex"

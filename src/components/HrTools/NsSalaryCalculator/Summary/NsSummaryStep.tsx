@@ -28,6 +28,7 @@ import {
   NsSalaryRequest,
   useNsSalaryCalculator,
 } from '../NsSalaryCalculatorContext';
+import { useNsPeople } from '../SalaryLines/NsLinesTable';
 import { needsEffectiveDate } from '../payRules';
 import { NsContactInfoForm } from './NsContactInfoForm';
 
@@ -40,27 +41,18 @@ interface SummaryPerson {
 
 const EMPTY = '—';
 
-/** The people joining staff in this request: the signed-in person, then a joining spouse */
+/** The people joining staff in this request, named as on the earlier steps */
 const useSummaryPeople = (): SummaryPerson[] => {
-  const { request, user, spouse } = useNsSalaryCalculator();
-  const people: SummaryPerson[] = [];
-  if (request?.newStaffCalculations) {
-    people.push({
-      key: 'user',
-      name: user?.staffInfo.preferredName ?? '',
-      calculations: request.newStaffCalculations,
-      partialSalary: request.partialSalary,
-    });
-  }
-  if (request?.spouseNewStaffCalculations) {
-    people.push({
-      key: 'spouse',
-      name: spouse?.staffInfo.preferredName ?? '',
-      calculations: request.spouseNewStaffCalculations,
-      partialSalary: request.spousePartialSalary,
-    });
-  }
-  return people;
+  const { request } = useNsSalaryCalculator();
+  const people = useNsPeople();
+  return people.map((person) => ({
+    key: person.key,
+    name: person.firstName,
+    calculations: person.calculations,
+    partialSalary: person.isSpouse
+      ? request?.spousePartialSalary
+      : request?.partialSalary,
+  }));
 };
 
 const payOptionLabel = (
@@ -152,13 +144,19 @@ const useMoneyFormatters = () => {
 interface RowProps {
   label: string;
   people: SummaryPerson[];
+  /** Keep currency amounts on one line; text values wrap so they fit on phones */
+  noWrap?: boolean;
 }
+
+const valueCellSx = (noWrap: boolean | undefined) =>
+  noWrap ? { whiteSpace: 'nowrap' as const } : undefined;
 
 /** A row with one value for the whole request, spanning every person's column */
 const RequestRow: React.FC<RowProps & { value: React.ReactNode }> = ({
   label,
   people,
   value,
+  noWrap,
 }) => (
   <TableRow>
     <TableCell component="th" scope="row">
@@ -167,7 +165,7 @@ const RequestRow: React.FC<RowProps & { value: React.ReactNode }> = ({
     <TableCell
       align="right"
       colSpan={Math.max(people.length, 1)}
-      sx={{ whiteSpace: 'nowrap' }}
+      sx={valueCellSx(noWrap)}
     >
       {value}
     </TableCell>
@@ -177,13 +175,13 @@ const RequestRow: React.FC<RowProps & { value: React.ReactNode }> = ({
 /** A row with one value per joining person */
 const PersonRow: React.FC<
   RowProps & { value: (person: SummaryPerson) => string }
-> = ({ label, people, value }) => (
+> = ({ label, people, value, noWrap }) => (
   <TableRow>
     <TableCell component="th" scope="row">
       {label}
     </TableCell>
     {people.map((person) => (
-      <TableCell key={person.key} align="right" sx={{ whiteSpace: 'nowrap' }}>
+      <TableCell key={person.key} align="right" sx={valueCellSx(noWrap)}>
         {value(person)}
       </TableCell>
     ))}
@@ -215,7 +213,7 @@ interface NsSummaryCardProps {
 const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { request, hasSpouse } = useNsSalaryCalculator();
+  const { request } = useNsSalaryCalculator();
   const people = useSummaryPeople();
   const { formatAmount, formatGross } = useMoneyFormatters();
 
@@ -233,7 +231,7 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
           <TableBody>
             <RequestRow
               label={
-                hasSpouse
+                request.spouseNewStaffCalculations
                   ? t(
                       'Has Cru ever hired you or your spouse before, for example as an intern or part-time field staff?',
                     )
@@ -253,6 +251,7 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
               <PersonRow
                 label={t('Partial salary (line 16)')}
                 people={people}
+                noWrap
                 value={(person) => formatAmount(person.partialSalary)}
               />
             )}
@@ -264,6 +263,7 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
             <PersonRow
               label={t('Yearly gross salary to be sent')}
               people={people}
+              noWrap={!isDelayed}
               value={(person) =>
                 isDelayed
                   ? t('No pay until you are fully hired')
