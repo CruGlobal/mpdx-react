@@ -23,6 +23,7 @@ export interface CompleteFormValues {
   babysittingMinistryEvents: string;
   childrenMinistryTripExpenses: string;
   childrenCollegeEducation: string;
+  nonCollegePrivateSchool: string;
   movingExpense: string;
   seminary: string;
   housingDownPayment: string;

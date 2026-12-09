@@ -32,6 +32,7 @@ import {
 } from '../AdditionalSalaryRequest.generated';
 import { AdditionalSalaryRequestSectionEnum } from '../AdditionalSalaryRequestHelper';
 import { SalaryInfoQuery, useSalaryInfoQuery } from '../SalaryInfo.generated';
+import { getInternationalShortLabels } from './internationalAsrFields';
 
 type SalaryInfo = NonNullable<SalaryInfoQuery['salaryInfo']>;
 
@@ -43,45 +44,68 @@ export type FieldConfig = Array<{
 }>;
 
 // Field configuration: combines keys, labels, and optional salaryInfo key pairs for dynamic max values
-export const getFieldConfig = (t: TFunction): FieldConfig => [
-  { key: 'currentYearSalaryNotReceived', label: t("Current Year's Salary") },
-  { key: 'previousYearSalaryNotReceived', label: t("Previous Year's Salary") },
-  { key: 'additionalSalaryWithinMax', label: t('Additional Salary') },
-  {
-    key: 'adoption',
-    label: t('Adoption'),
-    salaryInfoIntKey: 'maxAdoptionInt',
-    salaryInfoUssKey: 'maxAdoptionUss',
-  },
-  { key: 'counselingNonMedical', label: t('Counseling') },
-  { key: 'healthcareExpensesExceedingLimit', label: t('Healthcare Expenses') },
-  { key: 'babysittingMinistryEvents', label: t('Babysitting') },
-  { key: 'childrenMinistryTripExpenses', label: t("Children's Ministry Trip") },
-  {
-    key: 'childrenCollegeEducation',
-    label: t("Children's College"),
-    salaryInfoIntKey: 'maxCollegeInt',
-    salaryInfoUssKey: 'maxCollegeUss',
-  },
-  { key: 'movingExpense', label: t('Moving Expense') },
-  { key: 'seminary', label: t('Seminary') },
-  {
-    key: 'housingDownPayment',
-    label: t('Housing Down Payment'),
-    salaryInfoIntKey: 'maxHousingDownPaymentInt',
-    salaryInfoUssKey: 'maxHousingDownPaymentUss',
-  },
-  {
-    key: 'autoPurchase',
-    label: t('Auto Purchase'),
-    salaryInfoIntKey: 'maxAutoPurchaseInt',
-    salaryInfoUssKey: 'maxAutoPurchaseUss',
-  },
-  {
-    key: 'expensesNotApprovedWithin90Days',
-    label: t('Reimbursable Expenses'),
-  },
-];
+export const getFieldConfig = (
+  t: TFunction,
+  isInternational = false,
+): FieldConfig => {
+  const fields: FieldConfig = [
+    { key: 'currentYearSalaryNotReceived', label: t("Current Year's Salary") },
+    {
+      key: 'previousYearSalaryNotReceived',
+      label: t("Previous Year's Salary"),
+    },
+    { key: 'additionalSalaryWithinMax', label: t('Additional Salary') },
+    {
+      key: 'adoption',
+      label: t('Adoption'),
+      salaryInfoIntKey: 'maxAdoptionInt',
+      salaryInfoUssKey: 'maxAdoptionUss',
+    },
+    { key: 'counselingNonMedical', label: t('Counseling') },
+    {
+      key: 'healthcareExpensesExceedingLimit',
+      label: t('Healthcare Expenses'),
+    },
+    { key: 'babysittingMinistryEvents', label: t('Babysitting') },
+    {
+      key: 'childrenMinistryTripExpenses',
+      label: t("Children's Ministry Trip"),
+    },
+    {
+      key: 'childrenCollegeEducation',
+      label: t("Children's College"),
+      salaryInfoIntKey: 'maxCollegeInt',
+      salaryInfoUssKey: 'maxCollegeUss',
+    },
+    { key: 'nonCollegePrivateSchool', label: t('Private School') },
+    { key: 'movingExpense', label: t('Moving Expense') },
+    { key: 'seminary', label: t('Seminary') },
+    {
+      key: 'housingDownPayment',
+      label: t('Housing Down Payment'),
+      salaryInfoIntKey: 'maxHousingDownPaymentInt',
+      salaryInfoUssKey: 'maxHousingDownPaymentUss',
+    },
+    {
+      key: 'autoPurchase',
+      label: t('Auto Purchase'),
+      salaryInfoIntKey: 'maxAutoPurchaseInt',
+      salaryInfoUssKey: 'maxAutoPurchaseUss',
+    },
+    {
+      key: 'expensesNotApprovedWithin90Days',
+      label: t('Reimbursable Expenses'),
+    },
+  ];
+
+  if (!isInternational) {
+    return fields;
+  }
+  const labels = getInternationalShortLabels(t);
+  return fields.map((field) =>
+    labels[field.key] ? { ...field, label: labels[field.key] } : field,
+  );
+};
 
 export type AdditionalSalaryRequestType = {
   staffAccountId: string | null | undefined;
@@ -292,7 +316,10 @@ export const AdditionalSalaryRequestProvider: React.FC<Props> = ({
     [staffAccountIdData],
   );
 
-  const fieldConfig = useMemo(() => getFieldConfig(t), [t]);
+  const fieldConfig = useMemo(
+    () => getFieldConfig(t, isInternational),
+    [t, isInternational],
+  );
 
   const contextValue = useMemo<AdditionalSalaryRequestType>(
     () => ({

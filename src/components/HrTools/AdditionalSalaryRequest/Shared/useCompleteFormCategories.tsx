@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from 'src/hooks/useLocale';
 import { currencyFormat } from 'src/lib/intlFormat';
 import { useAdditionalSalaryRequest } from './AdditionalSalaryRequestContext';
+import {
+  CompleteFormCategory,
+  linesForStaffType,
+} from './internationalAsrFields';
 
-interface Category {
-  key: string;
-  label: string;
-  description?: string;
-}
-
-export const useCompleteFormCategories = (): Category[] => {
+export const useCompleteFormCategories = (
+  // The private school amount the form opened with
+  openedPrivateSchoolAmount?: string | number,
+): CompleteFormCategory[] => {
   const { t } = useTranslation();
   const locale = useLocale();
   const currency = 'USD';
 
-  const { currentYear, salaryInfo, requestData } = useAdditionalSalaryRequest();
+  const { currentYear, salaryInfo, requestData, isInternational } =
+    useAdditionalSalaryRequest();
   // The API knows which year the request counts for (next year after the
   // year-end cutoff), so prefer it over the browser's year
   const labelYear =
@@ -23,7 +25,11 @@ export const useCompleteFormCategories = (): Category[] => {
     currentYear ??
     DateTime.now().year;
 
-  return [
+  // The person's maximum: international or US
+  const max = (int?: number | null, uss?: number | null) =>
+    currencyFormat((isInternational ? int : uss) ?? 0, currency, locale);
+
+  const categories: CompleteFormCategory[] = [
     {
       key: 'currentYearSalaryNotReceived',
       label: t(
@@ -51,7 +57,7 @@ export const useCompleteFormCategories = (): Category[] => {
       key: 'adoption',
       label: t('Adoption'),
       description: t('{{max}} Maximum, per adoption, not per year', {
-        max: currencyFormat(salaryInfo?.maxAdoptionUss ?? 0, currency, locale),
+        max: max(salaryInfo?.maxAdoptionInt, salaryInfo?.maxAdoptionUss),
       }),
     },
     {
@@ -78,8 +84,12 @@ export const useCompleteFormCategories = (): Category[] => {
       key: 'childrenCollegeEducation',
       label: t("Children's college education"),
       description: t('{{max}} Maximum per year, per child', {
-        max: currencyFormat(salaryInfo?.maxCollegeUss ?? 0, currency, locale),
+        max: max(salaryInfo?.maxCollegeInt, salaryInfo?.maxCollegeUss),
       }),
+    },
+    {
+      key: 'nonCollegePrivateSchool',
+      label: t('Non-College Private School Expenses'),
     },
     { key: 'movingExpense', label: t('Moving Expense') },
     {
@@ -91,10 +101,9 @@ export const useCompleteFormCategories = (): Category[] => {
       key: 'housingDownPayment',
       label: t('Housing Down Payment'),
       description: t('Maximum amount is {{max}} for primary home', {
-        max: currencyFormat(
-          salaryInfo?.maxHousingDownPaymentUss ?? 0,
-          currency,
-          locale,
+        max: max(
+          salaryInfo?.maxHousingDownPaymentInt,
+          salaryInfo?.maxHousingDownPaymentUss,
         ),
       }),
     },
@@ -102,10 +111,9 @@ export const useCompleteFormCategories = (): Category[] => {
       key: 'autoPurchase',
       label: t('Auto purchase'),
       description: t('Maximum amount is {{max}}', {
-        max: currencyFormat(
-          salaryInfo?.maxAutoPurchaseUss ?? 0,
-          currency,
-          locale,
+        max: max(
+          salaryInfo?.maxAutoPurchaseInt,
+          salaryInfo?.maxAutoPurchaseUss,
         ),
       }),
     },
@@ -114,4 +122,9 @@ export const useCompleteFormCategories = (): Category[] => {
       label: t('Reimbursable expenses that were not approved within 90 days'),
     },
   ];
+
+  return linesForStaffType(categories, t, {
+    isInternational,
+    openedPrivateSchoolAmount,
+  });
 };

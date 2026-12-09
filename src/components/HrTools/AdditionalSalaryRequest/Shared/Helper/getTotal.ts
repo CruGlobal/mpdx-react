@@ -8,6 +8,7 @@ const numericFields = [
   'babysittingMinistryEvents',
   'childrenMinistryTripExpenses',
   'childrenCollegeEducation',
+  'nonCollegePrivateSchool',
   'movingExpense',
   'seminary',
   'housingDownPayment',

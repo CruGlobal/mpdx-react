@@ -21,6 +21,7 @@ fragment AdditionalSalaryRequestDetailsFields on AdditionalSalaryRequest {
   babysittingMinistryEvents
   childrenMinistryTripExpenses
   childrenCollegeEducation
+  nonCollegePrivateSchool
   movingExpense
   seminary
   housingDownPayment
