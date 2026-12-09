@@ -4,6 +4,7 @@ import { useDeveloperBypass } from './useDeveloperBypass';
 import { useHrToolsItemAccess } from './useHrToolsItemAccess';
 import { useIneligibleByGroup } from './useIneligibleByGroup';
 import { useNsGoalCalculatorAccess } from './useNsGoalCalculatorAccess';
+import { useNsSalaryCalculatorAccess } from './useNsSalaryCalculatorAccess';
 import { useNsoMpdQuestionnaireHidden } from './useNsoMpdQuestionnaireHidden';
 import { NavItems } from './useReportNavItems';
 import { useReportsDisabled } from './useReportsDisabled';
@@ -28,6 +29,7 @@ export function useHrToolsNavItems(): {
   const developerBypass = useDeveloperBypass();
   const { reportsDisabled } = useReportsDisabled();
   const { canUseNsGoalCalculator } = useNsGoalCalculatorAccess();
+  const { canUseNsSalaryCalculator } = useNsSalaryCalculatorAccess();
   const canShowItem = useHrToolsItemAccess();
 
   const hideQuestionnaire = useNsoMpdQuestionnaireHidden();
@@ -53,6 +55,11 @@ export function useHrToolsNavItems(): {
         id: 'nsGoalCalculator',
         title: t('New Staff Goal Calculator'),
         hideItem: !canUseNsGoalCalculator,
+      },
+      {
+        id: 'nsSalaryCalculator',
+        title: t('New Staff Salary Calculation Form'),
+        hideItem: !canUseNsSalaryCalculator,
       },
       {
         id: 'nsoMpdQuestionnaire',
@@ -110,6 +117,7 @@ export function useHrToolsNavItems(): {
     inMpdSupervisorIneligibleGroup,
     inStaffAccountIneligibleGroup,
     canViewNewStaffCohorts,
+    canUseNsSalaryCalculator,
     hideQuestionnaire,
     userLoading,
     hasNoStaffAccount,

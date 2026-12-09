@@ -70,25 +70,53 @@ export function useStepList(
               complete: false,
             },
           ]
-        : formType === FormEnum.AdditionalSalary
+        : formType === FormEnum.NsSalaryCalc
           ? [
               {
-                title: t('1. About this Form'),
+                title: t('1. Your Information'),
                 current: true,
                 complete: false,
               },
               {
-                title: t('2. Complete Form'),
+                title: t('2. Salary Calculation'),
                 current: false,
                 complete: false,
               },
               {
-                title: t('3. Receipt'),
+                title: t('3. Pay While Raising Support'),
+                current: false,
+                complete: false,
+              },
+              {
+                title: t('4. Summary'),
+                current: false,
+                complete: false,
+              },
+              {
+                title: t('5. Receipt'),
                 current: false,
                 complete: false,
               },
             ]
-          : [],
+          : formType === FormEnum.AdditionalSalary
+            ? [
+                {
+                  title: t('1. About this Form'),
+                  current: true,
+                  complete: false,
+                },
+                {
+                  title: t('2. Complete Form'),
+                  current: false,
+                  complete: false,
+                },
+                {
+                  title: t('3. Receipt'),
+                  current: false,
+                  complete: false,
+                },
+              ]
+            : [],
   );
 
   const percentComplete = useMemo(

@@ -61,6 +61,8 @@ export function useIneligibleByGroup() {
   const inNsGoalCalcIneligibleGroup = !isInEligibleGroup(usStaffGroup, [
     NewStaff,
   ]);
+  // New staff send their first salary request while raising initial support
+  const inNsSalaryCalcIneligibleGroup = inNsGoalCalcIneligibleGroup;
   const inPdsGoalCalcIneligibleGroup = !isInEligibleGroup(usStaffGroup, [
     PaidWithDesignation,
   ]);
@@ -82,6 +84,7 @@ export function useIneligibleByGroup() {
       inMhaIneligibleGroup,
       inMpdGoalCalcIneligibleGroup,
       inNsGoalCalcIneligibleGroup,
+      inNsSalaryCalcIneligibleGroup,
       inPdsGoalCalcIneligibleGroup,
       inMpdSupervisorIneligibleGroup,
       inStaffAccountIneligibleGroup,
@@ -99,6 +102,7 @@ export function useIneligibleByGroup() {
       inMhaIneligibleGroup,
       inMpdGoalCalcIneligibleGroup,
       inNsGoalCalcIneligibleGroup,
+      inNsSalaryCalcIneligibleGroup,
       inPdsGoalCalcIneligibleGroup,
       inMpdSupervisorIneligibleGroup,
       inStaffAccountIneligibleGroup,
