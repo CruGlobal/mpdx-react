@@ -120,7 +120,8 @@ Staff group, with a staff account and a sent New Staff goal.
    blocked until it is answered.
 8. Step 1, household B: shows both names, and the question reads "Has Cru
    ever hired you or your spouse before, for example as an intern or
-   part-time field staff?".
+   part-time field staff?". Household C asks only about the user ("Has Cru
+   ever hired you before, ...").
 9. Step 2, household A: shows, in order, with the paper form's line numbers
    and labels: 1 Annual Base, 2 Additional Salary (the multiplier, e.g.
    "1.4") and Base x Individual Multiplier (dollars), 3 Subtotal, 4
@@ -289,6 +290,16 @@ ACTION_REQUIRED])` with `requestType`; a SENIOR result counts as none. A
   for IN_PROGRESS only (refetches the new staff landing).
 - Start: create with `context: { suppressErrorCodes:
 ['NEW_STAFF_SALARY_REQUEST_INELIGIBLE'] }`; show `error.message` inline.
+- Labels the answer keys rely on: step headings are the step names without
+  numbers ("Your Information", ..., "Summary"); the Receipt shows the sent
+  message (no fixed heading); the date select is labeled "Pay start date";
+  each partial input is labeled "<First name>'s partial salary (line 16)".
+  Line 2's multiplier is `1 + multiplierIncrement` (e.g. 1.4). The max
+  message says "your" for the signed-in person and "<First name>'s" for the
+  spouse (the API swaps columns when the spouse signs in). Picking Delayed
+  saves `{ payOption: DELAYED, effectiveDate: null }` so no stale date goes
+  to SAA. The Summary shows the date the picker shows (the payroll process
+  date label). Phone and email are prefilled by the API at create.
 - Step 1 Yes/No and step 3 pay choice: radio groups that save on change via
   `updateNsSalaryCalculation` and call the `AutosaveForm`
   `markValid`/`markInvalid` themselves (`useAutoSave` only handles strings
