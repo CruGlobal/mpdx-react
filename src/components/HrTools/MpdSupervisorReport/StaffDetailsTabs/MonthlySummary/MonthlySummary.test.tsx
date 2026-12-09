@@ -1,6 +1,7 @@
 import { ThemeProvider } from '@mui/material/styles';
 import userEvent from '@testing-library/user-event';
 import { ApolloErgonoMockMap } from 'graphql-ergonomock';
+import { Settings } from 'luxon';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
 import { render } from '__tests__/util/testingLibraryReactMock';
 import {
@@ -64,6 +65,7 @@ const columnHeaders = [
   'End Balance',
 ];
 
+const defaultLocale = Settings.defaultLocale;
 describe('StaffTabMonthlySummary', () => {
   beforeEach(() => {
     beforeTestResizeObserver();
@@ -71,6 +73,7 @@ describe('StaffTabMonthlySummary', () => {
 
   afterEach(() => {
     afterTestResizeObserver();
+    Settings.defaultLocale = defaultLocale;
   });
 
   it('renders the headers and a row per month newest first, showing negative net and end balance in parentheses without a minus sign', async () => {
@@ -220,7 +223,7 @@ describe('StaffTabMonthlySummary', () => {
   });
 
   it('switches to the chart view and back when the toggle is clicked', async () => {
-    const { findByRole, getByRole, queryByRole } = render(
+    const { findByRole, getByRole, queryByRole, queryByText } = render(
       <TestComponent monthlySummary={mockMonthlySummary} />,
     );
 
@@ -232,38 +235,65 @@ describe('StaffTabMonthlySummary', () => {
     userEvent.click(getByRole('button', { name: 'Table view' }));
 
     expect(getByRole('table')).toBeInTheDocument();
+    expect(queryByText(/Monthly averages/)).not.toBeInTheDocument();
   });
 
-  it('charts labelled empty months without showing a zero amount', async () => {
-    const { container, findByRole, queryByRole, queryByText } = render(
-      <TestComponent monthlySummary={[]} />,
+  it('draws the contributions and expenses averages of the finished months on the chart', async () => {
+    const { findByRole, findByTestId, getByText } = render(
+      <TestComponent
+        monthlySummary={[
+          { ...mockMonthlySummary[0], contributions: 4000, expenses: 3000 },
+          { ...mockMonthlySummary[1], contributions: 5000, expenses: 3600 },
+          // The current month is left out of the averages
+          { ...mockMonthlySummary[2], contributions: 100, expenses: 100 },
+        ]}
+      />,
     );
 
     userEvent.click(await findByRole('button', { name: 'Chart view' }));
 
-    expect(await findByRole('region')).toBeInTheDocument();
-    expect(queryByRole('table')).not.toBeInTheDocument();
-    expect(queryByText(/^\$/)).not.toBeInTheDocument();
-
-    // Tests run pinned to 2020-01-01, so the window ends on the current month.
-    const ticks = Array.from(
-      container.querySelectorAll(
-        '.recharts-cartesian-axis .recharts-cartesian-axis-tick tspan',
-      ),
-    ).map((tick) => tick.textContent);
-    expect(ticks).toEqual([
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-      'Jan',
-    ]);
+    expect(await findByTestId('MonthlySummaryAverageKey')).toHaveTextContent(
+      'Contributionsavg $4,500.00Expensesavg $3,300.00Avg. difference+$1,200.00',
+    );
+    expect(
+      getByText(/^Monthly averages for the last 2 full months/),
+    ).toHaveTextContent(/\(Jan.+Feb 2023\)\. March is still in progress\.$/);
   });
+
+  it.each(['en-US', 'ar-EG'])(
+    'charts labelled empty months without a zero amount in a %s browser (ar-EG has Arabic digits)',
+    async (browserLocale) => {
+      Settings.defaultLocale = browserLocale;
+      const { container, findByRole, getByText, queryByRole, queryByText } =
+        render(<TestComponent monthlySummary={[]} />);
+
+      userEvent.click(await findByRole('button', { name: 'Chart view' }));
+
+      expect(await findByRole('region')).toBeInTheDocument();
+      expect(queryByRole('table')).not.toBeInTheDocument();
+      expect(queryByText(/\$/)).not.toBeInTheDocument();
+      expect(getByText('No data available.')).toBeInTheDocument();
+
+      // Tests run pinned to 2020-01-01, so the window ends on the current month.
+      const ticks = Array.from(
+        container.querySelectorAll(
+          '.recharts-cartesian-axis .recharts-cartesian-axis-tick tspan',
+        ),
+      ).map((tick) => tick.textContent);
+      expect(ticks).toEqual([
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+        'Jan',
+      ]);
+    },
+  );
 });
