@@ -1,9 +1,7 @@
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ElectionType403bEnum } from 'src/graphql/types.generated';
 import i18n from 'src/lib/i18n';
 import { PageEnum } from '../../Shared/CalculationReports/Shared/sharedTypes';
-import { CompleteFormValues } from '../AdditionalSalaryRequest';
 import { AdditionalSalaryRequestSectionEnum } from '../AdditionalSalaryRequestHelper';
 import { AdditionalSalaryRequestTestWrapper } from '../AdditionalSalaryRequestTestWrapper';
 import { EditForm } from '../FormVersions/Edit/EditForm';
@@ -12,6 +10,7 @@ import {
   getFieldConfig,
   useAdditionalSalaryRequest,
 } from '../Shared/AdditionalSalaryRequestContext';
+import { defaultCompleteFormValues } from '../Shared/CompleteForm.mock';
 import { StepList } from './StepList';
 
 jest.mock('../Shared/AdditionalSalaryRequestContext', () => ({
@@ -19,28 +18,7 @@ jest.mock('../Shared/AdditionalSalaryRequestContext', () => ({
   useAdditionalSalaryRequest: jest.fn(),
 }));
 
-const defaultInitialValues: CompleteFormValues = {
-  currentYearSalaryNotReceived: '0',
-  previousYearSalaryNotReceived: '0',
-  additionalSalaryWithinMax: '0',
-  adoption: '0',
-  counselingNonMedical: '0',
-  healthcareExpensesExceedingLimit: '0',
-  babysittingMinistryEvents: '0',
-  childrenMinistryTripExpenses: '0',
-  childrenCollegeEducation: '0',
-  nonCollegePrivateSchool: '0',
-  movingExpense: '0',
-  seminary: '0',
-  housingDownPayment: '0',
-  autoPurchase: '0',
-  expensesNotApprovedWithin90Days: '0',
-  electionType403b: ElectionType403bEnum.None,
-  phoneNumber: '',
-  totalAdditionalSalaryRequested: '0',
-  emailAddress: '',
-  additionalInfo: '',
-};
+const defaultInitialValues = defaultCompleteFormValues;
 
 const mockUseAdditionalSalaryRequest =
   useAdditionalSalaryRequest as jest.MockedFunction<

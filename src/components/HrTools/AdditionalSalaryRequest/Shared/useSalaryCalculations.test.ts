@@ -4,6 +4,7 @@ import { Formik } from 'formik';
 import { ElectionType403bEnum } from 'src/graphql/types.generated';
 import { CompleteFormValues } from '../AdditionalSalaryRequest';
 import { useAdditionalSalaryRequest } from './AdditionalSalaryRequestContext';
+import { defaultCompleteFormValues } from './CompleteForm.mock';
 import { AT_CAP_TOLERANCE } from './Helper/getSplitAsr';
 import { useSalaryCalculations } from './useSalaryCalculations';
 
@@ -39,28 +40,7 @@ const FormikWrapper = ({
   );
 
 describe('useSalaryCalculations', () => {
-  const baseValues: CompleteFormValues = {
-    currentYearSalaryNotReceived: '0',
-    previousYearSalaryNotReceived: '0',
-    additionalSalaryWithinMax: '0',
-    adoption: '0',
-    counselingNonMedical: '0',
-    healthcareExpensesExceedingLimit: '0',
-    babysittingMinistryEvents: '0',
-    childrenMinistryTripExpenses: '0',
-    childrenCollegeEducation: '0',
-    nonCollegePrivateSchool: '0',
-    movingExpense: '0',
-    seminary: '0',
-    housingDownPayment: '0',
-    autoPurchase: '0',
-    expensesNotApprovedWithin90Days: '0',
-    electionType403b: ElectionType403bEnum.None,
-    phoneNumber: '',
-    emailAddress: '',
-    totalAdditionalSalaryRequested: '0',
-    additionalInfo: '',
-  };
+  const baseValues = defaultCompleteFormValues;
 
   it('calculates all salary values correctly with default percentage enabled', () => {
     const values: CompleteFormValues = {
@@ -178,7 +158,7 @@ describe('useSalaryCalculations', () => {
       babysittingMinistryEvents: '1000',
       childrenMinistryTripExpenses: '1000',
       childrenCollegeEducation: '1000',
-      nonCollegePrivateSchool: '0',
+      nonCollegePrivateSchool: '1000',
       movingExpense: '1000',
       seminary: '1000',
       housingDownPayment: '1000',
@@ -187,7 +167,7 @@ describe('useSalaryCalculations', () => {
       electionType403b: ElectionType403bEnum.None,
       phoneNumber: '',
       emailAddress: '',
-      totalAdditionalSalaryRequested: '15000',
+      totalAdditionalSalaryRequested: '16000',
       additionalInfo: '',
     };
 
@@ -195,11 +175,11 @@ describe('useSalaryCalculations', () => {
       wrapper: ({ children }) => FormikWrapper({ children, values }),
     });
 
-    expect(result.current.total).toBe(14000); // 14 fields * 1000
+    expect(result.current.total).toBe(15000); // 15 fields * 1000
     expect(result.current.calculatedTraditionalDeduction).toBe(0);
     expect(result.current.calculatedRothDeduction).toBe(0);
     expect(result.current.totalDeduction).toBe(0);
-    expect(result.current.netSalary).toBe(14000); // 14000 - 0
+    expect(result.current.netSalary).toBe(15000); // 15000 - 0
   });
 
   it('handles zero values correctly', () => {

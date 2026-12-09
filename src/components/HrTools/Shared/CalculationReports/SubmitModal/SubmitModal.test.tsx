@@ -7,9 +7,8 @@ import { SnackbarProvider } from 'notistack';
 import * as yup from 'yup';
 import TestRouter from '__tests__/util/TestRouter';
 import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
-import { CompleteFormValues } from 'src/components/HrTools/AdditionalSalaryRequest/AdditionalSalaryRequest';
 import { useAdditionalSalaryRequest } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/AdditionalSalaryRequestContext';
-import { ElectionType403bEnum } from 'src/graphql/types.generated';
+import { defaultCompleteFormValues } from 'src/components/HrTools/AdditionalSalaryRequest/Shared/CompleteForm.mock';
 import theme from 'src/theme';
 import { MinisterHousingAllowanceProvider } from '../../../MinisterHousingAllowance/Shared/Context/MinisterHousingAllowanceContext';
 import { PageEnum } from '../Shared/sharedTypes';
@@ -32,28 +31,7 @@ const mockUseAdditionalSalaryRequest =
     typeof useAdditionalSalaryRequest
   >;
 
-const baseFormValues: CompleteFormValues = {
-  currentYearSalaryNotReceived: '0',
-  previousYearSalaryNotReceived: '0',
-  additionalSalaryWithinMax: '0',
-  adoption: '0',
-  counselingNonMedical: '0',
-  healthcareExpensesExceedingLimit: '0',
-  babysittingMinistryEvents: '0',
-  childrenMinistryTripExpenses: '0',
-  childrenCollegeEducation: '0',
-  nonCollegePrivateSchool: '0',
-  movingExpense: '0',
-  seminary: '0',
-  housingDownPayment: '0',
-  autoPurchase: '0',
-  expensesNotApprovedWithin90Days: '0',
-  electionType403b: ElectionType403bEnum.None,
-  phoneNumber: '',
-  emailAddress: '',
-  totalAdditionalSalaryRequested: '0',
-  additionalInfo: '',
-};
+const baseFormValues = defaultCompleteFormValues;
 
 const validationSchema = yup.object({
   additionalInfo: yup.string(),
