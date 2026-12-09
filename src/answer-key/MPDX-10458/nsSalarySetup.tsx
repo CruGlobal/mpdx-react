@@ -154,7 +154,7 @@ const newRequest = (options: FakeServerOptions): RequestState => ({
   phoneNumber: '555-0101',
   emailAddress: 'avery.lee@example.com',
   submittedAt: null,
-  updatedAt: '2026-12-09T15:00:00Z',
+  updatedAt: '2026-12-02T15:00:00Z',
   ...options.request,
 });
 
@@ -377,7 +377,7 @@ export const renderPage = ({ page, viewMode, ...options }: RenderOptions) => {
       });
     },
   );
-  const push = jest.fn(async () => true);
+  const push = jest.fn(async (_target: unknown) => true);
   const Page = loadPage(page === 'landing' ? landingPagePath : requestPagePath);
   const utils = render(
     <ThemeProvider theme={theme}>
@@ -449,11 +449,47 @@ export const expectContinueBlocked = async (currentStep: string) => {
   const button = continueButton();
   if (!(button as HTMLButtonElement).disabled) {
     userEvent.click(button);
+    // Give any async step change time to happen before checking it didn't
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
   expect(
-    await screen.findByRole('heading', { name: currentStep }),
+    screen.getByRole('heading', { name: currentStep }),
   ).toBeInTheDocument();
 };
+
+/** A money input, whether the build renders it as text or as a number field */
+export const amountInputs = (name: RegExp) => [
+  ...screen.queryAllByRole('textbox', { name }),
+  ...screen.queryAllByRole('spinbutton', { name }),
+];
+
+/** Links and buttons both open things; the spec doesn't fix which */
+export const findLinkOrButton = async (name: RegExp | string) => {
+  await waitFor(() =>
+    expect(
+      [
+        ...screen.queryAllByRole('link', { name }),
+        ...screen.queryAllByRole('button', { name }),
+      ].length,
+    ).toBeGreaterThan(0),
+  );
+  return [
+    ...screen.queryAllByRole('link', { name }),
+    ...screen.queryAllByRole('button', { name }),
+  ][0];
+};
+
+/** Where the page navigated: push(url) or push({ pathname }), plus a clicked link's href */
+export const navigatedTo = (push: jest.Mock, link?: HTMLElement) => [
+  ...push.mock.calls.map(([target]) =>
+    typeof target === 'string'
+      ? target
+      : `${(target as { pathname?: string })?.pathname ?? ''}?${new URLSearchParams(
+          (target as { query?: Record<string, string> })?.query ?? {},
+        ).toString()}`,
+  ),
+  ...(link?.getAttribute('href') ? [link.getAttribute('href') as string] : []),
+];
 
 export const pressContinue = async (nextStep: string) => {
   await waitFor(() => expect(continueButton()).toBeEnabled());

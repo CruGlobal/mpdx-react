@@ -13,7 +13,8 @@ import {
 
 jest.setTimeout(15000);
 
-const MENU_TITLE = 'New Staff Salary Calculation Form';
+// The id sets the page the item opens: hrTools/nsSalaryCalculator
+const MENU_TITLE = 'nsSalaryCalculator: New Staff Salary Calculation Form';
 
 // The HR Tools menu titles this user sees, once the user has loaded
 const menuTitles = async (options: FakeServerOptions) => {
@@ -29,7 +30,7 @@ const menuTitles = async (options: FakeServerOptions) => {
   // The user's group arrives with the first query; give every gate time to settle
   await waitFor(() => expect(result.current.loading).toBe(false));
   await new Promise((resolve) => setTimeout(resolve, 200));
-  return result.current.items.map(({ title }) => title);
+  return result.current.items.map(({ id, title }) => `${id}: ${title}`);
 };
 
 describe('MPDX-10458 HR Tools menu item (AC1)', () => {
@@ -56,7 +57,7 @@ describe('MPDX-10458 HR Tools menu item (AC1)', () => {
     ['Paid With Designation', UsStaffGroupEnum.PaidWithDesignation],
   ])('hides the item from a %s member', async (_label, usStaffGroup) => {
     // Senior staff see other HR Tools, so the list is not empty; the other two may see none
-    const titles = await menuTitles({ usStaffGroup }).catch(() => []);
+    const titles = await menuTitles({ usStaffGroup });
     expect(titles).not.toContain(MENU_TITLE);
   });
 

@@ -4,6 +4,7 @@ import { formatEffectiveDates } from 'src/components/HrTools/SalaryCalculator/Ef
 import {
   STEP,
   SalaryRequestPayOption,
+  amountInputs,
   answeredRequest,
   expectContinueBlocked,
   lineRow,
@@ -27,8 +28,7 @@ const DELAYED_LIMIT =
 const payChoice = (name: string) =>
   screen.queryByRole('radio', { name: new RegExp(`^${name}`) });
 
-const partialInputs = () =>
-  screen.getAllByRole('textbox', { name: /partial/i });
+const partialInputs = () => amountInputs(/partial/i);
 
 const expectNoInputs = (container: HTMLElement) => {
   expect(within(container).queryAllByRole('textbox')).toHaveLength(0);
@@ -78,6 +78,22 @@ describe('MPDX-10458 step 1, Your Information', () => {
   });
 });
 
+describe('MPDX-10458 step 1 with a senior staff spouse', () => {
+  it('AC8/AC11: asks only about the joining person', async () => {
+    const { findByRole } = renderPage({
+      page: 'request',
+      household: 'C',
+      request: {},
+    });
+
+    expect(
+      await findByRole('radiogroup', {
+        name: 'Has Cru ever hired you before, for example as an intern or part-time field staff?',
+      }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('MPDX-10458 step 2, Salary Calculation', () => {
   it('AC9: shows lines 1-15 and Salary Cap from the goal, read-only, with the coach note', async () => {
     const { findByText } = renderPage({
@@ -117,8 +133,10 @@ describe('MPDX-10458 step 2, Salary Calculation', () => {
     // Whole dollars only
     expect(lineRow(10)).not.toHaveTextContent('$69,348.47');
     // No approval or housing allowance rows
-    expect(screen.queryByText(/requires approval/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/MHA/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/approv/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/housing allowance|MHA/i),
+    ).not.toBeInTheDocument();
 
     expect(
       await findByText(
@@ -149,10 +167,10 @@ describe('MPDX-10458 step 2, Salary Calculation', () => {
   it('AC11: a senior staff spouse is not shown anywhere', async () => {
     renderPage({ page: 'request', household: 'C', request: answeredRequest() });
     await stepHeading(STEP.info);
-    expect(screen.queryByText(/Sam/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bSam\b/)).not.toBeInTheDocument();
     await pressContinue(STEP.salary);
 
-    expect(screen.queryByText(/Sam/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bSam\b/)).not.toBeInTheDocument();
     expect(lineRow(11)).toHaveTextContent('$42,776');
     expect(lineRow(11).textContent?.match(/\$/g)).toHaveLength(1);
   });
@@ -185,7 +203,7 @@ describe('MPDX-10458 step 3, Pay While Raising Support', () => {
         expect.objectContaining({ payOption: SalaryRequestPayOption.Full }),
       ),
     );
-    expect(await screen.findByText(/\$56,115/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/\$56,115/)).length).toBeGreaterThan(0);
 
     await expectContinueBlocked(STEP.pay);
 
@@ -249,6 +267,44 @@ describe('MPDX-10458 step 3, Pay While Raising Support', () => {
     await pressContinue(STEP.summary);
   });
 
+  it('AC14: exactly $1,200 and exactly line 11 are allowed', async () => {
+    const { server } = await openPayStep({
+      request: answeredRequest({
+        payOption: SalaryRequestPayOption.Partial,
+        effectiveDate: payrollDates[0].startDate,
+      }),
+    });
+
+    typeAmount(partialInputs()[0], '1200');
+    await waitFor(() =>
+      expect(savedAttributes(server)).toContainEqual(
+        expect.objectContaining({ partialSalary: 1200 }),
+      ),
+    );
+    typeAmount(partialInputs()[0], '42776');
+    await waitFor(() =>
+      expect(savedAttributes(server)).toContainEqual(
+        expect.objectContaining({ partialSalary: 42776 }),
+      ),
+    );
+    expect(screen.queryByText(/Partial salary (must|cannot)/)).toBeNull();
+  });
+
+  it('AC14: Partial Pay still needs a pay start date', async () => {
+    await openPayStep({
+      request: answeredRequest({
+        payOption: SalaryRequestPayOption.Partial,
+        partialSalary: 20000,
+        effectiveDate: null,
+      }),
+    });
+
+    expect(
+      screen.getByRole('combobox', { name: /start date/i }),
+    ).toBeInTheDocument();
+    await expectContinueBlocked(STEP.pay);
+  });
+
   it('AC14: the maximum is line 11 to the cent, shown with cents', async () => {
     const { server } = await openPayStep({
       averySalary: 42775.79,
@@ -266,6 +322,12 @@ describe('MPDX-10458 step 3, Pay While Raising Support', () => {
     ).toBeInTheDocument();
     expect(savedAttributes(server).map((a) => a.partialSalary)).not.toContain(
       42776,
+    );
+    typeAmount(partialInputs()[0], '42775.79');
+    await waitFor(() =>
+      expect(savedAttributes(server)).toContainEqual(
+        expect.objectContaining({ partialSalary: 42775.79 }),
+      ),
     );
   });
 
@@ -306,7 +368,13 @@ describe('MPDX-10458 step 3, Pay While Raising Support', () => {
   });
 
   it('AC16: Delayed Payroll shows the text, no pay and no date, and lets them continue', async () => {
-    const { server } = await openPayStep({ request: answeredRequest() });
+    // A date picked earlier for Full Pay
+    const { server } = await openPayStep({
+      request: answeredRequest({
+        payOption: SalaryRequestPayOption.Full,
+        effectiveDate: payrollDates[0].startDate,
+      }),
+    });
 
     userEvent.click(payChoice('Delayed Payroll') as HTMLElement);
     await waitFor(() =>
@@ -315,6 +383,8 @@ describe('MPDX-10458 step 3, Pay While Raising Support', () => {
       ),
     );
     expect(await screen.findByText(DELAYED_TEXT)).toBeInTheDocument();
+    // Delayed Payroll has no pay date, so a date picked earlier is cleared
+    expect(server.current()?.effectiveDate ?? null).toBeNull();
     expect(
       screen.getAllByText(/No pay until you are fully hired/).length,
     ).toBeGreaterThan(0);

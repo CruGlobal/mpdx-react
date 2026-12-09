@@ -26,8 +26,19 @@ describe('MPDX-10458 step 4, Summary', () => {
     expect(screen.getAllByText(/Full Pay/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(firstDate.label).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/\$56,115/).length).toBeGreaterThan(0);
-    // The hired-before answer
-    expect(screen.getAllByText(/hired/i).length).toBeGreaterThan(0);
+    // The hired-before answer, shown with its question or label
+    expect(
+      screen.getAllByText(
+        (_content, element) =>
+          /hired/i.test(element?.textContent ?? '') &&
+          /\bNo\b/.test(element?.textContent ?? '') &&
+          ![...(element?.children ?? [])].some(
+            (child) =>
+              /hired/i.test(child.textContent ?? '') &&
+              /\bNo\b/.test(child.textContent ?? ''),
+          ),
+      ).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByRole('textbox', { name: /phone/i })).toHaveValue(
       '555-0101',
     );
@@ -47,6 +58,21 @@ describe('MPDX-10458 step 4, Summary', () => {
     expect(screen.getAllByText(/Partial Pay/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/\$20,000/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/\$26,237/).length).toBeGreaterThan(0);
+  });
+
+  it("AC18: both joining, Partial Pay: each person's amount and gross", async () => {
+    await openSummary({
+      household: 'B',
+      request: readyRequest({
+        payOption: SalaryRequestPayOption.Partial,
+        partialSalary: 20000,
+        spousePartialSalary: 10000,
+      }),
+    });
+
+    expect(screen.getAllByText(/\$26,237/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$13,556/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$10,000/).length).toBeGreaterThan(0);
   });
 
   it('AC18: Delayed Payroll: no date and no pay', async () => {
@@ -110,7 +136,6 @@ describe('MPDX-10458 submit and receipt', () => {
       expect(callsTo(server, 'submitSalaryRequest')).toHaveLength(1),
     );
     expect(server.current()?.status).toBe(SalaryRequestStatusEnum.Pending);
-    expect(await stepHeading(STEP.receipt)).toBeInTheDocument();
     expect(
       await screen.findByText('Your New Staff Salary Request has been sent.'),
     ).toBeInTheDocument();

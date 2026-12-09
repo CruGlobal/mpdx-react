@@ -1,4 +1,4 @@
-import { waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SalaryRequestFormType } from 'src/graphql/types.generated';
 import {
@@ -7,6 +7,8 @@ import {
   SalaryRequestStatusEnum,
   callsTo,
   confirmDialog,
+  findLinkOrButton,
+  navigatedTo,
   renderPage,
   stepHeading,
 } from './nsSalarySetup';
@@ -18,101 +20,88 @@ const INTRO =
 const NO_STAFF_ACCOUNT =
   'Your staff account is not set up yet, so this request cannot be sent. Please email HR@cru.org.';
 const GOAL_NOT_SENT = 'Your New Staff goal has not been sent to you yet.';
+const OPENS_REQUEST = /nsSalaryCalculator\/ns-request-1/;
+
+const queryLinkOrButton = (name: RegExp | string) => [
+  ...screen.queryAllByRole('link', { name }),
+  ...screen.queryAllByRole('button', { name }),
+];
+
+const sentRequest = {
+  previouslyHired: false,
+  payOption: SalaryRequestPayOption.Partial,
+  partialSalary: 20000,
+  effectiveDate: '2027-01-01',
+  submittedAt: '2026-12-09T16:00:00Z',
+};
 
 describe('MPDX-10458 landing page', () => {
   it('AC2: offers Start, which creates a new staff request and opens step 1', async () => {
-    const { findByText, findByRole, server, push } = renderPage({
-      page: 'landing',
-    });
+    const { findByText, server, push } = renderPage({ page: 'landing' });
 
     expect(await findByText(INTRO)).toBeInTheDocument();
-    userEvent.click(
-      await findByRole('button', { name: 'Start Salary Request' }),
-    );
+    userEvent.click(await findLinkOrButton('Start Salary Request'));
 
     await waitFor(() =>
       expect(callsTo(server, 'createSalaryRequest')).toHaveLength(1),
     );
-    expect(callsTo(server, 'createSalaryRequest')[0].variables).toMatchObject({
-      input: { requestType: SalaryRequestFormType.NewStaff },
-    });
+    // Created as a new staff request, whether the type is a variable or written in the document
     expect(server.current()?.requestType).toBe(SalaryRequestFormType.NewStaff);
-    // Opens the new request in the form
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(
-        expect.stringContaining('nsSalaryCalculator/ns-request-1'),
-      ),
+      expect(navigatedTo(push).join(' ')).toMatch(OPENS_REQUEST),
     );
   });
 
   it('AC3: with no staff account, explains why and offers no Start', async () => {
-    const { findByText, queryByRole } = renderPage({
+    const { findByText } = renderPage({
       page: 'landing',
       staffAccountId: null,
     });
 
     expect(await findByText(NO_STAFF_ACCOUNT)).toBeInTheDocument();
-    expect(
-      queryByRole('button', { name: 'Start Salary Request' }),
-    ).not.toBeInTheDocument();
+    expect(queryLinkOrButton('Start Salary Request')).toHaveLength(0);
   });
 
   it('AC4: with the New Staff goal not sent, explains why and offers no Start', async () => {
-    const { findByText, queryByRole } = renderPage({
-      page: 'landing',
-      goalSent: false,
-    });
+    const { findByText } = renderPage({ page: 'landing', goalSent: false });
 
     expect(await findByText(GOAL_NOT_SENT)).toBeInTheDocument();
-    expect(
-      queryByRole('button', { name: 'Start Salary Request' }),
-    ).not.toBeInTheDocument();
+    expect(queryLinkOrButton('Start Salary Request')).toHaveLength(0);
   });
 
   it('AC5: shows the API refusal on the landing and does not open the form', async () => {
     const refusal = 'Your New Staff goal has not been sent to you yet';
-    const { findByRole, findByText, push } = renderPage({
+    const { findByText, push } = renderPage({
       page: 'landing',
       createRefusal: refusal,
     });
 
-    userEvent.click(
-      await findByRole('button', { name: 'Start Salary Request' }),
-    );
+    userEvent.click(await findLinkOrButton('Start Salary Request'));
 
-    expect(await findByText(new RegExp(refusal))).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalledWith(
-      expect.stringContaining('nsSalaryCalculator/'),
+    // On the page itself, not only in a passing snackbar
+    const message = await findByText(new RegExp(refusal));
+    expect(message.closest('[class*="notistack"], #notistack-snackbar')).toBe(
+      null,
     );
+    expect(navigatedTo(push).join(' ')).not.toMatch(/nsSalaryCalculator\//);
   });
 
   it('AC6: a draft offers Continue, which opens the draft', async () => {
-    const { findByRole, queryByRole, push } = renderPage({
-      page: 'landing',
-      request: {},
-    });
+    const { push } = renderPage({ page: 'landing', request: {} });
 
-    userEvent.click(
-      await findByRole('button', { name: 'Continue Salary Request' }),
-    );
-    expect(
-      queryByRole('button', { name: 'Start Salary Request' }),
-    ).not.toBeInTheDocument();
+    const continueDraft = await findLinkOrButton('Continue Salary Request');
+    expect(queryLinkOrButton('Start Salary Request')).toHaveLength(0);
+    userEvent.click(continueDraft);
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(
-        expect.stringContaining('nsSalaryCalculator/ns-request-1'),
-      ),
+      expect(navigatedTo(push, continueDraft).join(' ')).toMatch(OPENS_REQUEST),
     );
   });
 
   it('AC6: a draft can be deleted after a confirmation, then Start is back', async () => {
-    const { findByRole, server } = renderPage({
-      page: 'landing',
-      request: {},
-    });
+    const { server } = renderPage({ page: 'landing', request: {} });
 
-    await findByRole('button', { name: 'Continue Salary Request' });
-    userEvent.click(await findByRole('button', { name: /delete/i }));
+    await findLinkOrButton('Continue Salary Request');
+    userEvent.click(await findLinkOrButton(/delete/i));
     // Nothing is deleted before the confirmation
     expect(callsTo(server, 'deleteSalaryRequest')).toHaveLength(0);
     await confirmDialog();
@@ -120,102 +109,105 @@ describe('MPDX-10458 landing page', () => {
     await waitFor(() =>
       expect(callsTo(server, 'deleteSalaryRequest')).toHaveLength(1),
     );
-    expect(
-      await findByRole('button', { name: 'Start Salary Request' }),
-    ).toBeInTheDocument();
+    expect(await findLinkOrButton('Start Salary Request')).toBeInTheDocument();
   });
 
   it.each([
     [SalaryRequestStatusEnum.Pending, 'Pending'],
     [SalaryRequestStatusEnum.Approved, 'Approved'],
   ])(
-    'AC20: a sent request (%s) shows its status, date and pay choice with View and Print, and no Start or Delete',
+    'AC20: a sent request (%s) shows its status, sent date and pay choice with View and Print, and no Start or Delete',
     async (status, label) => {
-      const { findByText, findByRole, queryByRole, findAllByText } = renderPage(
-        {
-          page: 'landing',
-          request: {
-            status,
-            previouslyHired: false,
-            payOption: SalaryRequestPayOption.Partial,
-            partialSalary: 20000,
-            effectiveDate: '2027-01-01',
-            submittedAt: '2026-12-09T16:00:00Z',
-          },
-        },
-      );
+      const { findAllByText } = renderPage({
+        page: 'landing',
+        request: { ...sentRequest, status },
+      });
 
       expect(
-        await findByText(new RegExp(`\\b${label}\\b`)),
-      ).toBeInTheDocument();
+        (await findAllByText(new RegExp(`\\b${label}\\b`))).length,
+      ).toBeGreaterThan(0);
+      // The sent date (Dec 9), not the last-updated date (Dec 2)
       expect(
         (await findAllByText(/Dec(ember)? 9, 2026|12\/9\/2026/)).length,
       ).toBeGreaterThan(0);
+      expect(screen.queryByText(/Dec(ember)? 2, 2026|12\/2\/2026/)).toBeNull();
       expect((await findAllByText(/Partial Pay/)).length).toBeGreaterThan(0);
-      expect(
-        await findByRole('link', { name: /view/i }).catch(() =>
-          findByRole('button', { name: /view/i }),
-        ),
-      ).toBeInTheDocument();
-      expect(
-        await findByRole('link', { name: /print/i }).catch(() =>
-          findByRole('button', { name: /print/i }),
-        ),
-      ).toBeInTheDocument();
-      expect(
-        queryByRole('button', { name: 'Start Salary Request' }),
-      ).not.toBeInTheDocument();
-      expect(
-        queryByRole('button', { name: /delete/i }),
-      ).not.toBeInTheDocument();
-      expect(queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+
+      const view = await findLinkOrButton(/view/i);
+      const print = await findLinkOrButton(/print/i);
+      expect(view.getAttribute('href') ?? '').toMatch(/mode=view/);
+      expect(print.getAttribute('href') ?? '').toMatch(/print=true/);
+
+      expect(queryLinkOrButton('Start Salary Request')).toHaveLength(0);
+      expect(queryLinkOrButton(/delete/i)).toHaveLength(0);
+      expect(queryLinkOrButton(/^edit/i)).toHaveLength(0);
     },
   );
 
   it('AC20: Action Required also offers Edit, which reopens the form', async () => {
-    const { findByText, findByRole, queryByRole, push } = renderPage({
+    const { findAllByText, push } = renderPage({
       page: 'landing',
       request: {
+        ...sentRequest,
         status: SalaryRequestStatusEnum.ActionRequired,
-        previouslyHired: false,
-        payOption: SalaryRequestPayOption.Full,
-        effectiveDate: '2027-01-01',
-        submittedAt: '2026-12-09T16:00:00Z',
       },
     });
 
-    expect(await findByText(/Action Required/)).toBeInTheDocument();
-    expect(queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
-    const edit = await findByRole('link', { name: /^edit/i }).catch(() =>
-      findByRole('button', { name: /^edit/i }),
-    );
+    expect((await findAllByText(/Action Required/)).length).toBeGreaterThan(0);
+    expect(queryLinkOrButton(/delete/i)).toHaveLength(0);
+    const edit = await findLinkOrButton(/^edit/i);
     userEvent.click(edit);
-    await waitFor(() => {
-      const href = edit.getAttribute('href') ?? '';
-      const pushed = push.mock.calls.flat().join(' ');
-      expect(`${href} ${pushed}`).toMatch(/nsSalaryCalculator\/ns-request-1/);
+    await waitFor(() =>
+      expect(navigatedTo(push, edit).join(' ')).toMatch(OPENS_REQUEST),
+    );
+    expect(navigatedTo(push, edit).join(' ')).not.toMatch(/mode=view/);
+  });
+
+  it('a senior staff request on record counts as no new staff request', async () => {
+    const { findByText } = renderPage({
+      page: 'landing',
+      request: {
+        ...sentRequest,
+        requestType: SalaryRequestFormType.Senior,
+        status: SalaryRequestStatusEnum.Pending,
+      },
     });
+
+    expect(await findByText(INTRO)).toBeInTheDocument();
+    expect(await findLinkOrButton('Start Salary Request')).toBeInTheDocument();
+  });
+
+  it('a senior staff request does not open in the new staff form', async () => {
+    renderPage({
+      page: 'request',
+      request: { requestType: SalaryRequestFormType.Senior },
+    });
+
+    // Give the page time to load, then the form must not be there
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(
+      screen.queryByRole('heading', { name: STEP.info }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
   });
 
   it('AC21: View opens the request read-only', async () => {
-    const { findByRole } = renderPage({
+    renderPage({
       page: 'request',
       viewMode: true,
       request: {
-        status: SalaryRequestStatusEnum.Pending,
-        previouslyHired: false,
+        ...sentRequest,
         payOption: SalaryRequestPayOption.Full,
-        effectiveDate: '2027-01-01',
-        submittedAt: '2026-12-09T16:00:00Z',
+        partialSalary: null,
+        status: SalaryRequestStatusEnum.Pending,
       },
     });
 
     const summary = await stepHeading(STEP.summary);
-    expect(summary).toBeInTheDocument();
     const main = summary.closest('main') ?? document.body;
-    expect(within(main).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(main).queryAllByRole('radio')).toHaveLength(0);
+    for (const role of ['textbox', 'spinbutton', 'combobox', 'radio']) {
+      expect(within(main).queryAllByRole(role)).toHaveLength(0);
+    }
     expect(within(main).queryByRole('button', { name: 'Submit' })).toBeNull();
-    expect(await findByRole('heading', { name: STEP.summary })).toBeVisible();
   });
 });
