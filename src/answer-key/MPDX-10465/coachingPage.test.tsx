@@ -136,6 +136,7 @@ describe('MPDX-10465 coaching page side panel', () => {
         savings.compareDocumentPosition(conference) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+      expect(getComputedStyle(conference).display).not.toBe('inline');
     });
 
     it('AC7: an empty fund shows $0', async () => {
@@ -181,7 +182,7 @@ describe('MPDX-10465 coaching page side panel', () => {
   });
 
   it("AC8: on staff's own page, hides the line when there is no staff account balance to show", async () => {
-    const { findByText, queryByText } = renderPage({
+    const { findByRole, findByText, queryByText } = renderPage({
       accountListType: AccountListTypeEnum.Own,
       savingsFundBalance: 2500.5,
       conferenceSavingsFundBalance: 310.25,
@@ -190,6 +191,11 @@ describe('MPDX-10465 coaching page side panel', () => {
 
     expect(
       await findByText(/not connected to a staff account/),
+    ).toBeInTheDocument();
+    // The account list has loaded too, so the line is missing because it is
+    // hidden, not because its data hasn't arrived yet.
+    expect(
+      await findByRole('heading', { name: 'Avery Lee Account' }),
     ).toBeInTheDocument();
     expect(
       queryByText(/Staff Conference Savings Fund/),

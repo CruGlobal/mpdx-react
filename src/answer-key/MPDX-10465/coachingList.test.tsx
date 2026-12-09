@@ -77,6 +77,7 @@ describe('MPDX-10465 Coaching list', () => {
       savings.compareDocumentPosition(conference) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(getComputedStyle(conference).display).not.toBe('inline');
   });
 
   it('AC2: an empty conference fund shows $0', async () => {
