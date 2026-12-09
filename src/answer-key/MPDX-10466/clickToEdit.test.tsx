@@ -82,17 +82,18 @@ describe('MPDX-10466 one click opens a box for typing', () => {
     const { row, container } = await findRow(/Other Ministry/);
     const totalRow = getTotalRow(container);
 
+    // Check right after each click, before another click could close a box
+    // that opened by mistake
     userEvent.click(getCell(totalRow, 'label'));
+    expect(editorIn(getCell(totalRow, 'label'))).not.toBeInTheDocument();
     userEvent.click(getCell(totalRow, 'amount'));
+    expect(editorIn(getCell(totalRow, 'amount'))).not.toBeInTheDocument();
 
     // Control: one click opens an amount that can be changed
     userEvent.click(getCell(row, 'amount'));
     expect(
       await within(getCell(row, 'amount')).findByRole('spinbutton'),
     ).toBeInTheDocument();
-
-    expect(editorIn(getCell(totalRow, 'label'))).not.toBeInTheDocument();
-    expect(editorIn(getCell(totalRow, 'amount'))).not.toBeInTheDocument();
   });
 
   // AC8
@@ -115,11 +116,12 @@ describe('MPDX-10466 one click opens a box for typing', () => {
     const { row } = await findRow(/Other Ministry/, { readOnly: true, onCall });
 
     userEvent.click(getCell(row, 'label'));
-    userEvent.click(getCell(row, 'amount'));
-    userEvent.keyboard('5{enter}');
-
     expect(editorIn(getCell(row, 'label'))).not.toBeInTheDocument();
+    userEvent.click(getCell(row, 'amount'));
     expect(editorIn(getCell(row, 'amount'))).not.toBeInTheDocument();
+    userEvent.keyboard('5{enter}');
+    expect(editorIn(getCell(row, 'amount'))).not.toBeInTheDocument();
+
     expect(onCall).not.toHaveGraphqlOperation('UpdateSubBudgetCategory');
   });
 
