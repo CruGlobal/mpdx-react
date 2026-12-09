@@ -30,6 +30,9 @@ export const SidebarBalance: React.FC<SidebarBalanceProps> = ({
   const savingsFundBalance = showAmounts
     ? accountListData?.savingsFundBalance
     : null;
+  const conferenceSavingsFundBalance = showAmounts
+    ? accountListData?.conferenceSavingsFundBalance
+    : null;
 
   return (
     <>
@@ -43,11 +46,18 @@ export const SidebarBalance: React.FC<SidebarBalanceProps> = ({
             locale,
           )}
       </SectionHeaderText>
-      {/* SAA's Staff Savings Fund is in USD, whatever the list's currency. */}
+      {/* SAA's Staff Savings Fund and Staff Conference Savings Fund are in
+          USD, whatever the list's currency. */}
       {typeof savingsFundBalance === 'number' && (
         <Typography data-testid="SavingsFundBalance">
           {t('Staff Savings Fund:')}{' '}
           {currencyFormat(savingsFundBalance, 'USD', locale)}
+        </Typography>
+      )}
+      {typeof conferenceSavingsFundBalance === 'number' && (
+        <Typography data-testid="ConferenceSavingsFundBalance">
+          {t('Staff Conference Savings Fund:')}{' '}
+          {currencyFormat(conferenceSavingsFundBalance, 'USD', locale)}
         </Typography>
       )}
       {hasNoAccountBalance && (
