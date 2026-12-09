@@ -38,7 +38,11 @@ export const useCellEditing = (rowIds: string[]) => {
     if (document.activeElement instanceof HTMLInputElement) {
       return;
     }
-    apiRef.current?.startCellEditMode({ id: rowToOpen, field: 'label' });
+    // Starting edit mode on a name the user can't change also throws
+    if (!apiRef.current?.getCellParams(rowToOpen, 'label').isEditable) {
+      return;
+    }
+    apiRef.current.startCellEditMode({ id: rowToOpen, field: 'label' });
     selectEditInput();
   }, [rowIsShown, rowToOpen, apiRef]);
 
