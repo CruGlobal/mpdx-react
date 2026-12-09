@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blockImpersonatingNonDevelopers } from 'pages/api/utils/pagePropsHelpers';
 import { NsSalaryLanding } from 'src/components/HrTools/NsSalaryCalculator/Landing/NsSalaryLanding';
+import { NsSalaryCalculatorAccess } from 'src/components/HrTools/NsSalaryCalculator/Shared/NsSalaryCalculatorAccess';
 import { SidePanelsLayout } from 'src/components/Layouts/SidePanelsLayout';
 import {
   HeaderTypeEnum,
@@ -34,30 +35,32 @@ const NsSalaryCalculatorPage: React.FC = () => {
       </Head>
       {/* No requireStaffAccount: the landing explains a missing staff account itself */}
       <UserTypeAccess requireUserGroups={RequiredUserGroupEnum.NsSalaryCalc}>
-        <SidePanelsLayout
-          isScrollBox={false}
-          leftPanel={
-            <MultiPageMenu
-              isOpen={isNavListOpen}
-              selectedId="nsSalaryCalculator"
-              onClose={handleNavListToggle}
-              navType={NavTypeEnum.HrTools}
-            />
-          }
-          leftOpen={isNavListOpen}
-          leftWidth="290px"
-          mainContent={
-            <>
-              <MultiPageHeader
-                isNavListOpen={isNavListOpen}
-                onNavListToggle={handleNavListToggle}
-                title={t('New Staff Salary Calculation Form')}
-                headerType={HeaderTypeEnum.HrTools}
+        <NsSalaryCalculatorAccess>
+          <SidePanelsLayout
+            isScrollBox={false}
+            leftPanel={
+              <MultiPageMenu
+                isOpen={isNavListOpen}
+                selectedId="nsSalaryCalculator"
+                onClose={handleNavListToggle}
+                navType={NavTypeEnum.HrTools}
               />
-              <NsSalaryLanding />
-            </>
-          }
-        />
+            }
+            leftOpen={isNavListOpen}
+            leftWidth="290px"
+            mainContent={
+              <>
+                <MultiPageHeader
+                  isNavListOpen={isNavListOpen}
+                  onNavListToggle={handleNavListToggle}
+                  title={t('New Staff Salary Calculation Form')}
+                  headerType={HeaderTypeEnum.HrTools}
+                />
+                <NsSalaryLanding />
+              </>
+            }
+          />
+        </NsSalaryCalculatorAccess>
       </UserTypeAccess>
     </>
   );

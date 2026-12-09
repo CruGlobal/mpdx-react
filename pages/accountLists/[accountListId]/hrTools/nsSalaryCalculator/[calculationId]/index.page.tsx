@@ -7,6 +7,7 @@ import {
   NsSalaryCalculatorProvider,
   useNsSalaryCalculator,
 } from 'src/components/HrTools/NsSalaryCalculator/NsSalaryCalculatorContext';
+import { NsSalaryCalculatorAccess } from 'src/components/HrTools/NsSalaryCalculator/Shared/NsSalaryCalculatorAccess';
 import { SavingStatus } from 'src/components/HrTools/Shared/CalculationReports/SavingStatus/SavingStatus';
 import {
   HcmSyncHeaderStatus,
@@ -91,10 +92,13 @@ const NsSalaryCalculatorInnerPage: React.FC = () => {
   );
 };
 
+// Outside the provider, so the request is not loaded while the form is hidden
 export const NsSalaryCalculatorRequestPage: React.FC = () => (
-  <NsSalaryCalculatorProvider>
-    <NsSalaryCalculatorInnerPage />
-  </NsSalaryCalculatorProvider>
+  <NsSalaryCalculatorAccess>
+    <NsSalaryCalculatorProvider>
+      <NsSalaryCalculatorInnerPage />
+    </NsSalaryCalculatorProvider>
+  </NsSalaryCalculatorAccess>
 );
 
 export const getServerSideProps = blockImpersonatingNonDevelopers;
