@@ -77,8 +77,11 @@ describe('NsStepNavigation', () => {
     await waitFor(() =>
       expect(utils.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+    // The page stays aria-hidden until the dialog's close transition ends
+    expect(
+      await utils.findByRole('heading', { name: 'Summary' }),
+    ).toBeInTheDocument();
     expect(utils.getByTestId('current-index')).toHaveTextContent('3');
-    expect(utils.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     expect(
       utils.queryByText('Your New Staff Salary Request has been sent.'),
     ).not.toBeInTheDocument();
