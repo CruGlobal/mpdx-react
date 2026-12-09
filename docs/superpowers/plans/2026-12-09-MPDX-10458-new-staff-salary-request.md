@@ -212,6 +212,8 @@ Multiplier` row in dollars; line 4 then an unnumbered row with the
    `effectiveDate` with `useEffectiveDateOptions()` (from
    `SalaryCalculator/EffectiveDateStep/useEffectiveDateOptions.ts`, import
    only), label `Pay start date`. Delayed shows `No pay until you are fully hired`.
+   Picking Delayed Payroll saves `{ payOption: DELAYED, effectiveDate: null }`
+   in one call. Household C (senior spouse) uses the single-person question.
 
 ## Task 5: Summary and Receipt
 
@@ -266,9 +268,8 @@ Task 2). Then 4 and 5 (in parallel; both need Task 3). Then run
 ## Done when
 
 - `yarn test src/answer-key/MPDX-10458` passes.
-- `git diff --name-only b684c4514 -- src/answer-key/MPDX-10458` prints
-  nothing (answer-key commit may move once if the checker's step-2 fixes
-  land; use the SHA in the handoff).
+- `git diff --name-only 463d19c1d -- src/answer-key/MPDX-10458` prints
+  nothing.
 - `yarn lint:ts`, `yarn eslint` on changed files, `yarn prettier:check`
   clean; `yarn node ~/.claude/skills/mpdx-code-change/codescene-precheck.js`
   exit 0.
