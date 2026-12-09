@@ -11,6 +11,16 @@ describe('getTotal', () => {
       }),
     ).toBe(20123);
   });
+
+  it('counts the private school amount', () => {
+    expect(
+      getTotal({
+        ...defaultCompleteFormValues,
+        nonCollegePrivateSchool: '100',
+        adoption: '50',
+      }),
+    ).toBe(150);
+  });
 });
 
 describe('getNonBackpayTotal', () => {

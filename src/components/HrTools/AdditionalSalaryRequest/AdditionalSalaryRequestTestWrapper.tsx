@@ -40,6 +40,7 @@ const defaultInitialValues: CompleteFormValues = {
   babysittingMinistryEvents: '0',
   childrenMinistryTripExpenses: '0',
   childrenCollegeEducation: '0',
+  nonCollegePrivateSchool: '0',
   movingExpense: '0',
   seminary: '0',
   housingDownPayment: '0',

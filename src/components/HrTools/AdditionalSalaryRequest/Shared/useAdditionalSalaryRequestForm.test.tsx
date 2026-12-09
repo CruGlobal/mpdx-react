@@ -143,6 +143,7 @@ const defaultFormValues: CompleteFormValues = {
   babysittingMinistryEvents: '0',
   childrenMinistryTripExpenses: '0',
   childrenCollegeEducation: '0',
+  nonCollegePrivateSchool: '0',
   movingExpense: '0',
   seminary: '0',
   housingDownPayment: '0',
@@ -207,7 +208,7 @@ describe('useAdditionalSalaryRequestForm', () => {
 
   describe('fieldConfig', () => {
     it('should have all expected field configurations', () => {
-      expect(fieldConfig).toHaveLength(14);
+      expect(fieldConfig).toHaveLength(15);
 
       const fieldKeys = fieldConfig.map((f) => f.key);
       expect(fieldKeys).toContain('currentYearSalaryNotReceived');
