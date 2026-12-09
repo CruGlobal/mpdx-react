@@ -1,6 +1,10 @@
 import React from 'react';
 import { styled } from '@mui/material';
-import { DataGrid, DataGridProps } from '@mui/x-data-grid';
+import {
+  DataGrid,
+  DataGridProps,
+  GridCellEditStartReasons,
+} from '@mui/x-data-grid';
 
 const StyledDataGrid = styled(DataGrid)({
   border: 'none',
@@ -85,7 +89,18 @@ export const selectEditInput = (): void => {
   selectFocusedInput(FRAMES_TO_WAIT_FOR_FOCUS);
 };
 
-const selectAllOnEditStart: DataGridProps['onCellEditStart'] = () => {
+// An edit started by typing, pasting or deleting already holds what the user
+// typed, so selecting it would let the next key replace the first one
+const typedEditStarts = new Set<string | undefined>([
+  GridCellEditStartReasons.printableKeyDown,
+  GridCellEditStartReasons.pasteKeyDown,
+  GridCellEditStartReasons.deleteKeyDown,
+]);
+
+const selectAllOnEditStart: DataGridProps['onCellEditStart'] = (params) => {
+  if (typedEditStarts.has(params.reason)) {
+    return;
+  }
   selectEditInput();
 };
 

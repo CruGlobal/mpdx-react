@@ -166,6 +166,20 @@ describe('BaseGrid opening a box', () => {
     expect(input).toHaveValue('Rent');
   });
 
+  it('leaves a name unselected when typing opens it', async () => {
+    const select = jest.spyOn(HTMLInputElement.prototype, 'select');
+    const { findByRole } = render(<TestComponent />);
+    const row = await findByRole('row', { name: /Rent/ });
+
+    userEvent.click(getCell(row, 'label'));
+    userEvent.keyboard('B');
+
+    await within(getCell(row, 'label')).findByRole('textbox');
+    // Give a select-all the frames it would need to run
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('selects an amount opened with a double-click', async () => {
     const setSelectionRange = jest.spyOn(
       HTMLInputElement.prototype,
