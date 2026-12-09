@@ -180,6 +180,14 @@ interface Props {
 
 const sections = Object.values(AdditionalSalaryRequestSectionEnum);
 
+const useFieldConfig = (isInternational: boolean): FieldConfig => {
+  const { t } = useTranslation();
+  return useMemo(
+    () => getFieldConfig(t, isInternational),
+    [t, isInternational],
+  );
+};
+
 export const AdditionalSalaryRequestProvider: React.FC<Props> = ({
   requestId,
   initialPageType,
@@ -316,10 +324,7 @@ export const AdditionalSalaryRequestProvider: React.FC<Props> = ({
     [staffAccountIdData],
   );
 
-  const fieldConfig = useMemo(
-    () => getFieldConfig(t, isInternational),
-    [t, isInternational],
-  );
+  const fieldConfig = useFieldConfig(isInternational);
 
   const contextValue = useMemo<AdditionalSalaryRequestType>(
     () => ({
