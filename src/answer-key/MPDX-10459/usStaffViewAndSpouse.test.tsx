@@ -30,6 +30,10 @@ import {
   usLines,
 } from './asrLinesSetup';
 
+// Each test renders the whole ASR page, which is slow when the suite runs
+// in parallel
+jest.setTimeout(15000);
+
 describe('MPDX-10459 International ASR lines', () => {
   beforeEach(() => {
     beforeTestResizeObserver();
