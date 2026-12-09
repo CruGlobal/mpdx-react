@@ -74,6 +74,61 @@ describe('selectEditInput', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(setSelectionRange).not.toHaveBeenCalled();
   });
+
+  // In a real browser, a new row's editor can take focus a frame after
+  // selectEditInput is called. These tests run each frame by hand.
+  describe('when the editor takes focus late', () => {
+    let frames: FrameRequestCallback[];
+
+    // Runs the frames that are waiting, like the browser drawing once
+    const runFrame = () => {
+      const waiting = frames;
+      frames = [];
+      waiting.forEach((callback) => callback(performance.now()));
+    };
+
+    beforeEach(() => {
+      frames = [];
+      jest
+        .spyOn(window, 'requestAnimationFrame')
+        .mockImplementation((callback) => {
+          frames.push(callback);
+          return frames.length;
+        });
+    });
+
+    it('selects the text of an input that takes focus a frame later', () => {
+      selectEditInput();
+      runFrame();
+
+      const input = addFocused(makeInput('text', 'New Expense'));
+      expect(input.selectionStart).toBe('New Expense'.length);
+
+      runFrame();
+      runFrame();
+
+      expect(input.selectionStart).toBe(0);
+      expect(input.selectionEnd).toBe('New Expense'.length);
+      expect(input).toHaveValue('New Expense');
+    });
+
+    it('stops waiting without an error when no input ever takes focus', () => {
+      const setSelectionRange = jest.spyOn(
+        HTMLInputElement.prototype,
+        'setSelectionRange',
+      );
+
+      selectEditInput();
+      expect(() => {
+        for (let frame = 0; frame < 20; frame++) {
+          runFrame();
+        }
+      }).not.toThrow();
+
+      expect(frames).toHaveLength(0);
+      expect(setSelectionRange).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // Every BaseGrid that doesn't pass its own onCellEditStart, like the PDS
