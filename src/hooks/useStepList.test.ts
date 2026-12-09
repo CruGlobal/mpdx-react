@@ -103,6 +103,23 @@ describe('useStepList', () => {
     expect(result.current.currentIndex).toBe(0);
   });
 
+  it('returns correct steps for the New Staff Salary Calculation', () => {
+    const { result } = renderHook(() => useStepList(FormEnum.NsSalaryCalc));
+
+    expect(result.current.steps).toEqual([
+      { title: '1. Your Information', current: true, complete: false },
+      { title: '2. Salary Calculation', current: false, complete: false },
+      {
+        title: '3. Pay While Raising Support',
+        current: false,
+        complete: false,
+      },
+      { title: '4. Summary', current: false, complete: false },
+      { title: '5. Receipt', current: false, complete: false },
+    ]);
+    expect(result.current.currentIndex).toBe(0);
+  });
+
   it('returns correct steps for Additional Salary', () => {
     const { result } = renderHook(() => useStepList(FormEnum.AdditionalSalary));
 

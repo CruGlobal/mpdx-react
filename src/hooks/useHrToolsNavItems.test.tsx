@@ -130,6 +130,7 @@ describe('useHrToolsNavItems', () => {
       'salaryCalculator',
       'staffSavingFund',
       'nsGoalCalculator',
+      'nsSalaryCalculator',
       'nsoMpdQuestionnaire',
       'goalCalculator',
       'mpdGoalAdmin',
