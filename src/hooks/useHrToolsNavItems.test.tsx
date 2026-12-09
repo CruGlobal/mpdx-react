@@ -344,6 +344,7 @@ describe('useHrToolsNavItems', () => {
   });
 
   describe('nsoMpdQuestionnaire', () => {
+    const openQuestionnaire = { id: 'questionnaire-1', completed: false };
     const renderWithQuestionnaire = (
       newStaffQuestionnaire: NewStaffQuestionnaireStatusQuery['newStaffQuestionnaire'],
     ) =>
@@ -360,10 +361,8 @@ describe('useHrToolsNavItems', () => {
     });
 
     it('is shown to new staff who still have one to fill in', async () => {
-      const { result, waitForNextUpdate } = renderWithQuestionnaire({
-        id: 'questionnaire-1',
-        completed: false,
-      });
+      const { result, waitForNextUpdate } =
+        renderWithQuestionnaire(openQuestionnaire);
       await waitForNextUpdate();
 
       expect(result.current.items.map((item) => item.id)).toContain(
@@ -379,10 +378,7 @@ describe('useHrToolsNavItems', () => {
             GetUser: { user: mpdGoalEligibleUser },
             UserOption: verifiedUserOption,
             NewStaffQuestionnaireStatus: {
-              newStaffQuestionnaire: {
-                id: 'questionnaire-1',
-                completed: false,
-              },
+              newStaffQuestionnaire: openQuestionnaire,
             },
           }),
         },

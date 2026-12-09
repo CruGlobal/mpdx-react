@@ -65,10 +65,13 @@ export const jordanCalculations: NsCalculationFieldsFragment = {
   requestedGross: 40666.67,
 };
 
-const hcmPerson = (firstName: string) => ({
+export const hcmPerson = (
+  firstName: string,
+  preferredName: string | null = firstName,
+) => ({
   staffInfo: {
     firstName,
-    preferredName: firstName,
+    preferredName,
     lastName: 'Lee',
     primaryPhoneNumber: '555-0101',
     emailAddress: `${firstName.toLowerCase()}.lee@example.com`,
@@ -84,6 +87,8 @@ export type NsHousehold = 'single' | 'joining' | 'senior';
 export interface NsSalaryCalculatorTestWrapperProps {
   household?: NsHousehold;
   request?: Partial<NsSalaryRequest>;
+  /** HCM records in place of the household's, e.g. to leave out a spouse or a preferred name */
+  hcm?: ReturnType<typeof hcmPerson>[];
   /** Makes SubmitNsSalaryCalculation fail with this error */
   submitError?: GraphQLError;
   onCall?: MockLinkCallHandler;
@@ -92,7 +97,14 @@ export interface NsSalaryCalculatorTestWrapperProps {
 
 export const NsSalaryCalculatorTestWrapper: React.FC<
   NsSalaryCalculatorTestWrapperProps
-> = ({ household = 'single', request, submitError, onCall, children }) => {
+> = ({
+  household = 'single',
+  request,
+  hcm: hcmOverride,
+  submitError,
+  onCall,
+  children,
+}) => {
   const salaryRequest = {
     id: 'ns-request-1',
     requestType: SalaryRequestFormType.NewStaff,
@@ -112,7 +124,7 @@ export const NsSalaryCalculatorTestWrapper: React.FC<
       household === 'joining' ? jordanCalculations : null,
     ...request,
   };
-  const hcm = [
+  const hcm = hcmOverride ?? [
     hcmPerson('Avery'),
     ...(household === 'joining' ? [hcmPerson('Jordan')] : []),
     ...(household === 'senior' ? [hcmPerson('Sam')] : []),
