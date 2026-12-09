@@ -53,7 +53,7 @@ export const ContactFlow: React.FC<Props> = ({ accountListId }: Props) => {
   const { getContactStatusesByPhase } = useContactPartnershipStatuses();
   const { getLocalizedPhase } = useLocalizedConstants();
   const { enqueueSnackbar } = useSnackbar();
-  const { openTaskModal } = useTaskModal();
+  const { openTaskModal, preloadTaskModal } = useTaskModal();
 
   const flowOptions = useMemo(() => {
     if (loadingUserOptions) {
@@ -78,6 +78,15 @@ export const ContactFlow: React.FC<Props> = ({ accountListId }: Props) => {
     status: StatusEnum,
     contactPhase: PhaseEnum | null | undefined,
   ): Promise<void> => {
+    // Dropping a contact on a column can open the Complete, Log or Add task
+    // modal below once the status update and active-task lookup resolve.
+    // Start fetching whichever form the drop may need now, in parallel with
+    // those requests, so the modal doesn't open on a bare loading spinner
+    // and invite rage clicks on fields that haven't mounted yet.
+    preloadTaskModal(TaskModalEnum.Complete);
+    preloadTaskModal(TaskModalEnum.Log);
+    preloadTaskModal(TaskModalEnum.Add);
+
     const attributes = {
       id,
       status,
