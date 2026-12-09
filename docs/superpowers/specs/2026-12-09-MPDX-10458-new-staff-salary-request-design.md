@@ -91,7 +91,10 @@ line 15 $56,115, standard 403(b) rate 7% (line 9), own 403(b) rate 7%
 Test household B: married, both joining: "Avery Lee" as above and "Jordan
 Lee" with line 11 $30,000, line 15 $40,667, standard rate 7%, own rate 10%.
 Test household C: married, "Avery Lee" joining and a senior staff spouse
-"Sam Lee" who is not joining.
+"Sam Lee" who is not joining (the goal's spouse-joining answer is No).
+Payroll (Grace, 12/9) counts Avery as senior staff, so Avery uses the senior
+Salary Calculation Form, not this one.
+Test household D: as household A, but line 11 is $0.
 Unless a criterion says otherwise, the user is a US staff member in the New
 Staff group, with a staff account and a sent New Staff goal.
 
@@ -113,6 +116,10 @@ Staff group, with a staff account and a sent New Staff goal.
    button.
 4. Landing, the household's New Staff goal not sent yet: shows "Your New
    Staff goal has not been sent to you yet." and no Start button.
+   4a. Landing, household C: shows "Your spouse is senior staff, so you are paid
+   as senior staff too. Please use the Salary Calculation form instead of this
+   one." and no Start or Continue button. The API refuses to create, change or
+   send a new staff request for this household with the same message.
 5. Landing: if pressing Start is refused (for example, the goal was unsent in
    the meantime), the refusal's message shows on the landing and the form
    does not open.
@@ -125,8 +132,7 @@ Staff group, with a staff account and a sent New Staff goal.
    blocked until it is answered.
 8. Step 1, household B: shows both names, and the question reads "Has Cru
    ever hired you or your spouse before, for example as an intern or
-   part-time field staff?". Household C asks only about the user ("Has Cru
-   ever hired you before, ...").
+   part-time field staff?".
 9. Step 2, household A: shows, in order, with the paper form's line numbers
    and labels: 1 Annual Base, 2 Additional Salary (the multiplier, e.g.
    "1.4") and Base x Individual Multiplier (dollars), 3 Subtotal, 4
@@ -141,8 +147,7 @@ Staff group, with a staff account and a sent New Staff goal.
    ask your MPD coach to change your goal."
 10. Step 2, household B: two columns, "Avery" and "Jordan". Jordan's line 9
     shows 7% and line 14 shows 10%.
-11. Step 2, household C: only Avery's column; Sam is not shown anywhere in
-    the form.
+11. (Removed 12/9: household C can no longer use this form; see 4a.)
 12. Step 3, previously hired = No: the choices are Full Pay, Partial Pay and
     Delayed Payroll. Previously hired = Yes: only Full Pay and Partial Pay,
     and the text "Only staff who have never been hired by Cru can choose
@@ -167,6 +172,10 @@ Staff group, with a staff account and a sent New Staff goal.
     proof of health coverage from another source." The yearly gross shows
     "No pay until you are fully hired". No pay start date picker. Continue is
     allowed.
+    16a. Step 3, household D (or household B with a $0 line 11 for Jordan): Full
+    Pay and Partial Pay show "Salary cannot be $0 unless you choose Delayed
+    Payroll." and Continue is blocked. Delayed Payroll is allowed. The API
+    refuses to send the same request with the same message (Payroll, 12/9).
 17. Changing step 1's answer to Yes after picking Delayed Payroll clears the
     pay choice, and step 3 asks for a choice again.
 18. Step 4: lists the previously-hired answer, the pay choice, the partial
