@@ -1,0 +1,20 @@
+query NsSalaryLanding($accountListId: ID!) {
+  newStaffGoalCalculation(accountListId: $accountListId) {
+    id
+  }
+  latestSalaryRequest(
+    status: [IN_PROGRESS, PENDING, APPROVED, ACTION_REQUIRED]
+  ) {
+    id
+    ...NsSalaryRequestFields
+  }
+}
+
+mutation CreateNsSalaryCalculation {
+  createSalaryRequest(input: { requestType: NEW_STAFF }) {
+    salaryRequest {
+      id
+      ...NsSalaryRequestFields
+    }
+  }
+}
