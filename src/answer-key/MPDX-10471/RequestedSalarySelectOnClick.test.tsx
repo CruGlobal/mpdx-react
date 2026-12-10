@@ -1,9 +1,14 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApprovalProcessCard } from 'src/components/HrTools/SalaryCalculator/SalaryCalculation/ApprovalProcessCard/ApprovalProcessCard';
 import { RequestedSalaryCard } from 'src/components/HrTools/SalaryCalculator/SalaryCalculation/RequestedSalaryCard/RequestedSalaryCard';
 import { SalaryCalculatorTestWrapper } from 'src/components/HrTools/SalaryCalculator/SalaryCalculatorTestWrapper';
 import { AutosaveForm } from 'src/components/Shared/Autosave/AutosaveForm';
+import {
+  ProgressiveApprovalTierEnum,
+  ProgressiveApprovalTierReasonEnum,
+} from 'src/graphql/types.generated';
 
 const mutationSpy = jest.fn();
 
@@ -112,7 +117,8 @@ describe('MPDX-10471 requested salary selects on one click', () => {
       userEvent.tab();
     }
     expect(box).toHaveFocus();
-    // Keyboard focus is left to the browser, so nothing extra selects the value
+    // Keyboard focus is left to the browser. Real browsers select the value on
+    // Tab by themselves; jsdom does not, so nothing here should select it.
     expect(box.selectionStart).toBe(box.selectionEnd);
 
     userEvent.keyboard('7');
@@ -146,5 +152,79 @@ describe('MPDX-10471 requested salary selects on one click', () => {
 
     expect(box.selectionStart).toBe(1);
     expect(box.selectionEnd).toBe(3);
+  });
+
+  it('1b. leaving the box and clicking back in selects the whole amount again', async () => {
+    const { findByRole } = render(<TestComponent />);
+    const box = await findLoadedBox(findByRole, 'Requested salary', '50000');
+
+    userEvent.click(box);
+    expectWholeValueSelected(box);
+    userEvent.tab();
+    expect(box).not.toHaveFocus();
+
+    box.setSelectionRange(5, 5);
+    userEvent.click(box);
+
+    expectWholeValueSelected(box);
+  });
+
+  it('1c. a click on the edge of the box, outside the text, selects the whole amount', async () => {
+    const { findByRole } = render(<TestComponent />);
+    const box = await findLoadedBox(findByRole, 'Requested salary', '50000');
+
+    userEvent.click(box.parentElement as HTMLElement);
+
+    expect(box).toHaveFocus();
+    expectWholeValueSelected(box);
+  });
+
+  it('6b. a click after tabbing into the box only places the cursor', async () => {
+    const { findByRole } = render(<TestComponent />);
+    const box = await findLoadedBox(findByRole, 'Requested salary', '50000');
+
+    for (let i = 0; i < 50 && document.activeElement !== box; i++) {
+      userEvent.tab();
+    }
+    expect(box).toHaveFocus();
+
+    box.setSelectionRange(2, 2);
+    userEvent.click(box);
+
+    expect(box.selectionStart).toBe(2);
+    expect(box.selectionEnd).toBe(2);
+  });
+});
+
+describe('MPDX-10471 out of scope: other Salary Calculator boxes', () => {
+  it('a click into the Additional info box does not select its text', async () => {
+    const { findByRole } = render(
+      <SalaryCalculatorTestWrapper
+        salaryRequestMock={{
+          additionalInfo: 'Some reason',
+          calculations: { effectiveCap: 30000 },
+          spouseCalculations: { requestedYtdGross: 50000, effectiveCap: 50000 },
+          progressiveApprovalTier: {
+            tier: ProgressiveApprovalTierEnum.DivisionHead,
+          },
+          progressiveApprovalTierReason:
+            ProgressiveApprovalTierReasonEnum.OverUserCap,
+        }}
+      >
+        <AutosaveForm>
+          <ApprovalProcessCard />
+        </AutosaveForm>
+      </SalaryCalculatorTestWrapper>,
+    );
+    const box = await findLoadedBox(
+      findByRole,
+      'Additional info',
+      'Some reason',
+    );
+
+    userEvent.click(box);
+
+    expect(box).toHaveFocus();
+    expect(box.selectionStart).toBe(box.selectionEnd);
   });
 });
