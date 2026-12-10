@@ -1,6 +1,9 @@
 name: 'Amplify PR Closed'
 on:
-  pull_request_target:
+  # Keep this on pull_request. Under pull_request_target a fork PR picks the
+  # branch name, and the action below puts it in a shell command while AWS keys
+  # are loaded. The org's Actions policy also blocks pull_request_target here.
+  pull_request:
     types: [closed]
 
 jobs:
@@ -10,7 +13,6 @@ jobs:
     if: contains(github.event.pull_request.labels.*.name, 'Preview Environment')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
       - name: configure AWS credentials
         id: creds
         uses: aws-actions/configure-aws-credentials@v4
@@ -19,7 +21,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
           output-credentials: true
       - name: cleanup PR preview branch
-        uses: yinlinchen/amplify-preview-actions@v1.2
+        uses: yinlinchen/amplify-preview-actions@824ad2d4a38bd6ff86e3345f80c8f9382700bc39 # v1.2
         with:
           branch_name: ${{ github.head_ref }}
           amplify_command: delete
