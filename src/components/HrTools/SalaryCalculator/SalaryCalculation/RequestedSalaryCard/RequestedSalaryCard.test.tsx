@@ -342,6 +342,30 @@ As you set your salary level, the amount you receive should reflect the amount o
       expect(getByRole('textbox', { name: 'Requested salary' })).toBeValid();
     });
 
+    it('saves the SOSA user requested salary as they type, without leaving the box', async () => {
+      const mutationSpy = jest.fn();
+      const { findByRole } = render(
+        <TestComponent
+          hasSpouse={false}
+          hcmUser={sosaUser}
+          salaryRequestMock={sosaMock(82000)}
+          onCall={mutationSpy}
+        />,
+      );
+
+      const input = await findByRole('textbox', { name: 'Requested salary' });
+      await waitFor(() => expect(input).toBeEnabled());
+      userEvent.clear(input);
+      userEvent.type(input, '60000');
+
+      await waitFor(() =>
+        expect(mutationSpy).toHaveGraphqlOperation('UpdateSalaryCalculation', {
+          input: { attributes: { salary: 60000 } },
+        }),
+      );
+      expect(input).toHaveFocus();
+    });
+
     it('does not render when the user is not SOSA, even if over cap', async () => {
       const { findByText, queryByRole } = render(
         <TestComponent hasSpouse={false} salaryRequestMock={sosaMock(90001)} />,
