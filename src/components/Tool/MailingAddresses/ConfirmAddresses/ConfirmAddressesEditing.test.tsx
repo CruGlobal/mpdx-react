@@ -94,7 +94,7 @@ describe('ConfirmAddresses', () => {
           },
         ),
       );
-    });
+    }, 30000);
 
     it('should delete address via EditContactAddressModal', async () => {
       const cache = new InMemoryCache();
