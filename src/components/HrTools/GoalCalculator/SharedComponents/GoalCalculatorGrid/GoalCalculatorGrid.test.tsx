@@ -183,7 +183,7 @@ describe('GoalCalculatorGrid', () => {
           accountListId: 'account-list-1',
           attributes: {
             primaryBudgetCategoryId: 'category-ministry',
-            label: 'New Income',
+            label: 'New Expense',
             amount: 0,
           },
         },
