@@ -1,5 +1,5 @@
 import { buildSubgraphSchema } from '@apollo/subgraph';
-import { DocumentNode, execute } from 'graphql';
+import { DocumentNode, execute, validate } from 'graphql';
 import { CreateOrganizationInvite } from 'pages/api/Schema/Settings/Organizations/CreateOrganizationInvite/datahandler';
 import { OrganizationInvites } from 'pages/api/Schema/Settings/Organizations/OrganizationInvites/datahandler';
 import { integrationSchema } from 'pages/api/Schema/SubgraphSchema/Integrations';
@@ -36,8 +36,11 @@ const run = (
   document: DocumentNode,
   variableValues: Record<string, unknown>,
   withCode: boolean,
-) =>
-  execute({
+) => {
+  // The real proxy server rejects a request that is not valid for its schema.
+  expect(validate(schema, document)).toEqual([]);
+
+  return execute({
     schema,
     document,
     variableValues,
@@ -59,6 +62,7 @@ const run = (
       },
     },
   });
+};
 
 describe.each([
   ['without invite codes', false],

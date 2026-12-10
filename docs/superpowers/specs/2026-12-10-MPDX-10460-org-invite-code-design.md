@@ -29,7 +29,8 @@ change.
 
 ## Out of scope
 
-- The server change itself (mpdx_api#3909).
+- The server change itself (mpdx_api#3909), including the other half of the
+  ticket: giving a re-sent invite a new code. Only the server does that.
 - Accepting an invite from the email link. The code still comes from the link.
 - Account list (share access and coaching) invites. They do not ask for a code.
 
