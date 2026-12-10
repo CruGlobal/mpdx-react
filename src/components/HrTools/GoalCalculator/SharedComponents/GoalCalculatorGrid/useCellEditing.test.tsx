@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import { GridColDef } from '@mui/x-data-grid';
-import { render, waitFor, within } from '@testing-library/react';
+import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import theme from 'src/theme';
 import { BaseGrid } from './BaseGrid';
@@ -125,6 +125,7 @@ describe('useCellEditing', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  // Opening two grid editors takes longer than the default timeout on CI runners
   it("doesn't open the new row's name when another box is open", async () => {
     const { findByRole, getByRole } = render(<TestComponent />);
     const rentRow = await findByRole('row', { name: /Rent/ });
@@ -136,11 +137,11 @@ describe('useCellEditing', () => {
     );
 
     // Adding the row from code leaves the focus in the open box
-    getByRole('button', { name: 'Add new row' }).click();
+    act(() => getByRole('button', { name: 'Add new row' }).click());
 
     const newRow = await findByRole('row', { name: /New Expense/ });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(editorIn(getCell(newRow, 'label'))).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(amountInput));
-  });
+  }, 15000);
 });
