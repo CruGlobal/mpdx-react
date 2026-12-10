@@ -32,6 +32,7 @@ import { estimateRequestedSalary } from '../../Shared/estimateRequestedSalary';
 import { orientSalaryRequest } from '../../Shared/orientSalaryRequest';
 import { useSosaBlockOverCap } from '../useSosaBlockOverCap';
 import { GoalSalaryRow } from './GoalSalaryRow';
+import { useSelectOnClick } from './useSelectOnClick';
 
 const SosaHardCapAlert: React.FC = () => {
   const { t } = useTranslation();
@@ -87,6 +88,53 @@ const EstimatedSalary: React.FC<{ estimate: number }> = ({ estimate }) => {
         {t('Estimate - confirm in HCM')}
       </Typography>
     </>
+  );
+};
+
+interface RequestedSalaryRowProps {
+  schema: yup.Schema;
+  blockOnCap: boolean;
+  isUserSosa: boolean;
+  showSpouse: boolean;
+}
+
+const RequestedSalaryRow: React.FC<RequestedSalaryRowProps> = ({
+  schema,
+  blockOnCap,
+  isUserSosa,
+  showSpouse,
+}) => {
+  const { t } = useTranslation();
+  const selectOnClick = useSelectOnClick();
+
+  return (
+    <TableRow>
+      <TableCell component="th" scope="row">
+        {t('Requested Salary')}
+      </TableCell>
+      <TableCell>
+        <AutosaveTextField
+          fieldName="salary"
+          schema={schema}
+          label={t('Requested salary')}
+          required
+          error={blockOnCap}
+          saveOnChange={isUserSosa}
+          {...selectOnClick}
+        />
+      </TableCell>
+      {showSpouse && (
+        <TableCell>
+          <AutosaveTextField
+            fieldName="spouseSalary"
+            schema={schema}
+            label={t('Spouse requested salary')}
+            required
+            {...selectOnClick}
+          />
+        </TableCell>
+      )}
+    </TableRow>
   );
 };
 
@@ -269,31 +317,12 @@ export const RequestedSalaryCard: React.FC = () => {
               )}
             </TableRow>
 
-            <TableRow>
-              <TableCell component="th" scope="row">
-                {t('Requested Salary')}
-              </TableCell>
-              <TableCell>
-                <AutosaveTextField
-                  fieldName="salary"
-                  schema={schema}
-                  label={t('Requested salary')}
-                  required
-                  error={blockOnCap}
-                  saveOnChange={isUserSosa}
-                />
-              </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  <AutosaveTextField
-                    fieldName="spouseSalary"
-                    schema={schema}
-                    label={t('Spouse requested salary')}
-                    required
-                  />
-                </TableCell>
-              )}
-            </TableRow>
+            <RequestedSalaryRow
+              schema={schema}
+              blockOnCap={blockOnCap}
+              isUserSosa={isUserSosa}
+              showSpouse={!!hcmSpouse}
+            />
           </TableBody>
         </Table>
 
