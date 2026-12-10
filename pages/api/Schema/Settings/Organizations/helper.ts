@@ -18,7 +18,6 @@ export interface OrganizationInvite {
   attributes: {
     accepted_at: string | null;
     created_at: string;
-    code: string;
     invite_user_as: string;
     recipient_email: string;
     updated_at: string;
@@ -30,7 +29,6 @@ export interface OrganizationInviteCamelCase {
   id: string;
   acceptedAt: string | null;
   createdAt: string;
-  code: string;
   inviteUserAs: string;
   recipientEmail: string;
 }

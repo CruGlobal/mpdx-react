@@ -11,7 +11,6 @@ query OrganizationInvites($input: OrganizationInvitesInput!) {
     id
     acceptedAt
     createdAt
-    code
     inviteUserAs
     recipientEmail
   }
@@ -35,7 +34,6 @@ mutation CreateOrganizationInvite($input: CreateOrganizationInviteInput!) {
     recipientEmail
     inviteUserAs
     acceptedAt
-    code
     createdAt
   }
 }
