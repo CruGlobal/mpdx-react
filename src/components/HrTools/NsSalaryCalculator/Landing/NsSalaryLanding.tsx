@@ -182,7 +182,7 @@ const LandingBody: React.FC<LandingBodyProps> = ({ data, staffAccountId }) => {
     return (
       <Alert severity="info">
         {t(
-          'Your spouse is senior staff, so you are paid as senior staff too. Please use the Salary Calculation form instead of this one.',
+          'Your spouse is senior staff, so you are paid as senior staff too. For now, please email HR@cru.org to set up your first salary.',
         )}
       </Alert>
     );

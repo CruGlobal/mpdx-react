@@ -25,7 +25,7 @@ const draftRequest: Partial<SalaryRequest> = {
 };
 
 const SENIOR_SPOUSE_MESSAGE =
-  'Your spouse is senior staff, so you are paid as senior staff too. Please use the Salary Calculation form instead of this one.';
+  'Your spouse is senior staff, so you are paid as senior staff too. For now, please email HR@cru.org to set up your first salary.';
 
 interface TestComponentProps {
   spouseJoining?: boolean | null;
@@ -77,7 +77,7 @@ describe('NsSalaryLanding', () => {
   });
 
   describe('household C, a senior staff spouse who is not joining', () => {
-    it('sends the user to the Salary Calculation form with no Start button', async () => {
+    it('tells the user to email HR with no Start button', async () => {
       const { findByText, queryByRole } = render(
         <TestComponent spouseJoining={false} latestSalaryRequest={null} />,
       );
