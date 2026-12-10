@@ -91,6 +91,53 @@ const EstimatedSalary: React.FC<{ estimate: number }> = ({ estimate }) => {
   );
 };
 
+interface RequestedSalaryRowProps {
+  schema: yup.Schema;
+  blockOnCap: boolean;
+  isUserSosa: boolean;
+  showSpouse: boolean;
+}
+
+const RequestedSalaryRow: React.FC<RequestedSalaryRowProps> = ({
+  schema,
+  blockOnCap,
+  isUserSosa,
+  showSpouse,
+}) => {
+  const { t } = useTranslation();
+  const selectOnClick = useSelectOnClick();
+
+  return (
+    <TableRow>
+      <TableCell component="th" scope="row">
+        {t('Requested Salary')}
+      </TableCell>
+      <TableCell>
+        <AutosaveTextField
+          fieldName="salary"
+          schema={schema}
+          label={t('Requested salary')}
+          required
+          error={blockOnCap}
+          saveOnChange={isUserSosa}
+          {...selectOnClick}
+        />
+      </TableCell>
+      {showSpouse && (
+        <TableCell>
+          <AutosaveTextField
+            fieldName="spouseSalary"
+            schema={schema}
+            label={t('Spouse requested salary')}
+            required
+            {...selectOnClick}
+          />
+        </TableCell>
+      )}
+    </TableRow>
+  );
+};
+
 export const RequestedSalaryCard: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -101,7 +148,6 @@ export const RequestedSalaryCard: React.FC = () => {
   const { formatCurrency } = useFormatters();
   const { isUserSosa, blockOnCap } = useSosaBlockOverCap();
   const { markValid, markInvalid } = useAutosaveForm();
-  const selectOnClick = useSelectOnClick();
 
   const { data: effectiveData } = useEffectiveSalaryCalculationQuery();
   const { salary, spouseSalary } =
@@ -271,33 +317,12 @@ export const RequestedSalaryCard: React.FC = () => {
               )}
             </TableRow>
 
-            <TableRow>
-              <TableCell component="th" scope="row">
-                {t('Requested Salary')}
-              </TableCell>
-              <TableCell>
-                <AutosaveTextField
-                  fieldName="salary"
-                  schema={schema}
-                  label={t('Requested salary')}
-                  required
-                  error={blockOnCap}
-                  saveOnChange={isUserSosa}
-                  {...selectOnClick}
-                />
-              </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  <AutosaveTextField
-                    fieldName="spouseSalary"
-                    schema={schema}
-                    label={t('Spouse requested salary')}
-                    required
-                    {...selectOnClick}
-                  />
-                </TableCell>
-              )}
-            </TableRow>
+            <RequestedSalaryRow
+              schema={schema}
+              blockOnCap={blockOnCap}
+              isUserSosa={isUserSosa}
+              showSpouse={!!hcmSpouse}
+            />
           </TableBody>
         </Table>
 
