@@ -32,6 +32,7 @@ import { estimateRequestedSalary } from '../../Shared/estimateRequestedSalary';
 import { orientSalaryRequest } from '../../Shared/orientSalaryRequest';
 import { useSosaBlockOverCap } from '../useSosaBlockOverCap';
 import { GoalSalaryRow } from './GoalSalaryRow';
+import { useSelectOnClick } from './useSelectOnClick';
 
 const SosaHardCapAlert: React.FC = () => {
   const { t } = useTranslation();
@@ -100,6 +101,7 @@ export const RequestedSalaryCard: React.FC = () => {
   const { formatCurrency } = useFormatters();
   const { isUserSosa, blockOnCap } = useSosaBlockOverCap();
   const { markValid, markInvalid } = useAutosaveForm();
+  const selectOnClick = useSelectOnClick();
 
   const { data: effectiveData } = useEffectiveSalaryCalculationQuery();
   const { salary, spouseSalary } =
@@ -281,6 +283,7 @@ export const RequestedSalaryCard: React.FC = () => {
                   required
                   error={blockOnCap}
                   saveOnChange={isUserSosa}
+                  {...selectOnClick}
                 />
               </TableCell>
               {hcmSpouse && (
@@ -290,6 +293,7 @@ export const RequestedSalaryCard: React.FC = () => {
                     schema={schema}
                     label={t('Spouse requested salary')}
                     required
+                    {...selectOnClick}
                   />
                 </TableCell>
               )}
