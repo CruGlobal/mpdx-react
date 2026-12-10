@@ -10,7 +10,6 @@ type Invite {
   id: ID!
   acceptedAt: String
   createdAt: String!
-  code: String!
   inviteUserAs: String
   recipientEmail: String
 }
