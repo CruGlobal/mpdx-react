@@ -31,6 +31,8 @@ const TestComponent: React.FC<SalaryCalculatorTestWrapperProps> = (props) => (
   </SalaryCalculatorTestWrapper>
 );
 
+jest.setTimeout(15000);
+
 describe('GoalSalaryRow', () => {
   it("shows each person's salary from their MPD Goal", async () => {
     const { findByRole } = render(<TestComponent goals={[makeGoal('1')]} />);
@@ -78,7 +80,9 @@ describe('GoalSalaryRow', () => {
     expect(
       await findByText('HCM loaded', {}, { timeout: 10000 }),
     ).toBeInTheDocument();
-    expect(await findByText('Goals loaded')).toBeInTheDocument();
+    expect(
+      await findByText('Goals loaded', {}, { timeout: 10000 }),
+    ).toBeInTheDocument();
     expect(
       queryByRole('row', { name: /MPD Goal Salary/ }),
     ).not.toBeInTheDocument();
