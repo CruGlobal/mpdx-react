@@ -20,12 +20,13 @@ import {
 } from '@mui/material';
 import {
   GridActionsCellItem,
+  GridCellParams,
   GridColDef,
   GridRenderCellParams,
   GridValidRowModel,
 } from '@mui/x-data-grid';
 import { DateTime } from 'luxon';
-import { useTranslation } from 'react-i18next';
+import { TFunction, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useAutoSave } from 'src/components/Shared/Autosave/useAutosave';
 import {
@@ -52,6 +53,7 @@ import {
   useUpdatePrimaryBudgetCategoryMutation,
   useUpdateSubBudgetCategoryMutation,
 } from './GoalCalculatorGrid.generated';
+import { useCellEditing } from './useCellEditing';
 import { useLumpSumToggle } from './useLumpSumToggle';
 
 const categoriesWithDefaults = [
@@ -73,6 +75,37 @@ const ErrorCell = styled(Box)(({ theme }) => ({
   height: '100%',
   border: `2px solid ${theme.palette.error.main}`,
 }));
+
+// Outside Income rows are income; every other table lists expenses
+const getNewRowLabel = (
+  categoryType: PrimaryBudgetCategoryEnum,
+  t: TFunction,
+): string =>
+  categoryType === PrimaryBudgetCategoryEnum.OutsideIncome
+    ? t('New Income')
+    : t('New Expense');
+
+const isLineItemEditable =
+  (isReadOnly: boolean) =>
+  (params: GridCellParams): boolean => {
+    // Read-only goals reject all edits
+    if (isReadOnly) {
+      return false;
+    }
+    // Don't allow editing the total row or label field when canDelete is false
+    if (params.id === 'total') {
+      return false;
+    }
+    // The placeholder row's id changes when its save comes back, so
+    // an edit started on it would be lost or saved under the wrong id
+    if (String(params.id).startsWith('temp-')) {
+      return false;
+    }
+    if (params.field === 'label' && !params.row.canDelete) {
+      return false;
+    }
+    return true;
+  };
 
 interface GoalCalculatorGridProps {
   category: BudgetFamilyFragment['primaryBudgetCategories'][number];
@@ -107,6 +140,8 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
 
   const showLumpSum = categoryType !== PrimaryBudgetCategoryEnum.OutsideIncome;
 
+  const newRowLabel = getNewRowLabel(categoryType, t);
+
   const gridData = useMemo(
     () =>
       category.subBudgetCategories.map((subCategory) => ({
@@ -117,6 +152,10 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
         category: subCategory.category,
       })),
     [category.subBudgetCategories],
+  );
+
+  const { apiRef, onCellClick, openRowLabel } = useCellEditing(
+    gridData.map((row) => row.id),
   );
 
   const totalAmount = gridData.reduce((sum, item) => sum + item.amount, 0);
@@ -291,7 +330,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             accountListId,
             attributes: {
               primaryBudgetCategoryId: category.id,
-              label: t('New Income'),
+              label: newRowLabel,
               amount: 0,
             },
           },
@@ -302,7 +341,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             subBudgetCategory: {
               __typename: 'SubBudgetCategory',
               id: tempId,
-              label: t('New Income'),
+              label: newRowLabel,
               amount: 0,
               category: null,
               updatedAt: DateTime.now().toISO(),
@@ -330,7 +369,13 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
           }
         },
       }),
-    ).catch(() => {});
+    )
+      .then((result) =>
+        openRowLabel(
+          result?.data?.createSubBudgetCategory?.subBudgetCategory.id ?? null,
+        ),
+      )
+      .catch(() => {});
   };
 
   const handleDelete = (id: string | number) => {
@@ -445,7 +490,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       ? getSubCategoryRightPanel(rowCategory)
       : null;
 
-    const content = (
+    return (
       <Box
         sx={{ display: 'flex', alignItems: 'center', gap: 1, height: '100%' }}
       >
@@ -477,8 +522,6 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
         )}
       </Box>
     );
-
-    return content;
   };
 
   const renderAmountCell = (params: GridRenderCellParams) => {
@@ -623,6 +666,8 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
             </Button>
 
             <BaseGrid
+              apiRef={apiRef}
+              onCellClick={onCellClick}
               rows={dataWithTotal}
               columns={columns}
               // Taller phone rows hold the 44px delete button
@@ -631,20 +676,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
                 sx: { '.MuiDataGrid-cell[data-field="actions"]': { p: 0 } },
               })}
               processRowUpdate={processRowUpdate}
-              isCellEditable={(params) => {
-                // Read-only goals reject all edits
-                if (isReadOnly) {
-                  return false;
-                }
-                // Don't allow editing the total row or label field when canDelete is false
-                if (params.id === 'total') {
-                  return false;
-                }
-                if (params.field === 'label' && !params.row.canDelete) {
-                  return false;
-                }
-                return true;
-              }}
+              isCellEditable={isLineItemEditable(isReadOnly)}
             />
           </>
         )}
