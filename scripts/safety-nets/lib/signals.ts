@@ -55,7 +55,8 @@ export const SIGNALS: Signal[] = [
   },
   {
     key: 'failedApi',
-    searchQuery: `${BASE_SCOPE} ((@type:error @context.mpdxErrorType:(graphql OR graphql_network)) OR (@type:resource @resource.status_code:>=500))`,
+    // Leaves out graphql_network (the browser dropped the connection), like cru-terraform's failed_api search. Keep in sync.
+    searchQuery: `${BASE_SCOPE} ((@type:error @context.mpdxErrorType:graphql) OR (@type:resource @resource.status_code:>=500))`,
     rollup: { aggregation: 'cardinality', facet: '@session.id' },
     monitorWindow: '30m',
     thresholdConfig: {
