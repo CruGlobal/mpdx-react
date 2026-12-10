@@ -2,7 +2,7 @@ name: 'Amplify PR Closed'
 on:
   # Keep this on pull_request. Under pull_request_target a fork PR picks the
   # branch name, and the action below puts it in a shell command while AWS keys
-  # are loaded. The org's Actions policy also blocks pull_request_target here.
+  # are loaded.
   pull_request:
     types: [closed]
 
@@ -10,12 +10,14 @@ jobs:
   delete:
     permissions:
       id-token: write
-    if: contains(github.event.pull_request.labels.*.name, 'Preview Environment')
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'Preview Environment') &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: configure AWS credentials
         id: creds
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           aws-region: us-east-1
           role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE }}
