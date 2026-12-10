@@ -55,7 +55,9 @@ export const SIGNALS: Signal[] = [
   },
   {
     key: 'failedApi',
-    // Leaves out graphql_network (the browser dropped the connection), like cru-terraform's failed_api search. Keep in sync.
+    // Leaves out graphql_network, like cru-terraform's failed_api search. Keep in sync. That tag is mostly
+    // dropped connections, but it also covers 4xx responses and parse errors, which no longer count here.
+    // 5xx responses still count through the resource clause.
     searchQuery: `${BASE_SCOPE} ((@type:error @context.mpdxErrorType:graphql) OR (@type:resource @resource.status_code:>=500))`,
     rollup: { aggregation: 'cardinality', facet: '@session.id' },
     monitorWindow: '30m',

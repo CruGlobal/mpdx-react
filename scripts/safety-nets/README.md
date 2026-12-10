@@ -18,9 +18,8 @@ It reads 28 days of RUM history and prints an HCL block on **stdout**. Copy the
 HCL and replace the `rum_thresholds` block in `cru-terraform` and open a PR.
 
 Rerun and re-paste whenever a signal's query, window, or threshold config
-changes in `lib/signals.ts`, whenever thresholds go stale (RUM traffic patterns
-drift over months), and once ~2 weeks of GraphQL error data exists (see
-caveats).
+changes in `lib/signals.ts`, and whenever thresholds go stale (RUM traffic
+patterns drift over months).
 
 ## Known caveats
 
@@ -29,11 +28,11 @@ caveats).
 - **Zero-traffic windows never alert.** The monitors set
   `notify_no_data = false`, so an outage that stops RUM events entirely trips
   nothing here.
-- **`failedApi` has no GraphQL history yet.** The instrumentation that tags RUM
-  errors with `@context.mpdxErrorType` merged 2026-08-10, so a baseline taken
-  before ~2026-08-24 sees only `@type:resource @resource.status_code:>=500` — a
-  handful of events per month — and the `minCritical` floor effectively is the
-  threshold.
+- **`failedApi` leaves out `graphql_network` errors** (cru-terraform#14017,
+  MPDX-10469). Most of them are the browser dropping its connection, which we
+  can't fix and which kept the monitor firing on normal noise. That tag also
+  covers 4xx responses and parse errors, so those don't count either. 5xx
+  responses still count through `@resource.status_code:>=500`.
 - **LCP has a strong daily cycle** (~2.7s troughs to ~6.1s peaks per 2h p75
   bucket, measured 2026-08-07). Thresholds come from one global percentile over
   28 days, so `perf` carries headroom above the recurring daily peaks — which
