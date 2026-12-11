@@ -2,13 +2,34 @@ import { TFunction } from 'react-i18next';
 import { SecaStatusEnum } from 'src/graphql/types.generated';
 
 export interface SecaNotePerson {
-  /** HCM's SECA status for the person. Null when HCM has none on file. */
+  /**
+   * HCM's SECA status for the person, or a new staff spouse's from their goal
+   * (see spouseSecaStatus). Null when HCM has none on file.
+   */
   secaStatus: SecaStatusEnum | null | undefined;
   /** The person's preferred name, interpolated into the note */
   name: string | null | undefined;
   /** The SECA amount the API calculated for the person's requested salary */
   requestedSeca: number | null | undefined;
 }
+
+/**
+ * The spouse's SECA status for the note. A new staff spouse has no HCM status
+ * until hired, so theirs comes from their goal, as the API applies it: SECA
+ * when the goal's estimate includes it, otherwise opted out.
+ */
+const spouseSecaStatus = (
+  hcmSecaStatus: SecaStatusEnum | null | undefined,
+  secaEstimatedFraction: number,
+  isNewStaff: boolean,
+): SecaStatusEnum | null | undefined => {
+  if (!isNewStaff) {
+    return hcmSecaStatus;
+  }
+  return secaEstimatedFraction > 0
+    ? SecaStatusEnum.Seca
+    : SecaStatusEnum.Optout;
+};
 
 /** Amounts under half a cent format as $0.00, so they count as no SECA */
 const includesSeca = (requestedSeca: number | null | undefined): boolean =>
@@ -60,3 +81,26 @@ export const getSecaNote = (
       return unknownSecaStatus(secaStatus);
   }
 };
+
+/** The spouse's SECA note, with a new staff spouse's status taken from their goal */
+export const getSpouseSecaNote = (
+  staffInfo: {
+    secaStatus?: SecaStatusEnum | null;
+    preferredName?: string | null;
+  },
+  calcs: { secaEstimatedFraction: number; requestedSeca: number },
+  isNewStaff: boolean,
+  t: TFunction,
+): string | null =>
+  getSecaNote(
+    {
+      secaStatus: spouseSecaStatus(
+        staffInfo.secaStatus,
+        calcs.secaEstimatedFraction,
+        isNewStaff,
+      ),
+      name: staffInfo.preferredName,
+      requestedSeca: calcs.requestedSeca,
+    },
+    t,
+  );

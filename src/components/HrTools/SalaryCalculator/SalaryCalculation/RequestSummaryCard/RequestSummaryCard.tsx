@@ -33,7 +33,7 @@ import { Category } from './Category';
 import { Distribution } from './Distribution';
 import { Legend } from './Legend';
 import { RequestSummaryStatus } from './RequestSummaryStatus';
-import { getSecaNote } from './getSecaNote';
+import { getSecaNote, getSpouseSecaNote } from './getSecaNote';
 
 const SummaryTable = styled(Table)(({ theme }) => ({
   'tr.total': {
@@ -94,14 +94,7 @@ export const RequestSummaryCard: React.FC = () => {
       )
     : null;
   const spouseSecaNote = hasSpouse
-    ? getSecaNote(
-        {
-          secaStatus: hcmSpouse.staffInfo.secaStatus,
-          name: hcmSpouse.staffInfo.preferredName,
-          requestedSeca: spouseCalcs.requestedSeca,
-        },
-        t,
-      )
+    ? getSpouseSecaNote(hcmSpouse.staffInfo, spouseCalcs, !!newStaffSpouse, t)
     : null;
 
   const combinedSalary =
