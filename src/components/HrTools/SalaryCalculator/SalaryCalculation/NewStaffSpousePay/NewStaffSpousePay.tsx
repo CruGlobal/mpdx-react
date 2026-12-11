@@ -14,24 +14,15 @@ import {
 import { Trans, useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
-import {
-  SalaryRequestPayOption,
-  SalaryRequestUpdateInput,
-} from 'src/graphql/types.generated';
+import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import { amount } from 'src/lib/yupHelpers';
-import {
-  YesNoQuestion,
-  useRadioValidity,
-} from '../../../NsSalaryCalculator/Shared/YesNoQuestion';
+import { YesNoQuestion } from '../../../NsSalaryCalculator/Shared/YesNoQuestion';
 import { PARTIAL_MINIMUM } from '../../../NsSalaryCalculator/payRules';
 import { DescribedRadioOption } from '../../../Shared/DescribedRadioOption';
 import { AutosaveTextField } from '../../Autosave/AutosaveTextField';
-import { useSaveField } from '../../Autosave/useSaveField';
-import {
-  NewStaffSpouse,
-  useSalaryCalculator,
-} from '../../SalaryCalculatorContext/SalaryCalculatorContext';
+import { useSalaryCalculator } from '../../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../../Shared/StepCard';
+import { isBlockedOption, useNewStaffSpousePay } from './useNewStaffSpousePay';
 
 export const usePayOptionText = () => {
   const { t } = useTranslation();
@@ -56,12 +47,6 @@ export const usePayOptionText = () => {
     [t],
   );
 };
-
-/** HR put the spouse on Delayed Payroll, so it is their only choice and the form can't change it */
-const isSetByHr = (newStaffSpouse: NewStaffSpouse): boolean =>
-  newStaffSpouse.payOptions.every(
-    (option) => option === SalaryRequestPayOption.Delayed,
-  );
 
 const PartialSalaryField: React.FC<{ fullSalary: number }> = ({
   fullSalary,
@@ -127,57 +112,87 @@ const DelayedPayrollNotice: React.FC<{ setByHr: boolean }> = ({ setByHr }) => {
   );
 };
 
+interface SpousePayOptionsProps {
+  payOptions: SalaryRequestPayOption[];
+  choice: SalaryRequestPayOption | undefined;
+  locked: boolean;
+  showError: boolean;
+  delayedBlocked: boolean;
+  onChange: (option: SalaryRequestPayOption) => void;
+}
+
+const SpousePayOptions: React.FC<SpousePayOptionsProps> = ({
+  payOptions,
+  choice,
+  locked,
+  showError,
+  delayedBlocked,
+  onChange,
+}) => {
+  const { t } = useTranslation();
+  const optionText = usePayOptionText();
+  const labelId = useId();
+  const helperId = useId();
+
+  return (
+    <FormControl disabled={locked} error={showError}>
+      <FormLabel id={labelId} sx={{ color: 'text.primary' }}>
+        {t('How will your spouse be paid while they raise support?')}
+      </FormLabel>
+      <RadioGroup
+        aria-labelledby={labelId}
+        aria-describedby={showError ? helperId : undefined}
+        value={choice ?? ''}
+        onChange={(event) =>
+          onChange(event.target.value as SalaryRequestPayOption)
+        }
+      >
+        {payOptions.map((option) => (
+          <DescribedRadioOption
+            key={option}
+            value={option}
+            label={optionText[option].label}
+            description={optionText[option].description}
+            // An option's own disabled wins over the FormControl's, so pass both
+            disabled={locked || isBlockedOption(option, delayedBlocked)}
+          />
+        ))}
+      </RadioGroup>
+      {showError && (
+        <FormHelperText id={helperId}>
+          {t('Choose how your spouse will be paid.')}
+        </FormHelperText>
+      )}
+      {delayedBlocked && (
+        <Typography variant="body2" color="text.secondary" mt={1}>
+          {t('Delayed Payroll is only for someone Cru has never hired.')}
+        </Typography>
+      )}
+    </FormControl>
+  );
+};
+
 /** The senior's choices for a spouse joining staff: their pay, a partial amount and whether Cru hired them */
 export const NewStaffSpousePay: React.FC = () => {
   const { t } = useTranslation();
-  const { calculation, newStaffSpouse, editing } = useSalaryCalculator();
-  const saveField = useSaveField();
-  const optionText = usePayOptionText();
-  const labelId = useId();
-  const payHelperId = useId();
-
-  const setByHr = !!newStaffSpouse && isSetByHr(newStaffSpouse);
-  const previouslyHiredRequired = !!newStaffSpouse?.previouslyHiredRequired;
-  const previouslyHired = calculation?.spousePreviouslyHired;
-  const previouslyHiredAnswered =
-    previouslyHired !== null && previouslyHired !== undefined;
-  const delayedBlocked = previouslyHiredRequired && previouslyHired === true;
-  const locked = !editing || setByHr;
-
-  // A stored choice the spouse can't have any more counts as no choice
-  const storedChoice = setByHr
-    ? newStaffSpouse?.payOption
-    : calculation?.spousePayOption;
-  const choice = newStaffSpouse?.payOptions.find(
-    (option) =>
-      option === storedChoice &&
-      !(option === SalaryRequestPayOption.Delayed && delayedBlocked),
-  );
-
-  const showPayError = editing && !choice;
-
-  useRadioValidity('spousePayOption', !newStaffSpouse || !!choice);
-  useRadioValidity(
-    'spousePreviouslyHired',
-    !previouslyHiredRequired || previouslyHiredAnswered,
-  );
+  const {
+    newStaffSpouse,
+    editing,
+    setByHr,
+    previouslyHiredRequired,
+    previouslyHired,
+    delayedBlocked,
+    choice,
+    locked,
+    showPayError,
+    showPreviouslyHiredError,
+    save,
+    handlePreviouslyHired,
+  } = useNewStaffSpousePay();
 
   if (!newStaffSpouse) {
     return null;
   }
-
-  const save = (attributes: Partial<SalaryRequestUpdateInput>) => {
-    // The global error link shows a failed save
-    saveField(attributes).catch(() => {});
-  };
-
-  // The API refuses Delayed Payroll for someone Cru hired before, so a Yes clears that choice in the same save
-  const handlePreviouslyHired = (value: boolean) =>
-    save(
-      value && choice === SalaryRequestPayOption.Delayed
-        ? { spousePreviouslyHired: value, spousePayOption: null }
-        : { spousePreviouslyHired: value },
-    );
 
   return (
     <StepCard>
@@ -190,52 +205,21 @@ export const NewStaffSpousePay: React.FC = () => {
             onChange={handlePreviouslyHired}
             disabled={!editing}
             errorText={
-              editing && !previouslyHiredAnswered
+              showPreviouslyHiredError
                 ? t('Answer whether Cru has hired your spouse before.')
                 : undefined
             }
           />
         )}
 
-        <FormControl disabled={locked} error={showPayError}>
-          <FormLabel id={labelId} sx={{ color: 'text.primary' }}>
-            {t('How will your spouse be paid while they raise support?')}
-          </FormLabel>
-          <RadioGroup
-            aria-labelledby={labelId}
-            aria-describedby={showPayError ? payHelperId : undefined}
-            value={choice ?? ''}
-            onChange={(event) =>
-              save({
-                spousePayOption: event.target.value as SalaryRequestPayOption,
-              })
-            }
-          >
-            {newStaffSpouse.payOptions.map((option) => (
-              <DescribedRadioOption
-                key={option}
-                value={option}
-                label={optionText[option].label}
-                description={optionText[option].description}
-                // An option's own disabled wins over the FormControl's, so pass both
-                disabled={
-                  locked ||
-                  (option === SalaryRequestPayOption.Delayed && delayedBlocked)
-                }
-              />
-            ))}
-          </RadioGroup>
-          {showPayError && (
-            <FormHelperText id={payHelperId}>
-              {t('Choose how your spouse will be paid.')}
-            </FormHelperText>
-          )}
-          {delayedBlocked && (
-            <Typography variant="body2" color="text.secondary" mt={1}>
-              {t('Delayed Payroll is only for someone Cru has never hired.')}
-            </Typography>
-          )}
-        </FormControl>
+        <SpousePayOptions
+          payOptions={newStaffSpouse.payOptions}
+          choice={choice}
+          locked={locked}
+          showError={showPayError}
+          delayedBlocked={delayedBlocked}
+          onChange={(option) => save({ spousePayOption: option })}
+        />
 
         {choice === SalaryRequestPayOption.Partial && (
           <PartialSalaryField fullSalary={newStaffSpouse.fullSalary} />
