@@ -160,47 +160,51 @@ describe('beforeSendSource', () => {
       'https://mpdx.org/acceptInvite?accountListId=list-1&accountInviteId=invite-1&inviteCode=[REDACTED]';
 
     it.each([
-      ['a raw code', pageWithCode, pageRedacted],
+      ['hides a raw code', pageWithCode, pageRedacted],
       [
-        'a raw code before a #',
-        'https://mpdx.org/acceptInvite?inviteCode=test-invite-code&orgId=org-1#top',
-        'https://mpdx.org/acceptInvite?inviteCode=[REDACTED]&orgId=org-1#top',
+        'hides a raw code that a # follows',
+        'https://mpdx.org/acceptInvite?orgId=org-1&inviteCode=test-invite-code#top',
+        'https://mpdx.org/acceptInvite?orgId=org-1&inviteCode=[REDACTED]#top',
       ],
       [
-        'an empty code',
+        'hides an empty code',
         'https://mpdx.org/acceptInvite?inviteCode=&orgId=org-1',
         'https://mpdx.org/acceptInvite?inviteCode=[REDACTED]&orgId=org-1',
       ],
       [
-        'a code in a sign-in redirect, lower-case hex',
+        'hides a code in a sign-in redirect, lower-case hex',
         'https://mpdx.org/login?redirect=%2facceptInvite%3finviteCode%3dtest-invite-code%26orgId%3dorg-1',
         'https://mpdx.org/login?redirect=%2facceptInvite%3finviteCode%3d[REDACTED]%26orgId%3dorg-1',
       ],
       [
-        'a code encoded twice',
+        'hides a code encoded twice',
         'https://www.google-analytics.com/g/collect?dr=https%3A%2F%2Fmpdx.org%2Flogin%3Fredirect%3D%252FacceptInvite%253FinviteCode%253Dtest-invite-code%2526orgId%253Dorg-1&dt=x',
         'https://www.google-analytics.com/g/collect?dr=https%3A%2F%2Fmpdx.org%2Flogin%3Fredirect%3D%252FacceptInvite%253FinviteCode%253D[REDACTED]%2526orgId%253Dorg-1&dt=x',
       ],
       [
-        'a raw code and one inside an encoded redirect',
+        'hides a raw code and one inside an encoded redirect',
         'https://mpdx.org/login?inviteCode=test-code-a&redirect=%2FacceptInvite%3FinviteCode%3Dtest-code-b%23top',
         'https://mpdx.org/login?inviteCode=[REDACTED]&redirect=%2FacceptInvite%3FinviteCode%3D[REDACTED]%23top',
       ],
       [
-        'no invite code',
+        'leaves an address with no invite code unchanged',
         'https://mpdx.org/acceptInvite?accountListId=list-1&accountInviteId=invite-1',
         'https://mpdx.org/acceptInvite?accountListId=list-1&accountInviteId=invite-1',
       ],
       [
-        'a code setting that is not an invite code',
+        'leaves a code setting that is not an invite code unchanged',
         'https://mpdx.org/api/auth/callback/okta?code=abc&state=xyz',
         'https://mpdx.org/api/auth/callback/okta?code=abc&state=xyz',
       ],
-    ])('hides %s', (_, address, expected) => {
+    ])('%s', (_, address, expected) => {
       const event: RumEvent = { type: 'view', view: { url: address } };
 
       expect(beforeSend(event)).toBe(true);
       expect(event.view?.url).toBe(expected);
+    });
+
+    it('uses no regex lookbehind, which older Safari cannot parse', () => {
+      expect(beforeSendSource).not.toContain('(?<');
     });
 
     it.each(['view', 'resource', 'action', 'long_task', 'vital', 'error'])(
