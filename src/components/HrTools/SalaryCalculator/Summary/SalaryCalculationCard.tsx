@@ -10,14 +10,13 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
-import { requestedSpouseSalary } from '../Shared/requestedSpouseSalary';
 import { NewStaffSpouseCell } from './NewStaffSpouseCell';
+import { RequestedSpouseSalaryCell } from './RequestedSpouseSalaryCell';
 import { SummaryTable } from './SummaryTable';
 
 export const SalaryCalculationCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
-    useSalaryCalculator();
+  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
   const { formatCurrency, formatFraction, formatPercentage, formatDecimal } =
     useFormatters();
 
@@ -52,13 +51,7 @@ export const SalaryCalculationCard: React.FC = () => {
                 </span>
               </TableCell>
               <TableCell>{formatCurrency(calculation?.salary)}</TableCell>
-              {hasSpouse && (
-                <TableCell>
-                  {formatCurrency(
-                    requestedSpouseSalary(calculation, newStaffSpouse),
-                  )}
-                </TableCell>
-              )}
+              {hasSpouse && <RequestedSpouseSalaryCell />}
             </TableRow>
 
             <TableRow>
