@@ -12,6 +12,11 @@ testing in mid-January, before Winter NSO (Jan 28 to Feb 7, 2027).
 The API side is mpdx_api#3895. The SAA side (auto-approval, sending pay to
 HCM) is a separate PR. This spec is the web side.
 
+Payroll's doc "Payroll Options for RMO New Staff" (12/11) says a married
+couple each make their own pay choice. So each joining person answers the
+hired-before question and picks Full, Partial or Delayed for themselves
+(mpdx_api#3895 and SAA #762 store one choice per person since 12/11).
+
 ## What changes for people who use MPDX
 
 - New staff raising their initial support (including new international staff
@@ -28,22 +33,23 @@ HCM) is a separate PR. This spec is the web side.
   - Staff Accounting has no staff account for them yet.
 - The form has five steps:
   1. **Your Information:** their name (and a joining spouse's name), their
-     location from the goal, and one question: has Cru hired them (or their
-     spouse) before, for example as an intern or part-time field staff?
+     location from the goal, and one question per joining person: has Cru
+     hired them before, for example as an intern or part-time field staff?
   2. **Salary Calculation:** lines 1 to 15 of the New Staff Salary
      Calculation Form, filled in from their sent New Staff goal, with one
      column per joining person. They can't change these numbers here. A note
      says to ask their MPD coach to change the goal if a number is wrong.
-  3. **Pay While Raising Support:** they pick how they want to be paid until
-     they report:
+  3. **Pay While Raising Support:** each joining person picks how they want
+     to be paid until they report. A joining spouse makes their own choice,
+     which can differ from the user's:
      - **Full Pay:** their full gross salary (line 15).
-     - **Partial Pay:** they type a yearly amount for each joining person
-       (line 16). It must be at least $1,200 and no more than that person's
-       line 11. Lines 17 to 20 fill in once the amount is saved.
-     - **Delayed Payroll:** only offered when nobody in the request has been
-       hired by Cru before. It shows Marc's explanation.
-       For Full or Partial Pay they also pick a pay start date from the upcoming
-       payroll dates. Delayed Payroll has no date.
+     - **Partial Pay:** they type their own yearly amount (line 16). It must
+       be at least $1,200 and no more than that person's line 11. Lines 17 to
+       20 fill in once the amount is saved.
+     - **Delayed Payroll:** only offered to a person Cru has never hired. It
+       shows Marc's explanation.
+       Unless every joining person picks Delayed Payroll, they also pick one
+       pay start date from the upcoming payroll dates.
   4. **Summary:** what they chose and the yearly gross that will be sent, plus
      their phone number and email (filled in from HCM, editable). The Submit
      button sends the request.
@@ -57,9 +63,10 @@ HCM) is a separate PR. This spec is the web side.
 - Layout, at phone width, laptop width with the menu open, and wide screens:
   the line tables keep the label column at half the width and one amount
   column per joining person; amounts never wrap or get cut off, long labels
-  wrap onto more lines; each line number stays in front of its label. On a
-  phone the two partial amount inputs stack; on wider screens they sit side
-  by side. The form is never wider than the senior form (800px).
+  wrap onto more lines; each line number stays in front of its label. On
+  step 3 each joining person's choice and its details sit in their own
+  section, one under the other. The form is never wider than the senior
+  form (800px).
 - The senior staff Salary Calculation Form looks and works as it does today.
 
 ## In scope
@@ -130,9 +137,11 @@ Staff group, with a staff account and a sent New Staff goal.
    question "Has Cru ever hired you before, for example as an intern or
    part-time field staff?" with Yes and No. The answer saves. Continue is
    blocked until it is answered.
-8. Step 1, household B: shows both names, and the question reads "Has Cru
-   ever hired you or your spouse before, for example as an intern or
-   part-time field staff?".
+8. Step 1, household B: shows both names and two questions, "Has Cru ever
+   hired you before, for example as an intern or part-time field staff?" and
+   "Has Cru ever hired Jordan before, for example as an intern or part-time
+   field staff?". Each answer saves on its own. Continue is blocked until
+   both are answered. Household A sees only the first question.
 9. Step 2, household A: shows, in order, with the paper form's line numbers
    and labels: 1 Annual Base, 2 Additional Salary (the multiplier, e.g.
    "1.4") and Base x Individual Multiplier (dollars), 3 Subtotal, 4
@@ -151,7 +160,11 @@ Staff group, with a staff account and a sent New Staff goal.
 12. Step 3, previously hired = No: the choices are Full Pay, Partial Pay and
     Delayed Payroll. Previously hired = Yes: only Full Pay and Partial Pay,
     and the text "Only staff who have never been hired by Cru can choose
-    Delayed Payroll." shows under them.
+    Delayed Payroll." shows under them. In household B this holds for each
+    person on their own: Jordan answered Yes and Avery No shows Delayed
+    Payroll under Avery's question ("How do you want to be paid while you
+    raise support?") but not under Jordan's ("How does Jordan want to be
+    paid while you raise support?").
 13. Step 3, household A, Full Pay: shows "$56,115" as the yearly gross salary
     to be sent, and a pay start date picker with the upcoming payroll dates.
     Continue is blocked until a date is picked.
@@ -162,25 +175,35 @@ Staff group, with a staff account and a sent New Staff goal.
     and $26,237. Before any amount is saved, lines 17, 18 and 20 show "—".
     Continue is blocked until the amount is valid and a pay start date is
     picked.
-15. Step 3, household B, Partial Pay: one input per person. Jordan $30,001
-    shows "Partial salary cannot be more than Jordan's line 11 salary
+15. Step 3, household B, both Partial Pay: one input per person. Jordan
+    $30,001 shows "Partial salary cannot be more than Jordan's line 11 salary
     ($30,000)". Jordan's line 19 shows 10%. Continue is blocked until both
-    amounts are valid.
+    amounts are valid. Avery Partial and Jordan Full: only Avery's input
+    shows, and Jordan's yearly gross to be sent shows $40,667. Picking a
+    choice for Jordan saves it as Jordan's own choice, and Avery's choice
+    stays as it was.
 16. Step 3, Delayed Payroll: shows exactly "Only staff who have never been
     hired by Cru can choose Delayed Payroll. It means you are not fully hired
     yet, so you won't receive a paycheck or Cru benefits, and you must show
     proof of health coverage from another source." The yearly gross shows
     "No pay until you are fully hired". No pay start date picker. Continue is
-    allowed.
+    allowed. Household B: the picker hides only when both Avery and Jordan
+    picked Delayed Payroll. Avery Delayed and Jordan Full still shows the
+    picker, and Continue is blocked until a date is picked. A person picking
+    Delayed Payroll clears a saved date only when that makes everyone
+    Delayed.
     16a. Step 3, household D (or household B with a $0 line 11 for Jordan): Full
     Pay and Partial Pay show "Salary cannot be $0 unless you choose Delayed
-    Payroll." and Continue is blocked. Delayed Payroll is allowed. The API
-    refuses to send the same request with the same message (Payroll, 12/9).
-17. Changing step 1's answer to Yes after picking Delayed Payroll clears the
-    pay choice, and step 3 asks for a choice again.
-18. Step 4: lists the previously-hired answer, the pay choice, the partial
-    amount per person when Partial, the pay start date (or "None, Delayed
-    Payroll"), and the yearly gross to be sent per person ($56,115 for Full,
+    Payroll." under that person's choice and Continue is blocked. Delayed
+    Payroll for that person is allowed. The API refuses to send the same
+    request with the same message (Payroll, 12/9).
+17. Changing a person's step 1 answer to Yes after they picked Delayed
+    Payroll clears that person's pay choice only, and step 3 asks them for a
+    choice again.
+18. Step 4: lists each person's previously-hired answer and pay choice, the
+    partial amount for each person who picked Partial, the pay start date
+    (or "None, Delayed Payroll" when everyone picked it), and the yearly
+    gross to be sent per person ($56,115 for Full,
     $26,237 for Partial $20,000, "No pay until you are fully hired" for
     Delayed), then phone and email inputs. A blank phone or email shows the
     field's error and blocks Submit.
@@ -190,7 +213,8 @@ Staff group, with a staff account and a sent New Staff goal.
     returns an error "Something went wrong"), an error message shows and the
     form stays on Summary with nothing lost.
 20. After sending, the landing shows the status (Pending, Approved or Action
-    Required), the date it was sent, the pay choice, and View and Print. No
+    Required), the date it was sent, the pay choice (and the spouse's pay
+    choice for a joining couple), and View and Print. No
     Start button and no Delete. Action Required also shows Edit, which
     reopens the form.
 21. Viewing a sent request shows the Summary read-only, with no inputs.
@@ -217,10 +241,14 @@ small.
   has not been sent to you yet").
 - `SalaryRequest.requestType` (`SENIOR` | `NEW_STAFF`), `previouslyHired`,
   `payOption` (`FULL` | `PARTIAL` | `DELAYED`), `partialSalary`,
-  `spousePartialSalary`, `newStaffCalculations`, `spouseNewStaffCalculations`
+  `spousePreviouslyHired`, `spousePayOption`, `spousePartialSalary`
+  (12/11: the joining spouse's own answers; "spouse" is always the other
+  person, and these apply only when `spouseNewStaffCalculations` is
+  non-null), `newStaffCalculations`, `spouseNewStaffCalculations`
   (`NewStaffSalaryCalculations`, lines 1-20; null spouse = no joining
-  spouse). `requestedGross` is line 15 for Full and before a choice, line 20
-  for Partial (null until an amount is saved), 0 for Delayed. Line 20 shows
+  spouse). Each column's `requestedGross` follows that person's own choice:
+  line 15 for Full and before a choice, line 20 for Partial (null until an
+  amount is saved), 0 for Delayed. Line 20 shows
   `tempGross`. `tempSalary`/`tempSeca`/`tempWithSeca`/`tempGross` are null
   until a partial amount is saved.
 - Senior-only fields: `calculations`, `spouseCalculations`, `splitCapRequired`,
@@ -228,7 +256,10 @@ small.
   HCM calculator (`salary_request_type.rb`). No new staff query or mutation
   result may ask for them.
 - Update input takes `previouslyHired`, `payOption`, `partialSalary`,
-  `spousePartialSalary`, `effectiveDate`, `phoneNumber`, `emailAddress`. The
+  `spousePreviouslyHired`, `spousePayOption`, `spousePartialSalary`,
+  `effectiveDate`, `phoneNumber`, `emailAddress`. The model refuses DELAYED
+  per person for someone hired before; submit requires each joining
+  person's answers and needs `effectiveDate` unless everyone is DELAYED. The
   model only refuses a partial under 1,200 ("must be greater than or equal to
   1200"); the over-line-11 check runs at submit with a different message. So
   the web owns both messages in AC14/15, and its max is the cent value of
@@ -296,8 +327,8 @@ No senior file changes except the shared hooks below.
 selectedId="nsSalaryCalculator"`), `requireUserGroups={NsSalaryCalc}`, no
   `requireStaffAccount` (the landing shows the D7 message).
 - Fragment `NsSalaryRequestFields`: id, requestType, status, effectiveDate,
-  location, previouslyHired, payOption, partialSalary, spousePartialSalary,
-  phoneNumber, emailAddress, submittedAt, updatedAt,
+  location, previouslyHired, payOption, partialSalary,
+  spousePreviouslyHired, spousePayOption, spousePartialSalary, phoneNumber, emailAddress, submittedAt, updatedAt,
   newStaffCalculations/spouseNewStaffCalculations { all fields }. Queries
   `NsSalaryCalculation(id)`; mutations `UpdateNsSalaryCalculation` (returns
   the fragment; optimistic response merges only the changed fields),
@@ -311,7 +342,7 @@ selectedId="nsSalaryCalculator"`), `requireUserGroups={NsSalaryCalc}`, no
   staff only once sent; a goals admin who is also new staff could see an
   unsent one, and then AC5 covers the API refusal), `user.staffAccountId`,
   and `latestSalaryRequest(status: [IN_PROGRESS, PENDING, APPROVED,
-ACTION_REQUIRED])` with `requestType`; a SENIOR result counts as none. A
+ACTION_REQUIRED])` with `requestType` and `spousePayOption`; a SENIOR result counts as none. A
   new status card (not `PendingRequestCard`, which loads senior data):
   status, sent date, pay choice, View, Print, Edit for ACTION_REQUIRED, Delete
   for IN_PROGRESS only (refetches the new staff landing).
@@ -325,16 +356,20 @@ ACTION_REQUIRED])` with `requestType`; a SENIOR result counts as none. A
   message says "your" for the signed-in person and "<First name>'s" for the
   spouse (the API swaps columns when the spouse signs in). Picking Delayed
   saves `{ payOption: DELAYED, effectiveDate: null }` so no stale date goes
-  to SAA. The Summary shows the date the picker shows (the payroll process
+  to SAA, but only when that makes every joining person DELAYED; the
+  spouse's choice saves as `spousePayOption`. The Summary shows the date the picker shows (the payroll process
   date label). Phone and email are prefilled by the API at create.
 - Step 1 Yes/No and step 3 pay choice: radio groups that save on change via
   `updateNsSalaryCalculation` and call the `AutosaveForm`
   `markValid`/`markInvalid` themselves (`useAutoSave` only handles strings
-  and numbers). Flipping to Yes while DELAYED saves `{ previouslyHired: true,
-payOption: null }` in one update.
-- Pay rules in one helper `NsSalaryCalculator/payRules.ts`: allowed options
-  from `previouslyHired`, `PARTIAL_MINIMUM = 1200`, max per person,
-  date required unless DELAYED, step-complete checks.
+  and numbers). One group per joining person; the spouse's save
+  `spousePreviouslyHired` / `spousePayOption`. Flipping a person to Yes while
+  they are DELAYED saves `{ previouslyHired: true, payOption: null }` (or the
+  spouse pair) in one update.
+- Pay rules in one helper `NsSalaryCalculator/payRules.ts`: each joining
+  person's own answers, allowed options from that person's
+  `previouslyHired`, `PARTIAL_MINIMUM = 1200`, max per person, date required
+  unless every joining person is DELAYED, step-complete checks per person.
 - Continue: one `AutosaveForm` around the whole form (as `SalaryCalculator.tsx`
   does). Continue is enabled by the `payRules` step-complete check for the
   current step, ANDed with `allValid` only on steps with text inputs (step 2
