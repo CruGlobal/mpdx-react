@@ -1,12 +1,11 @@
 import React, { useMemo } from 'react';
-import { Box, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as yup from 'yup';
 import { useLocale } from 'src/hooks/useLocale';
 import { amount } from 'src/lib/yupHelpers';
 import { CurrencyAdornment } from '../../Shared/Adornments';
 import { NsAutosaveTextField } from '../Autosave/NsAutosaveTextField';
-import { NsPerson, useNsPeople } from '../SalaryLines/NsLinesTable';
+import { NsPerson } from '../SalaryLines/NsLinesTable';
 import { PARTIAL_MINIMUM, formatMax, partialMaximum } from '../payRules';
 
 const usePartialSchema = (person: NsPerson) => {
@@ -42,7 +41,10 @@ const usePartialSchema = (person: NsPerson) => {
   }, [t, locale, person, fieldName]);
 };
 
-const PartialSalaryField: React.FC<{ person: NsPerson }> = ({ person }) => {
+/** A joining person's yearly partial salary (line 16) */
+export const PartialSalaryField: React.FC<{ person: NsPerson }> = ({
+  person,
+}) => {
   const { t } = useTranslation();
   const schema = usePartialSchema(person);
 
@@ -57,20 +59,5 @@ const PartialSalaryField: React.FC<{ person: NsPerson }> = ({ person }) => {
       required
       InputProps={{ startAdornment: <CurrencyAdornment /> }}
     />
-  );
-};
-
-/** One yearly partial salary input per joining person: stacked on phones, side by side above */
-export const PartialSalaryFields: React.FC = () => {
-  const people = useNsPeople();
-
-  return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}>
-      {people.map((person) => (
-        <Box key={person.key} flex={1}>
-          <PartialSalaryField person={person} />
-        </Box>
-      ))}
-    </Stack>
   );
 };

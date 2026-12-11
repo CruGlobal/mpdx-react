@@ -29,13 +29,16 @@ import {
   useNsSalaryCalculator,
 } from '../NsSalaryCalculatorContext';
 import { useNsPeople } from '../SalaryLines/NsLinesTable';
-import { needsEffectiveDate } from '../payRules';
+import { allowedChoice, needsEffectiveDate } from '../payRules';
 import { NsContactInfoForm } from './NsContactInfoForm';
 
 interface SummaryPerson {
   key: string;
   name: string;
   calculations: NsCalculationFieldsFragment;
+  previouslyHired: boolean | null | undefined;
+  /** The person's own choice, or undefined when there is none or it is no longer allowed */
+  payOption: SalaryRequestPayOption | undefined;
   partialSalary: number | null | undefined;
 }
 
@@ -49,6 +52,8 @@ const useSummaryPeople = (): SummaryPerson[] => {
     key: person.key,
     name: person.firstName,
     calculations: person.calculations,
+    previouslyHired: person.previouslyHired,
+    payOption: allowedChoice(person),
     partialSalary: person.isSpouse
       ? request?.spousePartialSalary
       : request?.partialSalary,
@@ -88,7 +93,7 @@ const payStartDateLabel = (
   locale: string,
   t: TFunction,
 ): React.ReactNode => {
-  if (!needsEffectiveDate(request.payOption)) {
+  if (!needsEffectiveDate(request)) {
     return t('None, Delayed Payroll');
   }
   if (!request.effectiveDate) {
@@ -174,19 +179,33 @@ const RequestRow: React.FC<RowProps & { value: React.ReactNode }> = ({
 
 /** A row with one value per joining person */
 const PersonRow: React.FC<
-  RowProps & { value: (person: SummaryPerson) => string }
+  Omit<RowProps, 'noWrap'> & {
+    value: (person: SummaryPerson) => string;
+    /** Keep this person's currency amount on one line */
+    noWrap?: (person: SummaryPerson) => boolean;
+  }
 > = ({ label, people, value, noWrap }) => (
   <TableRow>
     <TableCell component="th" scope="row">
       {label}
     </TableCell>
     {people.map((person) => (
-      <TableCell key={person.key} align="right" sx={valueCellSx(noWrap)}>
+      <TableCell
+        key={person.key}
+        align="right"
+        sx={valueCellSx(noWrap?.(person))}
+      >
         {value(person)}
       </TableCell>
     ))}
   </TableRow>
 );
+
+const isPartial = (person: SummaryPerson): boolean =>
+  person.payOption === SalaryRequestPayOption.Partial;
+
+const isDelayed = (person: SummaryPerson): boolean =>
+  person.payOption === SalaryRequestPayOption.Delayed;
 
 const SummaryTableHead: React.FC<{ people: SummaryPerson[] }> = ({
   people,
@@ -220,8 +239,6 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
   if (!request) {
     return null;
   }
-  const isPartial = request.payOption === SalaryRequestPayOption.Partial;
-  const isDelayed = !needsEffectiveDate(request.payOption);
 
   return (
     <StepCard>
@@ -229,30 +246,34 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
         <Table>
           <SummaryTableHead people={people} />
           <TableBody>
-            <RequestRow
+            <PersonRow
               label={
                 request.spouseNewStaffCalculations
                   ? t(
-                      'Has Cru ever hired you or your spouse before, for example as an intern or part-time field staff?',
+                      'Has Cru ever hired each of you before, for example as an intern or part-time field staff?',
                     )
                   : t(
                       'Has Cru ever hired you before, for example as an intern or part-time field staff?',
                     )
               }
               people={people}
-              value={previouslyHiredLabel(request.previouslyHired, t)}
+              value={(person) =>
+                previouslyHiredLabel(person.previouslyHired, t)
+              }
             />
-            <RequestRow
+            <PersonRow
               label={t('Pay choice')}
               people={people}
-              value={payOptionLabel(request.payOption, t)}
+              value={(person) => payOptionLabel(person.payOption, t)}
             />
-            {isPartial && (
+            {people.some(isPartial) && (
               <PersonRow
                 label={t('Partial salary (line 16)')}
                 people={people}
-                noWrap
-                value={(person) => formatAmount(person.partialSalary)}
+                noWrap={isPartial}
+                value={(person) =>
+                  isPartial(person) ? formatAmount(person.partialSalary) : EMPTY
+                }
               />
             )}
             <RequestRow
@@ -263,9 +284,9 @@ const NsSummaryCard: React.FC<NsSummaryCardProps> = ({ dateOptions }) => {
             <PersonRow
               label={t('Yearly gross salary to be sent')}
               people={people}
-              noWrap={!isDelayed}
+              noWrap={(person) => !isDelayed(person)}
               value={(person) =>
-                isDelayed
+                isDelayed(person)
                   ? t('No pay until you are fully hired')
                   : formatGross(person.calculations.requestedGross)
               }

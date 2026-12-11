@@ -38,12 +38,10 @@ const choices = (group: HTMLElement) =>
     .getAllByRole('radio')
     .map((radio) => radio.closest('label')?.textContent);
 
-const expectSaved = (attributes: Record<string, unknown>) =>
-  waitFor(() =>
-    expect(mutationSpy).toHaveGraphqlOperation('UpdateNsSalaryCalculation', {
-      input: { attributes: { id: 'ns-request-1', ...attributes } },
-    }),
-  );
+/** The update variables for a save of these attributes */
+const saved = (attributes: Record<string, unknown>) => ({
+  input: { attributes: { id: 'ns-request-1', ...attributes } },
+});
 
 describe('NsPayStep for a joining spouse', () => {
   it('asks each joining person for their own pay choice', async () => {
@@ -52,14 +50,14 @@ describe('NsPayStep for a joining spouse', () => {
     });
     await findByText('HCM loaded');
 
-    expect(getByRole('radio', { name: /^Partial Pay/ })).toBeChecked();
+    const avery = getByRole('radiogroup', { name: AVERY_QUESTION });
     const jordan = getByRole('radiogroup', { name: JORDAN_QUESTION });
+    expect(
+      within(avery).getByRole('radio', { name: /^Partial Pay/ }),
+    ).toBeChecked();
     expect(
       within(jordan).getByRole('radio', { name: /^Delayed Payroll/ }),
     ).toBeChecked();
-    expect(
-      getByRole('radiogroup', { name: AVERY_QUESTION }),
-    ).toBeInTheDocument();
   });
 
   it.each(['single', 'senior'] as const)(
@@ -101,7 +99,12 @@ describe('NsPayStep for a joining spouse', () => {
       ),
     );
 
-    await expectSaved({ spousePayOption: Partial });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePayOption: Partial }),
+      ),
+    );
     expect(mutationSpy).not.toHaveGraphqlOperation(
       'UpdateNsSalaryCalculation',
       { input: { attributes: { payOption: Partial } } },
@@ -119,7 +122,12 @@ describe('NsPayStep for a joining spouse', () => {
       ),
     );
 
-    await expectSaved({ spousePayOption: Delayed });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePayOption: Delayed }),
+      ),
+    );
     expect(mutationSpy).not.toHaveGraphqlOperation(
       'UpdateNsSalaryCalculation',
       { input: { attributes: { effectiveDate: null } } },
@@ -139,7 +147,12 @@ describe('NsPayStep for a joining spouse', () => {
       ),
     );
 
-    await expectSaved({ spousePayOption: Delayed, effectiveDate: null });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePayOption: Delayed, effectiveDate: null }),
+      ),
+    );
   });
 
   it('shows the pay start date unless everyone picked Delayed Payroll', async () => {
@@ -198,7 +211,12 @@ describe('NsPayStep for a joining spouse', () => {
     userEvent.type(input, '10000');
     userEvent.tab();
 
-    await expectSaved({ spousePartialSalary: 10000 });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePartialSalary: 10000 }),
+      ),
+    );
   });
 
   it("shows the $0 salary error only while that person isn't Delayed", async () => {

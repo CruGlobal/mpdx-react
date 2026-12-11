@@ -20,45 +20,35 @@ import {
 import { StepCard } from '../../SalaryCalculator/Shared/StepCard';
 import { NsCalculationFieldsFragment } from '../NsSalaryCalculation.generated';
 import { useNsSalaryCalculator } from '../NsSalaryCalculatorContext';
+import { PersonPay, joiningPeople } from '../payRules';
 
 /** Shown for a line that has no value yet, like lines 17-20 before a partial salary is saved */
 export const EMPTY_VALUE = '—';
 
-export interface NsPerson {
+export interface NsPerson extends PersonPay {
   key: 'user' | 'spouse';
   firstName: string;
-  isSpouse: boolean;
-  calculations: NsCalculationFieldsFragment;
 }
 
 /**
- * The people joining staff in this request: the signed-in person, then a joining spouse. A senior
- * staff spouse has no new staff calculations, so they are left out.
+ * The people joining staff in this request, with their own answers: the signed-in person, then a
+ * joining spouse. A senior staff spouse has no new staff calculations, so they are left out.
  */
 export const useNsPeople = (): NsPerson[] => {
   const { request, user, spouse } = useNsSalaryCalculator();
 
   return useMemo(() => {
-    const people: NsPerson[] = [];
-    if (request?.newStaffCalculations) {
-      people.push({
-        key: 'user',
-        firstName:
-          user?.staffInfo.preferredName || user?.staffInfo.firstName || '',
-        isSpouse: false,
-        calculations: request.newStaffCalculations,
-      });
+    if (!request) {
+      return [];
     }
-    if (request?.spouseNewStaffCalculations) {
-      people.push({
-        key: 'spouse',
-        firstName:
-          spouse?.staffInfo.preferredName || spouse?.staffInfo.firstName || '',
-        isSpouse: true,
-        calculations: request.spouseNewStaffCalculations,
-      });
-    }
-    return people;
+    return joiningPeople(request).map((person) => {
+      const staffInfo = (person.isSpouse ? spouse : user)?.staffInfo;
+      return {
+        ...person,
+        key: person.isSpouse ? 'spouse' : 'user',
+        firstName: staffInfo?.preferredName || staffInfo?.firstName || '',
+      };
+    });
   }, [request, user, spouse]);
 };
 
@@ -133,13 +123,20 @@ interface NsLinesTableProps {
   rows: NsLineRow[];
   /** An accessible name for the table */
   title: string;
+  /** Show only this person's column, as under their own pay choice */
+  person?: NsPerson;
 }
 
 /** Salary form lines with one amount column per joining person. Nothing here can be edited. */
-export const NsLinesTable: React.FC<NsLinesTableProps> = ({ rows, title }) => {
+export const NsLinesTable: React.FC<NsLinesTableProps> = ({
+  rows,
+  title,
+  person: onlyPerson,
+}) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const people = useNsPeople();
+  const allPeople = useNsPeople();
+  const people = onlyPerson ? [onlyPerson] : allPeople;
 
   return (
     <StepCard

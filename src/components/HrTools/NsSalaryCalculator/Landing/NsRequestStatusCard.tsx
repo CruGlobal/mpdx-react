@@ -119,6 +119,11 @@ export const NsRequestStatusCard: React.FC<NsRequestStatusCardProps> = ({
           label={t('Pay choice')}
           value={payOptionLabel(t, request.payOption)}
         />
+        {/* A joining spouse makes their own choice; nobody else has one */}
+        <Detail
+          label={t('Spouse pay choice')}
+          value={payOptionLabel(t, request.spousePayOption)}
+        />
       </CardContent>
       <CardActions sx={{ px: 2, pb: 2, gap: 1 }}>
         <Button

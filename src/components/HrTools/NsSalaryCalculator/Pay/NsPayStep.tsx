@@ -1,6 +1,8 @@
 import React, { useId, useMemo } from 'react';
 import {
   Alert,
+  Box,
+  Divider,
   FormControl,
   FormLabel,
   RadioGroup,
@@ -13,21 +15,25 @@ import { DescribedRadioOption } from '../../Shared/DescribedRadioOption';
 import { useNsSaveField } from '../Autosave/useNsSaveField';
 import {
   NsSalaryAttributes,
+  NsSalaryRequest,
   useNsSalaryCalculator,
 } from '../NsSalaryCalculatorContext';
 import {
   NsLineRow,
   NsLinesTable,
+  NsPerson,
   useNsLineFormatters,
+  useNsPeople,
   useSecaRate,
 } from '../SalaryLines/NsLinesTable';
 import { useRadioValidity } from '../Shared/YesNoQuestion';
 import {
+  allowedChoice,
   allowedPayOptions,
-  hasZeroSalary,
   needsEffectiveDate,
+  personHasZeroSalary,
 } from '../payRules';
-import { PartialSalaryFields } from './PartialSalaryFields';
+import { PartialSalaryField } from './PartialSalaryField';
 import { PayStartDateField } from './PayStartDateField';
 
 const usePayOptionText = () => {
@@ -54,40 +60,68 @@ const usePayOptionText = () => {
   );
 };
 
-/** Delayed Payroll has no pay start date, so picking it clears a saved one in the same save */
-const payOptionAttributes = (
-  payOption: SalaryRequestPayOption,
-): NsSalaryAttributes =>
-  payOption === SalaryRequestPayOption.Delayed
-    ? { payOption, effectiveDate: null }
-    : { payOption };
+/** The person's own pay choice field: a joining spouse saves theirs as spousePayOption */
+const payOptionField = (person: NsPerson) =>
+  person.isSpouse ? 'spousePayOption' : 'payOption';
 
-const PayOptionChoice: React.FC = () => {
+/**
+ * Delayed Payroll has no pay start date, so the choice that makes everyone Delayed clears a saved
+ * date in the same save. One Delayed person next to a paid one still needs the date.
+ */
+const payOptionAttributes = (
+  person: NsPerson,
+  payOption: SalaryRequestPayOption,
+  request: NsSalaryRequest | null,
+): NsSalaryAttributes => {
+  const attributes: NsSalaryAttributes = person.isSpouse
+    ? { spousePayOption: payOption }
+    : { payOption };
+  const after = request && { ...request, ...attributes };
+  return needsEffectiveDate(after)
+    ? attributes
+    : { ...attributes, effectiveDate: null };
+};
+
+const usePayQuestion = (person: NsPerson): string => {
+  const { t } = useTranslation();
+  if (!person.isSpouse) {
+    return t('How do you want to be paid while you raise support?');
+  }
+  // HCM may not have the spouse's record yet
+  if (!person.firstName) {
+    return t('How does your spouse want to be paid while you raise support?');
+  }
+  return t('How does {{name}} want to be paid while you raise support?', {
+    name: person.firstName,
+  });
+};
+
+const PayOptionChoice: React.FC<{ person: NsPerson }> = ({ person }) => {
   const { t } = useTranslation();
   const { request, editing } = useNsSalaryCalculator();
   const saveField = useNsSaveField();
   const optionText = usePayOptionText();
   const labelId = useId();
+  const question = usePayQuestion(person);
 
-  const options = allowedPayOptions(request?.previouslyHired);
-  const payOption = request?.payOption ?? null;
-  useRadioValidity('payOption', !!payOption && options.includes(payOption));
+  const options = allowedPayOptions(person.previouslyHired);
+  useRadioValidity(payOptionField(person), !!allowedChoice(person));
 
   const handleChange = (value: string) => {
     // The global error link shows a failed save
-    saveField(payOptionAttributes(value as SalaryRequestPayOption)).catch(
-      () => {},
-    );
+    saveField(
+      payOptionAttributes(person, value as SalaryRequestPayOption, request),
+    ).catch(() => {});
   };
 
   return (
     <FormControl disabled={!editing}>
       <FormLabel id={labelId} sx={{ color: 'text.primary' }}>
-        {t('How do you want to be paid while you raise support?')}
+        {question}
       </FormLabel>
       <RadioGroup
         aria-labelledby={labelId}
-        value={payOption ?? ''}
+        value={person.payOption ?? ''}
         onChange={(event) => handleChange(event.target.value)}
       >
         {options.map((option) => (
@@ -99,7 +133,7 @@ const PayOptionChoice: React.FC = () => {
           />
         ))}
       </RadioGroup>
-      {request?.previouslyHired && (
+      {person.previouslyHired && (
         <Typography variant="body2" color="text.secondary" mt={1}>
           {t(
             'Only staff who have never been hired by Cru can choose Delayed Payroll.',
@@ -110,8 +144,8 @@ const PayOptionChoice: React.FC = () => {
   );
 };
 
-/** Full Pay: the yearly gross that will be sent for each person (line 15) */
-const FullPayGross: React.FC = () => {
+/** Full Pay: the yearly gross that will be sent for the person (line 15) */
+const FullPayGross: React.FC<{ person: NsPerson }> = ({ person }) => {
   const { t } = useTranslation();
   const { money } = useNsLineFormatters();
   const rows: NsLineRow[] = useMemo(
@@ -124,7 +158,13 @@ const FullPayGross: React.FC = () => {
     [t, money],
   );
 
-  return <NsLinesTable rows={rows} title={t('Yearly gross salary')} />;
+  return (
+    <NsLinesTable
+      rows={rows}
+      person={person}
+      title={t("{{name}}'s yearly gross salary", { name: person.firstName })}
+    />
+  );
 };
 
 /** Partial Pay: lines 16-20, filled in by the server once a partial salary is saved */
@@ -165,14 +205,20 @@ const usePartialRows = (): NsLineRow[] => {
   );
 };
 
-const PartialPay: React.FC = () => {
+const PartialPay: React.FC<{ person: NsPerson }> = ({ person }) => {
   const { t } = useTranslation();
   const rows = usePartialRows();
 
   return (
     <>
-      <PartialSalaryFields />
-      <NsLinesTable rows={rows} title={t('Partial salary')} />
+      <Box maxWidth={{ sm: '50%' }}>
+        <PartialSalaryField person={person} />
+      </Box>
+      <NsLinesTable
+        rows={rows}
+        person={person}
+        title={t("{{name}}'s partial salary", { name: person.firstName })}
+      />
     </>
   );
 };
@@ -199,11 +245,10 @@ const DelayedPayroll: React.FC = () => {
   );
 };
 
-const ZeroSalaryAlert: React.FC = () => {
+const ZeroSalaryAlert: React.FC<{ person: NsPerson }> = ({ person }) => {
   const { t } = useTranslation();
-  const { request } = useNsSalaryCalculator();
 
-  if (!hasZeroSalary(request)) {
+  if (!personHasZeroSalary(person)) {
     return null;
   }
   return (
@@ -213,32 +258,44 @@ const ZeroSalaryAlert: React.FC = () => {
   );
 };
 
-const PayOptionDetails: React.FC = () => {
-  const { request } = useNsSalaryCalculator();
-  // A choice that is no longer allowed shows nothing until a new one is picked
-  const payOption = allowedPayOptions(request?.previouslyHired).find(
-    (option) => option === request?.payOption,
-  );
+/** One person's pay choice and what it sends. A choice no longer allowed shows nothing. */
+const PersonPaySection: React.FC<{ person: NsPerson }> = ({ person }) => {
+  const payOption = allowedChoice(person);
 
   return (
-    <>
-      <ZeroSalaryAlert />
-      {payOption === SalaryRequestPayOption.Full && <FullPayGross />}
-      {payOption === SalaryRequestPayOption.Partial && <PartialPay />}
+    <Stack component="section" aria-label={person.firstName} gap={3}>
+      <PayOptionChoice person={person} />
+      <ZeroSalaryAlert person={person} />
+      {payOption === SalaryRequestPayOption.Full && (
+        <FullPayGross person={person} />
+      )}
+      {payOption === SalaryRequestPayOption.Partial && (
+        <PartialPay person={person} />
+      )}
       {payOption === SalaryRequestPayOption.Delayed && <DelayedPayroll />}
-      {payOption && needsEffectiveDate(payOption) && <PayStartDateField />}
-    </>
+    </Stack>
   );
+};
+
+/** Full or Partial Pay, which needs the request's pay start date */
+const isPaidChoice = (person: NsPerson): boolean => {
+  const payOption = allowedChoice(person);
+  return !!payOption && payOption !== SalaryRequestPayOption.Delayed;
 };
 
 export const NsPayStep: React.FC = () => {
   const { t } = useTranslation();
+  const people = useNsPeople();
 
   return (
     <Stack gap={3}>
       <Typography variant="h4">{t('Pay While Raising Support')}</Typography>
-      <PayOptionChoice />
-      <PayOptionDetails />
+      <Stack gap={3} divider={<Divider />}>
+        {people.map((person) => (
+          <PersonPaySection key={person.key} person={person} />
+        ))}
+      </Stack>
+      {people.some(isPaidChoice) && <PayStartDateField />}
     </Stack>
   );
 };

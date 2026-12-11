@@ -39,6 +39,8 @@ export type NsSalaryAttributes = Pick<
   | 'previouslyHired'
   | 'payOption'
   | 'partialSalary'
+  | 'spousePreviouslyHired'
+  | 'spousePayOption'
   | 'spousePartialSalary'
   | 'effectiveDate'
   | 'phoneNumber'

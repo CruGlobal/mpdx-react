@@ -32,31 +32,107 @@ export const partialMaximum = (
   calculations: Pick<NsCalculationFieldsFragment, 'salary'>,
 ): number => calculations.salary;
 
-/** Delayed Payroll pays nothing until the person is fully hired, so it has no start date */
-export const needsEffectiveDate = (payOption: PayOption): boolean =>
-  payOption !== SalaryRequestPayOption.Delayed;
-
 type RequestFields = Pick<
   NsSalaryRequestFieldsFragment,
   | 'previouslyHired'
   | 'payOption'
+  | 'spousePreviouslyHired'
+  | 'spousePayOption'
   | 'effectiveDate'
   | 'newStaffCalculations'
   | 'spouseNewStaffCalculations'
 >;
 
-/** Step 1 is done once the hired-before question has an answer */
-export const isInfoComplete = (
-  request: Pick<RequestFields, 'previouslyHired'> | null | undefined,
-): boolean =>
-  request?.previouslyHired !== null && request?.previouslyHired !== undefined;
+/** One joining person's own answers. A joining spouse answers for themselves (Payroll, 12/11). */
+export interface PersonPay {
+  isSpouse: boolean;
+  previouslyHired: boolean | null | undefined;
+  payOption: PayOption;
+  calculations: NsCalculationFieldsFragment;
+}
 
-/** The people joining staff in this request: the user, then a joining spouse */
-const joiningCalculations = (request: RequestFields) =>
-  [request.newStaffCalculations, request.spouseNewStaffCalculations].filter(
-    (calculations): calculations is NsCalculationFieldsFragment =>
-      !!calculations,
+/** The people joining staff in this request with their own answers: the user, then a joining spouse */
+export const joiningPeople = (request: RequestFields): PersonPay[] => {
+  const people: PersonPay[] = [];
+  if (request.newStaffCalculations) {
+    people.push({
+      isSpouse: false,
+      previouslyHired: request.previouslyHired,
+      payOption: request.payOption,
+      calculations: request.newStaffCalculations,
+    });
+  }
+  if (request.spouseNewStaffCalculations) {
+    people.push({
+      isSpouse: true,
+      previouslyHired: request.spousePreviouslyHired,
+      payOption: request.spousePayOption,
+      calculations: request.spouseNewStaffCalculations,
+    });
+  }
+  return people;
+};
+
+/** The person's pay choice, or undefined when there is none or it is no longer allowed for them */
+export const allowedChoice = (
+  person: Pick<PersonPay, 'previouslyHired' | 'payOption'>,
+): SalaryRequestPayOption | undefined =>
+  allowedPayOptions(person.previouslyHired).find(
+    (option) => option === person.payOption,
   );
+
+/** Each joining person's pay choice. The user counts even before their calculations load. */
+const joiningPayOptions = (
+  request: Pick<
+    RequestFields,
+    'payOption' | 'spousePayOption' | 'spouseNewStaffCalculations'
+  >,
+): PayOption[] =>
+  request.spouseNewStaffCalculations
+    ? [request.payOption, request.spousePayOption]
+    : [request.payOption];
+
+/**
+ * Delayed Payroll pays nothing until the person is fully hired, so the request needs a pay start
+ * date unless every joining person chose it
+ */
+export const needsEffectiveDate = (
+  request:
+    | Pick<
+        RequestFields,
+        'payOption' | 'spousePayOption' | 'spouseNewStaffCalculations'
+      >
+    | null
+    | undefined,
+): boolean =>
+  !request ||
+  !joiningPayOptions(request).every(
+    (payOption) => payOption === SalaryRequestPayOption.Delayed,
+  );
+
+const isAnswered = (value: boolean | null | undefined): boolean =>
+  value !== null && value !== undefined;
+
+/** Step 1 is done once each joining person has answered the hired-before question */
+export const isInfoComplete = (
+  request:
+    | Pick<
+        RequestFields,
+        | 'previouslyHired'
+        | 'spousePreviouslyHired'
+        | 'spouseNewStaffCalculations'
+      >
+    | null
+    | undefined,
+): boolean => {
+  if (!request || !isAnswered(request.previouslyHired)) {
+    return false;
+  }
+  return (
+    !request.spouseNewStaffCalculations ||
+    isAnswered(request.spousePreviouslyHired)
+  );
+};
 
 const isPartialSaved = (calculations: NsCalculationFieldsFragment): boolean => {
   const { tempSalary } = calculations;
@@ -68,45 +144,39 @@ const isPartialSaved = (calculations: NsCalculationFieldsFragment): boolean => {
   );
 };
 
-const isPayOptionAllowed = (request: RequestFields): boolean =>
-  !!request.payOption &&
-  allowedPayOptions(request.previouslyHired).includes(request.payOption);
-
-const isPartialComplete = (request: RequestFields): boolean => {
-  if (request.payOption !== SalaryRequestPayOption.Partial) {
-    return true;
-  }
-  const people = joiningCalculations(request);
-  return people.length > 0 && people.every(isPartialSaved);
-};
-
-const isDateComplete = (request: RequestFields): boolean =>
-  !needsEffectiveDate(request.payOption) || !!request.effectiveDate;
-
 /** A line 11 salary that rounds to $0.00 */
 const isZeroSalary = (calculations: NsCalculationFieldsFragment): boolean =>
   Math.round(calculations.salary * 100) <= 0;
 
-/** True when a joining person's salary is $0 and the pay choice is not Delayed Payroll */
+/** True when the person's salary is $0 and their pay choice is not Delayed Payroll */
+export const personHasZeroSalary = (person: PersonPay): boolean =>
+  !!person.payOption &&
+  person.payOption !== SalaryRequestPayOption.Delayed &&
+  isZeroSalary(person.calculations);
+
+/** True when any joining person's salary is $0 and their pay choice is not Delayed Payroll */
 export const hasZeroSalary = (
   request: RequestFields | null | undefined,
-): boolean => {
+): boolean => !!request && joiningPeople(request).some(personHasZeroSalary);
+
+/** An allowed choice, a valid partial salary for Partial Pay, and no $0 salary unless Delayed */
+const isPersonPayComplete = (person: PersonPay): boolean => {
+  const payOption = allowedChoice(person);
+  if (!payOption) {
+    return false;
+  }
   if (
-    !request?.payOption ||
-    request.payOption === SalaryRequestPayOption.Delayed
+    payOption === SalaryRequestPayOption.Partial &&
+    !isPartialSaved(person.calculations)
   ) {
     return false;
   }
-  return joiningCalculations(request).some(isZeroSalary);
+  return !personHasZeroSalary(person);
 };
 
-const isSalaryAllowed = (request: RequestFields): boolean =>
-  !hasZeroSalary(request);
-
 /**
- * Step 3 is done once an allowed pay choice is saved, each joining person has a valid partial
- * salary (Partial Pay), a pay start date is picked (unless Delayed Payroll), and no joining
- * person's salary is $0 (unless Delayed Payroll).
+ * Step 3 is done once each joining person's own pay choice is complete and a pay start date is
+ * picked (unless everyone chose Delayed Payroll).
  */
 export const isPayComplete = (
   request: RequestFields | null | undefined,
@@ -114,12 +184,11 @@ export const isPayComplete = (
   if (!request) {
     return false;
   }
-  return [
-    isPayOptionAllowed,
-    isPartialComplete,
-    isDateComplete,
-    isSalaryAllowed,
-  ].every((check) => check(request));
+  const people = joiningPeople(request);
+  if (people.length === 0 || !people.every(isPersonPayComplete)) {
+    return false;
+  }
+  return !needsEffectiveDate(request) || !!request.effectiveDate;
 };
 
 /** A partial salary maximum as currency, with cents only when the value has cents */

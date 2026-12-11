@@ -16,8 +16,8 @@ import {
   NsSalaryAttributes,
   useNsSalaryCalculator,
 } from '../NsSalaryCalculatorContext';
+import { NsPerson, useNsPeople } from '../SalaryLines/NsLinesTable';
 import { YesNoQuestion, useRadioValidity } from '../Shared/YesNoQuestion';
-import { isInfoComplete } from '../payRules';
 
 interface StaffInfo {
   preferredName?: string | null;
@@ -63,41 +63,69 @@ const NamesAndLocation: React.FC = () => {
   );
 };
 
-/** Saving Yes rules out Delayed Payroll, so a Delayed choice is cleared in the same save */
+/**
+ * Saving Yes rules out Delayed Payroll for that person, so their own Delayed choice is cleared in
+ * the same save. A joining spouse saves their answers as spousePreviouslyHired/spousePayOption.
+ */
 const previouslyHiredAttributes = (
+  person: NsPerson,
   previouslyHired: boolean,
-  payOption: SalaryRequestPayOption | null | undefined,
-): NsSalaryAttributes =>
-  previouslyHired && payOption === SalaryRequestPayOption.Delayed
+): NsSalaryAttributes => {
+  const clearPayOption =
+    previouslyHired && person.payOption === SalaryRequestPayOption.Delayed;
+  if (person.isSpouse) {
+    return clearPayOption
+      ? { spousePreviouslyHired: previouslyHired, spousePayOption: null }
+      : { spousePreviouslyHired: previouslyHired };
+  }
+  return clearPayOption
     ? { previouslyHired, payOption: null }
     : { previouslyHired };
+};
 
-const PreviouslyHiredQuestion: React.FC = () => {
+const useHiredQuestion = (person: NsPerson): string => {
   const { t } = useTranslation();
-  const { request, editing } = useNsSalaryCalculator();
-  const saveField = useNsSaveField();
-  useRadioValidity('previouslyHired', isInfoComplete(request));
+  if (!person.isSpouse) {
+    return t(
+      'Has Cru ever hired you before, for example as an intern or part-time field staff?',
+    );
+  }
+  // HCM may not have the spouse's record yet
+  if (!person.firstName) {
+    return t(
+      'Has Cru ever hired your spouse before, for example as an intern or part-time field staff?',
+    );
+  }
+  return t(
+    'Has Cru ever hired {{name}} before, for example as an intern or part-time field staff?',
+    { name: person.firstName },
+  );
+};
 
-  // A senior staff spouse is not part of this request, so only a joining spouse is asked about
-  const question = request?.spouseNewStaffCalculations
-    ? t(
-        'Has Cru ever hired you or your spouse before, for example as an intern or part-time field staff?',
-      )
-    : t(
-        'Has Cru ever hired you before, for example as an intern or part-time field staff?',
-      );
+const PreviouslyHiredQuestion: React.FC<{ person: NsPerson }> = ({
+  person,
+}) => {
+  const { editing } = useNsSalaryCalculator();
+  const saveField = useNsSaveField();
+  const question = useHiredQuestion(person);
+  const answered =
+    person.previouslyHired !== null && person.previouslyHired !== undefined;
+  useRadioValidity(
+    person.isSpouse ? 'spousePreviouslyHired' : 'previouslyHired',
+    answered,
+  );
 
   const handleChange = (previouslyHired: boolean) => {
     // The global error link shows a failed save
-    saveField(
-      previouslyHiredAttributes(previouslyHired, request?.payOption),
-    ).catch(() => {});
+    saveField(previouslyHiredAttributes(person, previouslyHired)).catch(
+      () => {},
+    );
   };
 
   return (
     <YesNoQuestion
       question={question}
-      value={request?.previouslyHired}
+      value={person.previouslyHired}
       onChange={handleChange}
       disabled={!editing}
     />
@@ -106,12 +134,15 @@ const PreviouslyHiredQuestion: React.FC = () => {
 
 export const NsYourInformationStep: React.FC = () => {
   const { t } = useTranslation();
+  const people = useNsPeople();
 
   return (
     <Stack gap={3}>
       <Typography variant="h4">{t('Your Information')}</Typography>
       <NamesAndLocation />
-      <PreviouslyHiredQuestion />
+      {people.map((person) => (
+        <PreviouslyHiredQuestion key={person.key} person={person} />
+      ))}
     </Stack>
   );
 };

@@ -47,7 +47,7 @@ const hasTextInputs = (
 ): boolean => {
   switch (currentIndex) {
     case PAY_STEP_INDEX:
-      return needsEffectiveDate(request?.payOption);
+      return needsEffectiveDate(request);
     case NS_SUMMARY_STEP_INDEX:
       return true;
     default:

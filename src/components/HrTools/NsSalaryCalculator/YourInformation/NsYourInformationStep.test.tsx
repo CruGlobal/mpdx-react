@@ -25,12 +25,10 @@ const renderStep = (props: NsSalaryCalculatorTestWrapperProps = {}) =>
     </NsSalaryCalculatorTestWrapper>,
   );
 
-const expectSaved = (attributes: Record<string, unknown>) =>
-  waitFor(() =>
-    expect(mutationSpy).toHaveGraphqlOperation('UpdateNsSalaryCalculation', {
-      input: { attributes: { id: 'ns-request-1', ...attributes } },
-    }),
-  );
+/** The update variables for a save of these attributes */
+const saved = (attributes: Record<string, unknown>) => ({
+  input: { attributes: { id: 'ns-request-1', ...attributes } },
+});
 
 describe('NsYourInformationStep', () => {
   it.each(['single', 'senior'] as const)(
@@ -80,7 +78,12 @@ describe('NsYourInformationStep', () => {
       ),
     );
 
-    await expectSaved({ spousePreviouslyHired: false });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePreviouslyHired: false }),
+      ),
+    );
   });
 
   it("clears only the spouse's Delayed Payroll when the spouse was hired before", async () => {
@@ -100,7 +103,12 @@ describe('NsYourInformationStep', () => {
       ),
     );
 
-    await expectSaved({ spousePreviouslyHired: true, spousePayOption: null });
+    await waitFor(() =>
+      expect(mutationSpy).toHaveGraphqlOperation(
+        'UpdateNsSalaryCalculation',
+        saved({ spousePreviouslyHired: true, spousePayOption: null }),
+      ),
+    );
     expect(mutationSpy).not.toHaveGraphqlOperation(
       'UpdateNsSalaryCalculation',
       { input: { attributes: { payOption: null } } },
