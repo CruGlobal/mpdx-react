@@ -282,6 +282,11 @@ export const SalaryCalculatorTestWrapper: React.FC<
                           },
                           progressiveApprovalTier: null,
                           progressiveApprovalTierReason: null,
+                          // Without these the auto-mock makes every spouse a new staff spouse
+                          newStaffSpouse: null,
+                          spousePayOption: null,
+                          spousePartialSalary: null,
+                          spousePreviouslyHired: null,
                         } satisfies SalaryRequestMock,
                         salaryRequestMock,
                         hasSpouse ? undefined : { spouseCalculations: null },

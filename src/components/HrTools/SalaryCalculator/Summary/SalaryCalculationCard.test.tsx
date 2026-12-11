@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { DeepPartial } from 'ts-essentials';
+import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import { SalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
 import {
   SalaryCalculatorTestWrapper,
@@ -33,6 +34,15 @@ const defaultSalaryMock: DeepPartial<SalaryCalculationQuery['salaryRequest']> =
       requestedGross: 20005,
     },
   };
+
+const newStaffSpouse = {
+  payOptions: [SalaryRequestPayOption.Full],
+  payOption: SalaryRequestPayOption.Full,
+  delayedPayroll: false,
+  previouslyHiredRequired: false,
+  fullSalary: 42000,
+  salary: 42000,
+};
 
 const TestComponent: React.FC<SalaryCalculatorTestWrapperProps> = (props) => (
   <SalaryCalculatorTestWrapper salaryRequestMock={defaultSalaryMock} {...props}>
@@ -91,5 +101,25 @@ describe('SalaryCalculationCard', () => {
 
     // 8 rows with 2 cells each and 1 row (row 13) with one cell
     expect(getAllByRole('cell').length).toBe(17);
+  });
+
+  it("shows a new staff spouse's 403(b) as their goal's rate, not their HCM elections", async () => {
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        salaryRequestMock={{ ...defaultSalaryMock, newStaffSpouse }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    expect(
+      getByRole('row', { name: /a\. Tax-deferred/ }),
+    ).not.toHaveTextContent('8.00%');
+    expect(getByRole('row', { name: /b\. Roth/ })).not.toHaveTextContent(
+      '10.00%',
+    );
+    expect(
+      getByRole('row', { name: /c\. Total Contribution/ }),
+    ).toHaveTextContent('23.45%');
   });
 });

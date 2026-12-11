@@ -2,7 +2,11 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { DeepPartial } from 'ts-essentials';
 import TestRouter from '__tests__/util/TestRouter';
-import { GqlMockedProvider } from '__tests__/util/graphqlMocking';
+import {
+  DeepPartialMock,
+  GqlMockedProvider,
+} from '__tests__/util/graphqlMocking';
+import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import { HcmQuery } from '../../Shared/HcmData/Hcm.generated';
 import {
   EffectiveSalaryCalculationQuery,
@@ -30,30 +34,34 @@ const approvedSalaryMock: DeepPartial<
   },
 };
 
-const defaultSalaryMock: DeepPartial<SalaryCalculationQuery['salaryRequest']> =
-  {
-    id: 'salary-request-1',
-    salary: 30001,
-    mhaAmount: 30002,
-    spouseSalary: 40001,
-    spouseMhaAmount: 40002,
-    calculations: {
-      contributing403bFraction: 0.3,
-      effectiveCap: 30003,
-    },
-    spouseCalculations: {
-      contributing403bFraction: 0.4,
-      effectiveCap: 40003,
-    },
-  };
+const defaultSalaryMock: DeepPartialMock<
+  SalaryCalculationQuery['salaryRequest']
+> = {
+  id: 'salary-request-1',
+  newStaffSpouse: null,
+  salary: 30001,
+  mhaAmount: 30002,
+  spouseSalary: 40001,
+  spouseMhaAmount: 40002,
+  calculations: {
+    contributing403bFraction: 0.3,
+    effectiveCap: 30003,
+  },
+  spouseCalculations: {
+    contributing403bFraction: 0.4,
+    effectiveCap: 40003,
+  },
+};
 
 interface TestComponentProps {
+  salaryRequest?: DeepPartialMock<SalaryCalculationQuery['salaryRequest']>;
   hasSpouse?: boolean;
   hasApprovedCalculation?: boolean;
   hasSpouseApprovedCalculation?: boolean;
 }
 
 const TestComponent: React.FC<TestComponentProps> = ({
+  salaryRequest,
   hasSpouse = true,
   hasApprovedCalculation = true,
   hasSpouseApprovedCalculation = false,
@@ -70,10 +78,18 @@ const TestComponent: React.FC<TestComponentProps> = ({
     }>
       mocks={{
         Hcm: {
-          hcm: hasSpouse ? [hcmUserMock, hcmSpouseMock] : [hcmUserMock],
+          hcm: hasSpouse
+            ? [
+                hcmUserMock,
+                {
+                  ...hcmSpouseMock,
+                  salaryRequestEligible: !salaryRequest?.newStaffSpouse,
+                },
+              ]
+            : [hcmUserMock],
         },
         SalaryCalculation: {
-          salaryRequest: defaultSalaryMock,
+          salaryRequest: { ...defaultSalaryMock, ...salaryRequest },
         },
         EffectiveSalaryCalculation: {
           salaryRequest: hasApprovedCalculation
@@ -201,6 +217,68 @@ describe('SalarySummaryCard', () => {
           ],
         }),
       );
+    });
+  });
+
+  describe('with a new staff spouse', () => {
+    const newStaffSpouse = {
+      payOptions: [
+        SalaryRequestPayOption.Full,
+        SalaryRequestPayOption.Partial,
+        SalaryRequestPayOption.Delayed,
+      ],
+      payOption: SalaryRequestPayOption.Partial,
+      delayedPayroll: false,
+      previouslyHiredRequired: true,
+      fullSalary: 42000,
+      salary: 20000,
+    };
+
+    it("shows the spouse's pay choice and salary and no MHA", async () => {
+      const { getAllByRole } = render(
+        <TestComponent
+          hasApprovedCalculation={false}
+          salaryRequest={{ newStaffSpouse }}
+        />,
+      );
+
+      await waitFor(() => {
+        const tables = getAllByRole('table');
+        expect(tables).toHaveLength(2);
+        expect(tables[1]).toHaveTableStructure({
+          columnHeaders: ['Jane', 'New'],
+          cells: [
+            ['Pay', 'Partial Pay'],
+            ['Requested Salary', '$20,000.00'],
+            ['403(b) Contribution', '40.00%'],
+            ['Max Allowable Salary', '$40,003.00'],
+          ],
+        });
+      });
+    });
+
+    it('counts the household as single while the spouse is on Delayed Payroll', async () => {
+      const { getAllByRole, findByRole, findByText } = render(
+        <TestComponent
+          hasApprovedCalculation={false}
+          salaryRequest={{
+            newStaffSpouse: {
+              ...newStaffSpouse,
+              payOptions: [SalaryRequestPayOption.Delayed],
+              payOption: SalaryRequestPayOption.Delayed,
+              delayedPayroll: true,
+              salary: 0,
+            },
+            spouseCalculations: null,
+          }}
+        />,
+      );
+
+      expect(
+        await findByText(/this request counts you as single/),
+      ).toBeInTheDocument();
+      await findByRole('columnheader', { name: 'John' });
+      expect(getAllByRole('table')).toHaveLength(1);
     });
   });
 });

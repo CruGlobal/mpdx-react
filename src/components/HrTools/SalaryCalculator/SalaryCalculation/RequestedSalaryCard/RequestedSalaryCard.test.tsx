@@ -5,6 +5,7 @@ import { DeepPartial } from 'ts-essentials';
 import { AutosaveForm } from 'src/components/Shared/Autosave/AutosaveForm';
 import {
   ProgressiveApprovalTierReasonEnum,
+  SalaryRequestPayOption,
   UserPersonTypeEnum,
 } from 'src/graphql/types.generated';
 import { SalaryCalculationQuery } from '../../SalaryCalculatorContext/SalaryCalculation.generated';
@@ -235,6 +236,62 @@ As you set your salary level, the amount you receive should reflect the amount o
 
       expect(await findByRole('note')).toHaveTextContent(
         'Values shown reflect the paycheck dated 6/10/2026.',
+      );
+    });
+  });
+
+  describe('with a new staff spouse', () => {
+    const newStaffSpouse: Partial<SalaryCalculatorTestWrapperProps> = {
+      salaryRequestMock: {
+        ...defaultSalaryMock,
+        newStaffSpouse: {
+          payOptions: [SalaryRequestPayOption.Full],
+          payOption: SalaryRequestPayOption.Full,
+          delayedPayroll: false,
+          previouslyHiredRequired: false,
+          fullSalary: 42000,
+          salary: 42000,
+        },
+      },
+      hcmSpouse: {
+        salaryRequestEligible: false,
+        currentSalary: { grossSalaryAmount: 20001 },
+      },
+      effectiveSalaryRequestMock: null,
+    };
+
+    it('leaves the spouse out of the lowest salary and shows no current salary or minimum for them', async () => {
+      const { getByRole, getByTestId } = render(
+        <TestComponent {...newStaffSpouse} />,
+      );
+
+      await waitFor(
+        () =>
+          expect(getByRole('table')).toHaveTableStructure({
+            columnHeaders: ['Category', 'John', 'Jane'],
+            rowHeaders: [
+              'Current Requested Salary',
+              'Minimum Salary',
+              'Maximum Allowable Salary (CAP)',
+              'Requested Salary',
+            ],
+            cells: [
+              [expect.anything(), '–'],
+              ['$10,003.00', '–'],
+              ['$10,004.00', '$20,004.00'],
+              [
+                expect.stringContaining('Requested salary'),
+                expect.stringContaining('$42,000.00'),
+              ],
+            ],
+          }),
+        { timeout: 10000 },
+      );
+      expect(getByTestId('RequestedSalaryCard-message')).toHaveTextContent(
+        'the lowest salary you can request is $10,003.00',
+      );
+      expect(getByTestId('RequestedSalaryCard-message')).not.toHaveTextContent(
+        'Jane',
       );
     });
   });
