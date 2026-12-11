@@ -10,12 +10,12 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
+import { NewStaffSpouseCell } from './NewStaffSpouseCell';
 import { SummaryTable } from './SummaryTable';
 
 export const MhaCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
-    useSalaryCalculator();
+  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
   const { formatCurrency } = useFormatters();
 
   const calcs = calculation?.calculations;
@@ -81,12 +81,9 @@ export const MhaCard: React.FC = () => {
               </TableCell>
               <TableCell>{formatCurrency(calcs?.requestedMha)}</TableCell>
               {hasSpouse && (
-                <TableCell>
-                  {/* A new staff spouse has no MHA on this request */}
-                  {newStaffSpouse
-                    ? '–'
-                    : formatCurrency(spouseCalcs.requestedMha)}
-                </TableCell>
+                <NewStaffSpouseCell>
+                  {formatCurrency(spouseCalcs.requestedMha)}
+                </NewStaffSpouseCell>
               )}
             </TableRow>
 

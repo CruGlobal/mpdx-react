@@ -32,6 +32,10 @@ import { estimateRequestedSalary } from '../../Shared/estimateRequestedSalary';
 import { orientSalaryRequest } from '../../Shared/orientSalaryRequest';
 import { useSosaBlockOverCap } from '../useSosaBlockOverCap';
 import { GoalSalaryRow } from './GoalSalaryRow';
+import {
+  SpouseRequestedSalaryCell,
+  SpouseSalaryCell,
+} from './SpouseSalaryCells';
 
 const SosaHardCapAlert: React.FC = () => {
   const { t } = useTranslation();
@@ -234,13 +238,9 @@ export const RequestedSalaryCard: React.FC = () => {
               <TableCell>
                 {renderCurrentSalary(salary, estimatedSalary)}
               </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  {newStaffSpouse
-                    ? '–'
-                    : renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
-                </TableCell>
-              )}
+              <SpouseSalaryCell>
+                {renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
+              </SpouseSalaryCell>
             </TableRow>
 
             <GoalSalaryRow />
@@ -250,13 +250,9 @@ export const RequestedSalaryCard: React.FC = () => {
                 {t('Minimum Salary')}
               </TableCell>
               <TableCell>{formatCurrency(minimumSalaryValue)}</TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  {newStaffSpouse
-                    ? '–'
-                    : formatCurrency(spouseMinimumSalaryValue)}
-                </TableCell>
-              )}
+              <SpouseSalaryCell>
+                {formatCurrency(spouseMinimumSalaryValue)}
+              </SpouseSalaryCell>
             </TableRow>
 
             <TableRow>
@@ -289,33 +285,7 @@ export const RequestedSalaryCard: React.FC = () => {
                   saveOnChange={isUserSosa}
                 />
               </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  {newStaffSpouse ? (
-                    <>
-                      <Typography>
-                        {formatCurrency(newStaffSpouse.salary)}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        color="textSecondary"
-                        display="block"
-                      >
-                        {t(
-                          "Set by your spouse's New Staff goal and their pay choice below. To change the goal amount, talk with their MPD Coach.",
-                        )}
-                      </Typography>
-                    </>
-                  ) : (
-                    <AutosaveTextField
-                      fieldName="spouseSalary"
-                      schema={schema}
-                      label={t('Spouse requested salary')}
-                      required
-                    />
-                  )}
-                </TableCell>
-              )}
+              <SpouseRequestedSalaryCell schema={schema} />
             </TableRow>
           </TableBody>
         </Table>
