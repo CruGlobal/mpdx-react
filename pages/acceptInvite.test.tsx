@@ -69,6 +69,8 @@ describe('AcceptInvitePage', () => {
   });
 
   afterEach(() => {
+    // Restore spies even when a test fails, so they can't leak into later tests
+    jest.restoreAllMocks();
     window.history.replaceState(null, '', '/');
     jest.clearAllMocks();
     (fetch as jest.Mock).mockClear();
@@ -111,7 +113,6 @@ describe('AcceptInvitePage', () => {
     expect(mockPush).not.toHaveBeenCalled();
     // The address bar holds no code, so the page leaves it alone
     expect(replaceState).not.toHaveBeenCalled();
-    replaceState.mockRestore();
   });
 
   it('redirects to preferences settings for organization invites', async () => {
@@ -186,6 +187,45 @@ describe('AcceptInvitePage', () => {
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('handles the accept request failing to send', async () => {
+    seedAddress(
+      '/acceptInvite?accountListId=test-account-list-id&accountInviteId=test-invite-id&inviteCode=test-invite-code',
+    );
+    const router = {
+      isReady: true,
+      query: {
+        accountListId: 'test-account-list-id',
+        inviteCode: 'test-invite-code',
+        accountInviteId: 'test-invite-id',
+      },
+      push: mockPush,
+      replace: mockReplace,
+    };
+    (fetch as jest.Mock).mockRejectedValueOnce(
+      new TypeError('Failed to fetch'),
+    );
+
+    render(
+      <TestRouter router={router}>
+        <SnackbarProvider>
+          <AcceptInvitePage />
+        </SnackbarProvider>
+      </TestRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockEnqueue).toHaveBeenCalledWith(
+        'Unable to accept invite. Try asking the account holder to resend the invite.',
+        { variant: 'error' },
+      );
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(currentAddress()).toBe(
+      '/acceptInvite?accountListId=test-account-list-id&accountInviteId=test-invite-id',
+    );
   });
 
   it('handles invalid url props', async () => {
@@ -305,7 +345,6 @@ describe('AcceptInvitePage', () => {
         invalidUrlMessage,
         expect.anything(),
       );
-      replaceState.mockRestore();
     });
   });
 });

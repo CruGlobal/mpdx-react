@@ -59,15 +59,20 @@ const AcceptInvitePage = (): ReactElement => {
       : 'account_list_invites';
 
     const apiToken = session.apiToken;
-    const response = await fetchAcceptInvite({
-      apiToken,
-      url,
-      inviteType,
-      id,
-      code,
-    });
+    let response: Response | undefined;
+    try {
+      response = await fetchAcceptInvite({
+        apiToken,
+        url,
+        inviteType,
+        id,
+        code,
+      });
+    } catch {
+      response = undefined;
+    }
 
-    if (!response.ok) {
+    if (!response?.ok) {
       const inviter = url.includes('organizations')
         ? t('organization admin')
         : t('account holder');
