@@ -134,10 +134,13 @@ export const NewStaffSpousePay: React.FC = () => {
   const saveField = useSaveField();
   const optionText = usePayOptionText();
   const labelId = useId();
+  const payHelperId = useId();
 
   const setByHr = !!newStaffSpouse && isSetByHr(newStaffSpouse);
   const previouslyHiredRequired = !!newStaffSpouse?.previouslyHiredRequired;
   const previouslyHired = calculation?.spousePreviouslyHired;
+  const previouslyHiredAnswered =
+    previouslyHired !== null && previouslyHired !== undefined;
   const delayedBlocked = previouslyHiredRequired && previouslyHired === true;
   const locked = !editing || setByHr;
 
@@ -151,11 +154,12 @@ export const NewStaffSpousePay: React.FC = () => {
       !(option === SalaryRequestPayOption.Delayed && delayedBlocked),
   );
 
+  const showPayError = editing && !choice;
+
   useRadioValidity('spousePayOption', !newStaffSpouse || !!choice);
   useRadioValidity(
     'spousePreviouslyHired',
-    !previouslyHiredRequired ||
-      (previouslyHired !== null && previouslyHired !== undefined),
+    !previouslyHiredRequired || previouslyHiredAnswered,
   );
 
   if (!newStaffSpouse) {
@@ -185,15 +189,21 @@ export const NewStaffSpousePay: React.FC = () => {
             value={previouslyHired}
             onChange={handlePreviouslyHired}
             disabled={!editing}
+            errorText={
+              editing && !previouslyHiredAnswered
+                ? t('Answer whether Cru has hired your spouse before.')
+                : undefined
+            }
           />
         )}
 
-        <FormControl disabled={locked} error={editing && !choice}>
+        <FormControl disabled={locked} error={showPayError}>
           <FormLabel id={labelId} sx={{ color: 'text.primary' }}>
             {t('How will your spouse be paid while they raise support?')}
           </FormLabel>
           <RadioGroup
             aria-labelledby={labelId}
+            aria-describedby={showPayError ? payHelperId : undefined}
             value={choice ?? ''}
             onChange={(event) =>
               save({
@@ -215,8 +225,8 @@ export const NewStaffSpousePay: React.FC = () => {
               />
             ))}
           </RadioGroup>
-          {editing && !choice && (
-            <FormHelperText>
+          {showPayError && (
+            <FormHelperText id={payHelperId}>
               {t('Choose how your spouse will be paid.')}
             </FormHelperText>
           )}

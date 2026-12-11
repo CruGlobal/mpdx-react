@@ -2,6 +2,7 @@ import React, { useEffect, useId } from 'react';
 import {
   FormControl,
   FormControlLabel,
+  FormHelperText,
   FormLabel,
   Radio,
   RadioGroup,
@@ -45,6 +46,8 @@ interface YesNoQuestionProps {
   value: boolean | null | undefined;
   onChange: (value: boolean) => void;
   disabled?: boolean;
+  /** Shown under the question, with the group marked as an error */
+  errorText?: string;
 }
 
 /** A Yes/No radio group named by its question */
@@ -53,24 +56,28 @@ export const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
   value,
   onChange,
   disabled,
+  errorText,
 }) => {
   const { t } = useTranslation();
   const questionId = useId();
+  const helperId = useId();
 
   return (
-    <FormControl disabled={disabled}>
+    <FormControl disabled={disabled} error={!!errorText}>
       <FormLabel id={questionId} sx={{ color: 'text.primary' }}>
         {question}
       </FormLabel>
       <RadioGroup
         row
         aria-labelledby={questionId}
+        aria-describedby={errorText ? helperId : undefined}
         value={toRadioValue(value)}
         onChange={(event) => onChange(event.target.value === 'yes')}
       >
         <FormControlLabel value="yes" control={<Radio />} label={t('Yes')} />
         <FormControlLabel value="no" control={<Radio />} label={t('No')} />
       </RadioGroup>
+      {errorText && <FormHelperText id={helperId}>{errorText}</FormHelperText>}
     </FormControl>
   );
 };

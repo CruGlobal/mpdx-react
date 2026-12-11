@@ -66,3 +66,15 @@ previouslyHiredRequired fullSalary salary }`. Regenerate.
 
 - `yarn lint:ts`, `yarn lint:ci` on changed files, `yarn test src/answer-key/MPDX-10467` and the tests near the
   changed files.
+
+## Checker review round
+
+- Fixed: the "hired before" question had no error while unanswered (AC12). `YesNoQuestion` takes an optional error
+  text; the pay group's helper text is now linked by `aria-describedby` (was a nit).
+- Kept, AC6: chosen Delayed Payroll shows no "email HR@cru.org" text. AC6 says that text shows only when HR set
+  Delayed; a senior who chose it can change the choice on the form.
+- Kept, summary MHA card lines 15 and 19 (Minimum Required Salary) for the spouse: AC8 covers the Salary
+  Calculation step's rows. Lines 15 and 19 are the worksheet math that lines 16 and 20 read, so blanking them would
+  leave those lines unexplained. Line 17 (the spouse MHA) shows a dash, per AC10.
+- Nits for the PR description: the summary Pay row uses `<TableCell scope="row">` like the rows around it. The checker's note that the API skips the $1,200 floor was wrong:
+  `SalaryRequest` validates `spouse_partial_salary >= 1,200` on save.
