@@ -17,6 +17,7 @@ describe('calculateCompletionPercentage', () => {
     babysittingMinistryEvents: '',
     childrenMinistryTripExpenses: '',
     childrenCollegeEducation: '',
+    nonCollegePrivateSchool: '',
     movingExpense: '',
     seminary: '',
     housingDownPayment: '',
@@ -41,6 +42,7 @@ describe('calculateCompletionPercentage', () => {
       babysittingMinistryEvents: '800',
       childrenMinistryTripExpenses: '1200',
       childrenCollegeEducation: '3000',
+      nonCollegePrivateSchool: '400',
       movingExpense: '2500',
       seminary: '1000',
       housingDownPayment: '10000',
@@ -60,7 +62,7 @@ describe('calculateCompletionPercentage', () => {
       currentYearSalaryNotReceived: '50000',
       electionType403b: ElectionType403bEnum.None,
     });
-    expect(calculateCompletionPercentage(values)).toBe(11);
+    expect(calculateCompletionPercentage(values)).toBe(10);
   });
 
   it('should treat zero values as unfilled', () => {
@@ -70,7 +72,7 @@ describe('calculateCompletionPercentage', () => {
       electionType403b: ElectionType403bEnum.Pretax,
       additionalSalaryWithinMax: '50000',
     });
-    expect(calculateCompletionPercentage(values)).toBe(11);
+    expect(calculateCompletionPercentage(values)).toBe(10);
   });
 
   it('should handle decimal values correctly', () => {
@@ -79,6 +81,6 @@ describe('calculateCompletionPercentage', () => {
       previousYearSalaryNotReceived: '48000.75',
       electionType403b: ElectionType403bEnum.Roth,
     });
-    expect(calculateCompletionPercentage(values)).toBe(16);
+    expect(calculateCompletionPercentage(values)).toBe(15);
   });
 });

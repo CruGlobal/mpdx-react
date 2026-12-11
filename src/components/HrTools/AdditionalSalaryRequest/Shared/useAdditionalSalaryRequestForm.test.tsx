@@ -32,6 +32,7 @@ import {
   getFieldConfig,
   useAdditionalSalaryRequest,
 } from './AdditionalSalaryRequestContext';
+import { defaultCompleteFormValues } from './CompleteForm.mock';
 import { useAdditionalSalaryRequestForm } from './useAdditionalSalaryRequestForm';
 
 const fieldConfig = getFieldConfig(i18n.t);
@@ -133,27 +134,7 @@ const defaultMockContextValue = {
   fieldConfig,
 } satisfies AdditionalSalaryRequestType;
 
-const defaultFormValues: CompleteFormValues = {
-  currentYearSalaryNotReceived: '0',
-  previousYearSalaryNotReceived: '0',
-  additionalSalaryWithinMax: '0',
-  adoption: '0',
-  counselingNonMedical: '0',
-  healthcareExpensesExceedingLimit: '0',
-  babysittingMinistryEvents: '0',
-  childrenMinistryTripExpenses: '0',
-  childrenCollegeEducation: '0',
-  movingExpense: '0',
-  seminary: '0',
-  housingDownPayment: '0',
-  autoPurchase: '0',
-  expensesNotApprovedWithin90Days: '0',
-  electionType403b: ElectionType403bEnum.None,
-  phoneNumber: '',
-  emailAddress: '',
-  totalAdditionalSalaryRequested: '0',
-  additionalInfo: '',
-};
+const defaultFormValues = defaultCompleteFormValues;
 
 const mutationSpy = jest.fn();
 
@@ -207,7 +188,7 @@ describe('useAdditionalSalaryRequestForm', () => {
 
   describe('fieldConfig', () => {
     it('should have all expected field configurations', () => {
-      expect(fieldConfig).toHaveLength(14);
+      expect(fieldConfig).toHaveLength(15);
 
       const fieldKeys = fieldConfig.map((f) => f.key);
       expect(fieldKeys).toContain('currentYearSalaryNotReceived');

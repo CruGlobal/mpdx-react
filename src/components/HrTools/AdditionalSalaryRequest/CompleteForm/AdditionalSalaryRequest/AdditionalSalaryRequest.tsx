@@ -32,9 +32,12 @@ export const AdditionalSalaryRequest: React.FC = () => {
   const currency = 'USD';
 
   const { pageType } = useAdditionalSalaryRequest();
-  const categories = useCompleteFormCategories();
-  const { values, errors, submitCount } =
+  const { values, initialValues, errors, submitCount } =
     useFormikContext<CompleteFormValues>();
+  // The amount the form opened with, so the line stays for the visit
+  const categories = useCompleteFormCategories(
+    initialValues.nonCollegePrivateSchool,
+  );
 
   const { total } = useSalaryCalculations({
     values,
