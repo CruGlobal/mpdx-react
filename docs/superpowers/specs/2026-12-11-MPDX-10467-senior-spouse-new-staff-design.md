@@ -28,8 +28,8 @@ spouse on it. The senior fills in the spouse's choices for them, as they do for 
   only for someone Cru has never hired.
 - When the spouse is on Delayed Payroll (chosen, or already set by HR), the form shows only the senior staff member's
   column, says the spouse is paid $0 until HR hires them, and says the senior's limit is the single limit while that
-  lasts. It tells them how to come off Delayed Payroll: email HR@cru.org; once HR updates the status, send a new Salary
-  Calculation.
+  lasts. When HR set it, the form also tells them how to come off Delayed Payroll: email HR@cru.org; once HR updates the
+  status, send a new Salary Calculation.
 - The spouse's column leaves out what doesn't apply to them yet: no MHA, no lowest-allowed salary, no current salary
   from payroll. Their 403(b) shows the rate the form uses for them, read-only.
 - The form never tells the senior to raise the new staff spouse's salary first.
@@ -65,9 +65,9 @@ Everyone else sees the form exactly as today.
    If Delayed Payroll was already chosen and the answer changes to yes, the pay choice is cleared in the same save so
    the senior picks again.
 6. When the spouse is on Delayed Payroll (chosen, or set by HR so it's the only choice), the form shows no spouse salary
-   column, says the spouse is paid $0 until HR hires them, says the senior's limit is the single limit (shows that
-   amount), and says to email HR@cru.org to come off Delayed Payroll, then send a new Salary Calculation once HR updates
-   the status.
+   column, says the spouse is paid $0 until HR hires them, and says the senior's limit is the single limit (shows that
+   amount). When HR set it, the form also says to email HR@cru.org to come off Delayed Payroll, then send a new Salary
+   Calculation once HR updates the status.
 7. When HR has already set Delayed Payroll (the only choice), the choice shows as Delayed Payroll and can't be changed.
 8. For a new staff spouse, the spouse MHA field and the spouse MHA "not eligible" note aren't shown, the spouse's
    lowest-allowed salary and current salary rows aren't shown, and the spouse's 403(b) shows read-only as the rate the
@@ -147,7 +147,7 @@ Tests: `SalaryCalculatorTestWrapper.tsx` (GqlMockedProvider; mocks `Hcm`, `Salar
 
 - not hired yet: `newStaffSpouse { fullSalary: 42000, salary: 42000, payOptions: [FULL, PARTIAL, DELAYED], payOption:
 FULL, previouslyHiredRequired: true, delayedPayroll: false }`, `spouseCalculations` with `contributing403bFraction:
-0.1`, the HCM spouse row with a different 403(b) rate (e.g. 5%) and a board-approved MHA (to prove AC8 hides it);
+0.0625` (6.25%), the HCM spouse row with a different 403(b) rate (7%) and a board-approved MHA (to prove AC8 hides it);
 - hired, raising support: `payOptions: [FULL, PARTIAL]`, `previouslyHiredRequired: false`;
 - forced Delayed: `payOptions: [DELAYED]`, `payOption: DELAYED`, `delayedPayroll: true`, `salary: 0`,
   `spouseCalculations: null`, `calculations.combinedCap: 85000`;

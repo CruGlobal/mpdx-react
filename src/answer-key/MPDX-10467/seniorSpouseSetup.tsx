@@ -45,11 +45,13 @@ export const forcedDelayed: NewStaffSpouseMock = {
   salary: 0,
 };
 
-// The spouse's HCM row: not able to use the form on their own (not hired as active staff), with an
-// HCM 403(b) rate (7%) that differs from the goal's (6.25%) and an approved MHA that must not show
+// The spouse's HCM row: not able to use the form on their own (not hired as active staff). It keeps the
+// wrapper's board-approved MHA (merged from hcmSpouseMock), which must not show, an HCM 403(b) rate (7%) that differs
+// from the goal's (6.25%), and a current salary ($31,234) that must not show for them
 export const newStaffHcmSpouse: SalaryCalculatorTestWrapperProps['hcmSpouse'] =
   {
     salaryRequestEligible: false,
+    currentSalary: { grossSalaryAmount: 31234 },
     fourOThreeB: {
       currentTaxDeferredContributionPercentage: 7,
       currentRothContributionPercentage: 0,
@@ -76,6 +78,8 @@ export const salaryRequestFor = (
         spouseCalculations: {
           contributing403bFraction: 0.0625,
           contributingTaxDeferredFraction: 0.0625,
+          minimumRequestedSalary: 20003,
+          minimumRequiredSalary: 20002,
         },
       }),
   ...salaryRequest,
@@ -101,3 +105,20 @@ export const renderStep = (
       <AutosaveForm>{step}</AutosaveForm>
     </SalaryCalculatorTestWrapper>,
   );
+
+// Every UpdateSalaryCalculation the form sent, by its attributes
+export const savedAttributes = (onCall: jest.Mock): Record<string, unknown>[] =>
+  onCall.mock.calls
+    .map(([{ operation }]) => operation)
+    .filter(
+      (operation) => operation.operationName === 'UpdateSalaryCalculation',
+    )
+    .map((operation) => operation.variables.attributes ?? {});
+
+// The senior chose Delayed Payroll: the API returns it as on Delayed Payroll, with every choice still open
+export const chosenDelayed: NewStaffSpouseMock = {
+  ...notHiredYet,
+  payOption: 'DELAYED',
+  delayedPayroll: true,
+  salary: 0,
+};

@@ -1,29 +1,46 @@
 import React from 'react';
-import { waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SalaryCalculationStep } from 'src/components/HrTools/SalaryCalculator/SalaryCalculation/SalaryCalculation';
 import { userOverMock } from 'src/components/HrTools/SalaryCalculator/SalaryCalculation/spouseCapFirstTestUtils';
 import {
+  chosenDelayed,
   forcedDelayed,
   hiredRaisingSupport,
   notHiredYet,
   renderStep,
+  savedAttributes,
 } from './seniorSpouseSetup';
 
 const step = <SalaryCalculationStep />;
 
+// The Delayed Payroll notice: the alert that says the spouse is paid $0
+const findDelayedNotice = async () =>
+  (await screen.findAllByRole('alert')).find((alert) =>
+    /\$0/.test(alert.textContent ?? ''),
+  );
+
 describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
   it('AC1: shows the spouse salary from the goal, not as a field, with a note about the MPD Coach', async () => {
-    const { findByText, queryByRole, getByText, findByLabelText } =
-      renderStep(step);
+    const { findByText, queryByRole, getByText, findByRole } = renderStep(step);
 
     expect(await findByText('$42,000.00')).toBeInTheDocument();
     expect(getByText(/MPD Coach/)).toBeInTheDocument();
     // The senior's own salary is still a field
-    expect(await findByLabelText(/^Requested salary/)).toBeInTheDocument();
+    expect(
+      await findByRole('textbox', { name: /^Requested salary/ }),
+    ).toBeInTheDocument();
     expect(
       queryByRole('textbox', { name: /Spouse requested salary/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("AC8: leaves out the spouse's lowest-allowed and current salary", async () => {
+    const { findByText, queryByText } = renderStep(step);
+
+    await findByText('$42,000.00');
+    expect(queryByText(/20,003/)).not.toBeInTheDocument();
+    expect(queryByText(/31,234/)).not.toBeInTheDocument();
   });
 
   it('AC2: offers Full, Partial and Delayed to a spouse not hired yet', async () => {
@@ -46,7 +63,15 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('AC3: saves the spouse pay choice right away', async () => {
+  it('AC3: shows the stored choice as selected', async () => {
+    const { findByRole } = renderStep(step, {
+      newStaffSpouse: { ...notHiredYet, payOption: 'PARTIAL', salary: 0 },
+    });
+
+    expect(await findByRole('radio', { name: /Partial Pay/ })).toBeChecked();
+  });
+
+  it('AC3: saves the spouse pay choice right away, without a typed spouse salary', async () => {
     const onCall = jest.fn();
     const { findByRole } = renderStep(step, {
       onCall,
@@ -60,6 +85,11 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
         attributes: { spousePayOption: 'FULL' },
       }),
     );
+    expect(
+      savedAttributes(onCall).some(
+        (attributes) => 'spouseSalary' in attributes,
+      ),
+    ).toBe(false);
   });
 
   describe('AC4: partial pay amount', () => {
@@ -67,19 +97,38 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
       newStaffSpouse: { ...notHiredYet, payOption: 'PARTIAL', salary: 0 },
     };
 
+    const typeAmount = async (amount: string) => {
+      const field = await screen.findByRole('textbox', { name: /partial/i });
+      userEvent.clear(field);
+      userEvent.type(field, amount);
+      userEvent.tab();
+      return field;
+    };
+
+    it('shows the amount field only on Partial Pay', async () => {
+      const { findByRole, queryByRole } = renderStep(step);
+
+      userEvent.click(await findByRole('radio', { name: /Partial Pay/ }));
+      expect(
+        await findByRole('textbox', { name: /partial/i }),
+      ).toBeInTheDocument();
+      userEvent.click(await findByRole('radio', { name: /Full Pay/ }));
+      await waitFor(() =>
+        expect(
+          queryByRole('textbox', { name: /partial/i }),
+        ).not.toBeInTheDocument(),
+      );
+    });
+
     it('refuses an amount under $1,200', async () => {
       const onCall = jest.fn();
-      const { findByRole, findByText } = renderStep(step, {
-        ...partial,
-        onCall,
-      });
+      renderStep(step, { ...partial, onCall });
 
-      const field = await findByRole('textbox', { name: /partial/i });
-      userEvent.clear(field);
-      userEvent.type(field, '1199.99');
-      userEvent.tab();
+      const field = await typeAmount('1199.99');
 
-      expect(await findByText(/1,200/)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(field).toHaveAttribute('aria-invalid', 'true'),
+      );
       expect(onCall).not.toHaveGraphqlOperation('UpdateSalaryCalculation', {
         attributes: { spousePartialSalary: 1199.99 },
       });
@@ -87,36 +136,38 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
 
     it('refuses an amount over the full amount', async () => {
       const onCall = jest.fn();
-      const { findByRole, findByText } = renderStep(step, {
-        ...partial,
-        onCall,
-      });
+      renderStep(step, { ...partial, onCall });
 
-      const field = await findByRole('textbox', { name: /partial/i });
-      userEvent.clear(field);
-      userEvent.type(field, '42000.01');
-      userEvent.tab();
+      const field = await typeAmount('42000.01');
 
-      expect(await findByText(/42,000/)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(field).toHaveAttribute('aria-invalid', 'true'),
+      );
       expect(onCall).not.toHaveGraphqlOperation('UpdateSalaryCalculation', {
         attributes: { spousePartialSalary: 42000.01 },
       });
     });
 
-    it('saves a valid amount, $1,200 included', async () => {
+    it.each([
+      ['1200', 1200],
+      ['42000', 42000],
+    ])('saves %s', async (typed, saved) => {
       const onCall = jest.fn();
-      const { findByRole } = renderStep(step, { ...partial, onCall });
+      renderStep(step, { ...partial, onCall });
 
-      const field = await findByRole('textbox', { name: /partial/i });
-      userEvent.clear(field);
-      userEvent.type(field, '1200');
-      userEvent.tab();
+      const field = await typeAmount(typed);
 
       await waitFor(() =>
         expect(onCall).toHaveGraphqlOperation('UpdateSalaryCalculation', {
-          attributes: { spousePartialSalary: 1200 },
+          attributes: { spousePartialSalary: saved },
         }),
       );
+      expect(field).not.toHaveAttribute('aria-invalid', 'true');
+      expect(
+        savedAttributes(onCall).some(
+          (attributes) => 'spouseSalary' in attributes,
+        ),
+      ).toBe(false);
     });
 
     it('shows the partial amount as the spouse salary', async () => {
@@ -161,7 +212,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
       const onCall = jest.fn();
       const { findByRole } = renderStep(step, {
         onCall,
-        newStaffSpouse: { ...notHiredYet, payOption: 'DELAYED', salary: 0 },
+        newStaffSpouse: chosenDelayed,
         salaryRequest: { spousePreviouslyHired: false },
       });
 
@@ -191,24 +242,48 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
     });
   });
 
-  describe('AC6 and AC7: Delayed Payroll set by HR', () => {
-    it('shows no spouse salary and explains $0, the single limit and how to come off it', async () => {
-      const { findByText, queryByText, queryByRole, getByText } = renderStep(
-        step,
-        { newStaffSpouse: forcedDelayed },
-      );
-
-      expect(await findByText(/HR@cru\.org/i)).toBeInTheDocument();
-      expect(getByText(/\$0/)).toBeInTheDocument();
-      expect(getByText(/\$85,000/)).toBeInTheDocument();
-      expect(getByText(/single/i)).toBeInTheDocument();
-      expect(getByText(/new Salary Calculation/i)).toBeInTheDocument();
-      expect(queryByText('$42,000.00')).not.toBeInTheDocument();
+  describe('AC6: Delayed Payroll', () => {
+    const expectNoSpouseColumn = () => {
       expect(
-        queryByRole('textbox', { name: /Spouse requested salary/ }),
+        screen.queryByRole('textbox', { name: /Spouse requested salary/ }),
       ).not.toBeInTheDocument();
+      expect(screen.queryByText('$42,000.00')).not.toBeInTheDocument();
+      expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+      expect(
+        screen.queryAllByRole('columnheader', { name: /Jane/ }),
+      ).toHaveLength(0);
+    };
+
+    it('set by HR: no spouse column; $0, the single limit, and how to come off it', async () => {
+      renderStep(step, { newStaffSpouse: forcedDelayed });
+
+      const notice = await findDelayedNotice();
+      expect(notice).toBeDefined();
+      expect(notice).toHaveTextContent(/single/i);
+      expect(notice).toHaveTextContent(/\$85,000/);
+      expect(notice).toHaveTextContent(/HR@cru\.org/i);
+      expect(notice).toHaveTextContent(/new Salary Calculation/i);
+      expectNoSpouseColumn();
     });
 
+    it('chosen by the senior: no spouse column; $0 and the single limit; the other choices stay open', async () => {
+      renderStep(step, { newStaffSpouse: chosenDelayed });
+
+      const notice = await findDelayedNotice();
+      expect(notice).toBeDefined();
+      expect(notice).toHaveTextContent(/single/i);
+      expect(notice).toHaveTextContent(/\$85,000/);
+      expect(notice).not.toHaveTextContent(/HR@cru\.org/i);
+      expectNoSpouseColumn();
+      expect(screen.getByRole('radio', { name: /Full Pay/ })).toBeEnabled();
+      expect(screen.getByRole('radio', { name: /Partial Pay/ })).toBeEnabled();
+      expect(
+        screen.getByRole('radio', { name: /Delayed Payroll/ }),
+      ).toBeChecked();
+    });
+  });
+
+  describe('AC7: Delayed Payroll set by HR', () => {
     it('shows Delayed Payroll as the choice and offers nothing else', async () => {
       const { findAllByText, queryByRole, queryAllByRole } = renderStep(step, {
         newStaffSpouse: forcedDelayed,
@@ -231,14 +306,12 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
       ).toBe(true);
     });
 
-    it('saves nothing on its own when HR set Delayed Payroll', async () => {
+    it('saves nothing on its own', async () => {
       const onCall = jest.fn();
-      const { findByText } = renderStep(step, {
-        onCall,
-        newStaffSpouse: forcedDelayed,
-      });
+      renderStep(step, { onCall, newStaffSpouse: forcedDelayed });
 
-      await findByText(/HR@cru\.org/i);
+      await findDelayedNotice();
+      await new Promise((resolve) => setTimeout(resolve, 500));
       expect(onCall).not.toHaveGraphqlOperation('UpdateSalaryCalculation');
     });
   });
