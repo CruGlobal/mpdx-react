@@ -176,7 +176,6 @@ describe('NewStaffSpousePay', () => {
     expect(await findByRole('radio', { name: /Full Pay/ })).toBeDisabled();
     const question = getByRole('radiogroup', { name: hiredQuestion });
     expect(within(question).getByRole('radio', { name: 'Yes' })).toBeDisabled();
-    leaveGroup(getByRole('radiogroup', { name: payQuestion }));
     expect(
       queryByText('Choose how your spouse will be paid.'),
     ).not.toBeInTheDocument();

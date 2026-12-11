@@ -92,7 +92,7 @@ const previouslyHiredUpdate = (
 const useLeft = () => {
   const [left, setLeft] = useState(false);
   const handleBlur = (event: React.FocusEvent) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
       setLeft(true);
     }
   };

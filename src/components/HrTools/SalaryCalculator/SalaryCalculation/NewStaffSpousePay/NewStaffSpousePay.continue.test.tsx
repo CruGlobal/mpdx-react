@@ -1,4 +1,4 @@
-import { act, render, waitFor, within } from '@testing-library/react';
+import { render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   Full,
@@ -6,6 +6,7 @@ import {
   TestComponent,
   answered,
   expectContinueStaysDisabled,
+  focusChoice,
   hiredQuestion,
   leaveGroup,
   notHiredYet,
@@ -124,18 +125,27 @@ describe('NewStaffSpousePay', () => {
       });
 
       it('does not mark a question while focus moves between its own choices', async () => {
-        const { findByRole, queryByText } = render(
+        const { findByRole, getByRole, queryByText } = render(
           <TestComponent
-            salaryRequest={{ ...answered, spousePreviouslyHired: null }}
+            salaryRequest={{
+              ...answered,
+              spousePreviouslyHired: null,
+              spousePayOption: null,
+            }}
           />,
         );
 
         const question = await findByRole('radiogroup', {
           name: hiredQuestion,
         });
-        act(() => within(question).getByRole('radio', { name: 'Yes' }).focus());
-        act(() => within(question).getByRole('radio', { name: 'No' }).focus());
+        focusChoice(question, 'Yes');
+        focusChoice(question, 'No');
         expect(queryByText(hiredError)).not.toBeInTheDocument();
+
+        const payGroup = getByRole('radiogroup', { name: payQuestion });
+        focusChoice(payGroup, /Full Pay/);
+        focusChoice(payGroup, /Partial Pay/);
+        expect(queryByText(payError)).not.toBeInTheDocument();
       });
 
       it('marks the unanswered hired-before question once left and clears it once answered', async () => {
@@ -178,10 +188,13 @@ describe('NewStaffSpousePay', () => {
           />,
         );
 
+        // The choices are disabled, so the senior can't tab into the question to leave it
         const question = await findByRole('radiogroup', {
           name: hiredQuestion,
         });
-        leaveGroup(question);
+        expect(
+          within(question).getByRole('radio', { name: 'Yes' }),
+        ).toBeDisabled();
         expect(queryByText(hiredError)).not.toBeInTheDocument();
         expect(question).not.toHaveAttribute('aria-describedby');
         expect(getByText(hiredQuestion)).not.toHaveClass('Mui-error');

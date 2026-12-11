@@ -1,5 +1,6 @@
 // Shared setup for the NewStaffSpousePay tests
 import { RenderResult, act, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AutosaveForm } from 'src/components/Shared/Autosave/AutosaveForm';
 import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import {
@@ -73,9 +74,16 @@ export const expectContinueStaysDisabled = async (
   ).rejects.toThrow();
 };
 
-// Focus a choice in the group, then move focus off the page, like a senior tabbing past it
+// Tab into the group, then tab past it, like a senior skipping the question
 export const leaveGroup = (group: HTMLElement) => {
-  const radio = within(group).getAllByRole('radio')[0];
-  act(() => radio.focus());
-  act(() => radio.blur());
+  for (let i = 0; i < 10 && !group.contains(document.activeElement); i++) {
+    userEvent.tab();
+  }
+  expect(group).toContainElement(document.activeElement as HTMLElement);
+  userEvent.tab();
 };
+
+// user-event 13 can't move focus between a radio group's choices with the arrow keys, so these
+// tests move it directly
+export const focusChoice = (group: HTMLElement, name: string | RegExp) =>
+  act(() => within(group).getByRole('radio', { name }).focus());
