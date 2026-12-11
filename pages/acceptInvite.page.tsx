@@ -59,15 +59,20 @@ const AcceptInvitePage = (): ReactElement => {
       : 'account_list_invites';
 
     const apiToken = session.apiToken;
-    const response = await fetchAcceptInvite({
-      apiToken,
-      url,
-      inviteType,
-      id,
-      code,
-    });
+    let response: Response | undefined;
+    try {
+      response = await fetchAcceptInvite({
+        apiToken,
+        url,
+        inviteType,
+        id,
+        code,
+      });
+    } catch {
+      response = undefined;
+    }
 
-    if (!response.ok) {
+    if (!response?.ok) {
       const inviter = url.includes('organizations')
         ? t('organization admin')
         : t('account holder');
@@ -88,13 +93,13 @@ const AcceptInvitePage = (): ReactElement => {
     });
 
     if (url.includes('organizations')) {
-      router.push(
+      router.replace(
         dashboardLink +
           'settings/integrations?selectedTab=' +
           IntegrationAccordion.Organization,
       );
     } else {
-      router.push(dashboardLink);
+      router.replace(dashboardLink);
     }
   };
 
@@ -114,6 +119,19 @@ const AcceptInvitePage = (): ReactElement => {
 
     const inviterAccountListId = router.query.accountListId || undefined;
 
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.has('inviteCode')) {
+      currentUrl.searchParams.delete('inviteCode');
+      const clean = currentUrl.pathname + currentUrl.search + currentUrl.hash;
+      // Next restores the address bar from history.state.as on Back, so it
+      // must be cleaned too.
+      window.history.replaceState(
+        { ...window.history.state, url: clean, as: clean },
+        '',
+        clean,
+      );
+    }
+
     if (accountInviteId && inviteCode && inviterAccountListId) {
       const url = `account_lists/${inviterAccountListId}/invites/${accountInviteId}/accept`;
       acceptInvite(accountInviteId, inviteCode, url);
@@ -129,7 +147,7 @@ const AcceptInvitePage = (): ReactElement => {
           variant: 'error',
         },
       );
-      router.push(dashboardLink);
+      router.replace(dashboardLink);
     }
   }, [router.query]);
 
