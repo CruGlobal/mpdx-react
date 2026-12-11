@@ -53,6 +53,14 @@ const StyledDataGrid = styled(DataGrid)({
       outline: 'none',
     },
   },
+  // A row that was just added is shown optimistically under a temporary id
+  // until its create mutation returns; clicking it before then is a no-op
+  // (see useCellEditing/isCellEditable), which otherwise looks identical to a
+  // normal editable cell and invites repeated clicking. Mark it busy instead.
+  '.GoalCalculatorGrid-pendingCell': {
+    cursor: 'progress',
+    opacity: 0.6,
+  },
 });
 
 // How many animation frames to wait for the edit input to take focus
