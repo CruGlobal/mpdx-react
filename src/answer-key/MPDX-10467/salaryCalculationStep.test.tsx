@@ -82,7 +82,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
 
     await waitFor(() =>
       expect(onCall).toHaveGraphqlOperation('UpdateSalaryCalculation', {
-        attributes: { spousePayOption: 'FULL' },
+        input: { attributes: { spousePayOption: 'FULL' } },
       }),
     );
     expect(
@@ -130,7 +130,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
         expect(field).toHaveAttribute('aria-invalid', 'true'),
       );
       expect(onCall).not.toHaveGraphqlOperation('UpdateSalaryCalculation', {
-        attributes: { spousePartialSalary: 1199.99 },
+        input: { attributes: { spousePartialSalary: 1199.99 } },
       });
     });
 
@@ -144,7 +144,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
         expect(field).toHaveAttribute('aria-invalid', 'true'),
       );
       expect(onCall).not.toHaveGraphqlOperation('UpdateSalaryCalculation', {
-        attributes: { spousePartialSalary: 42000.01 },
+        input: { attributes: { spousePartialSalary: 42000.01 } },
       });
     });
 
@@ -159,7 +159,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
 
       await waitFor(() =>
         expect(onCall).toHaveGraphqlOperation('UpdateSalaryCalculation', {
-          attributes: { spousePartialSalary: saved },
+          input: { attributes: { spousePartialSalary: saved } },
         }),
       );
       expect(field).not.toHaveAttribute('aria-invalid', 'true');
@@ -192,7 +192,7 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
 
       await waitFor(() =>
         expect(onCall).toHaveGraphqlOperation('UpdateSalaryCalculation', {
-          attributes: { spousePreviouslyHired: false },
+          input: { attributes: { spousePreviouslyHired: false } },
         }),
       );
     });
@@ -223,7 +223,9 @@ describe('MPDX-10467 Salary Calculation step with a new staff spouse', () => {
 
       await waitFor(() =>
         expect(onCall).toHaveGraphqlOperation('UpdateSalaryCalculation', {
-          attributes: { spousePreviouslyHired: true, spousePayOption: null },
+          input: {
+            attributes: { spousePreviouslyHired: true, spousePayOption: null },
+          },
         }),
       );
     });

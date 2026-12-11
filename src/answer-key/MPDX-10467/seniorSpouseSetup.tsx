@@ -113,7 +113,7 @@ export const savedAttributes = (onCall: jest.Mock): Record<string, unknown>[] =>
     .filter(
       (operation) => operation.operationName === 'UpdateSalaryCalculation',
     )
-    .map((operation) => operation.variables.attributes ?? {});
+    .map((operation) => operation.variables.input?.attributes ?? {});
 
 // The senior chose Delayed Payroll: the API returns it as on Delayed Payroll, with every choice still open
 export const chosenDelayed: NewStaffSpouseMock = {
