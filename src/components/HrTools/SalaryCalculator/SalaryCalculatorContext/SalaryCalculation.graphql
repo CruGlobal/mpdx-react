@@ -1,6 +1,7 @@
 # These are all the salary request field that will be reload when a salary request is updated
 fragment SalaryRequestFields on SalaryRequest {
   effectiveDate
+  effectivePaycheckDate
   location
   manuallySplitCap
   mhaAmount
