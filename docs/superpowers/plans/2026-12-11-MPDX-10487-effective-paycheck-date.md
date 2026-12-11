@@ -1,7 +1,7 @@
 # MPDX-10487 Show the request's own paycheck date: plan
 
 Spec: `docs/superpowers/specs/2026-12-11-MPDX-10487-effective-paycheck-date-design.md`
-Answer keys: `src/answer-key/MPDX-10487/` (commit 673b0f031)
+Answer keys: `src/answer-key/MPDX-10487/` (commit 253fc7421)
 
 **Goal:** the summary card's "Effective for Paycheck Dated" line and the section note show the paycheck date of
 the request's own pay period, even after approval drops that period from the pick list. The pick list is unchanged.
