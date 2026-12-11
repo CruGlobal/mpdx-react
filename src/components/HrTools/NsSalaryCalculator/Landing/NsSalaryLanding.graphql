@@ -1,0 +1,27 @@
+query NsSalaryLanding($accountListId: ID!) {
+  newStaffGoalCalculation(accountListId: $accountListId) {
+    id
+    spouseJoining
+  }
+  # Only what the landing shows. The calculations need the person's sent goal
+  # and raise without it, which would break the whole landing.
+  latestSalaryRequest(
+    status: [IN_PROGRESS, PENDING, APPROVED, ACTION_REQUIRED]
+  ) {
+    id
+    requestType
+    status
+    payOption
+    spousePayOption
+    submittedAt
+  }
+}
+
+mutation CreateNsSalaryCalculation {
+  createSalaryRequest(input: { requestType: NEW_STAFF }) {
+    salaryRequest {
+      id
+      ...NsSalaryRequestFields
+    }
+  }
+}

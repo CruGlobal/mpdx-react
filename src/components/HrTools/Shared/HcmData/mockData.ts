@@ -36,6 +36,7 @@ const noMhaAndNoException: HcmQuery['hcm'][number] = {
   outOfSync: false,
   salaryRequestEligible: true,
   designationSupportCalculatorEligible: false,
+  newStaffSalaryRequestEligible: false,
   staffInfo: johnDoe,
   mhaRequest: {
     currentApprovedOverallAmount: null,

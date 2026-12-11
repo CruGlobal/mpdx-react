@@ -14,5 +14,6 @@ export const enum FormEnum {
   MHA = 'MHA',
   GoalCalculator = 'GoalCalculator',
   SalaryCalc = 'SalaryCalc',
+  NsSalaryCalc = 'NsSalaryCalc',
   AdditionalSalary = 'AdditionalSalary',
 }

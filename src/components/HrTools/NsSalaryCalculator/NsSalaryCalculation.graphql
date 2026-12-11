@@ -1,0 +1,81 @@
+# Every new staff salary request field the form reads. Never add the senior-only
+# fields (calculations, spouseCalculations, splitCapRequired,
+# progressiveApprovalTier, progressiveApprovalTierReason): they run the senior
+# HCM calculator.
+fragment NsSalaryRequestFields on SalaryRequest {
+  id
+  requestType
+  status
+  effectiveDate
+  location
+  previouslyHired
+  payOption
+  partialSalary
+  spousePreviouslyHired
+  spousePayOption
+  spousePartialSalary
+  phoneNumber
+  emailAddress
+  submittedAt
+  updatedAt
+  newStaffCalculations {
+    ...NsCalculationFields
+  }
+  spouseNewStaffCalculations {
+    ...NsCalculationFields
+  }
+}
+
+# Lines 1-20 of the New Staff Salary Calculation Form
+fragment NsCalculationFields on NewStaffSalaryCalculations {
+  annualBase
+  additionalSalary
+  multiplierIncrement
+  baseSubtotal
+  geographicAdjustment
+  geographicMultiplier
+  tenureAdjustment
+  capSubtotal
+  secaFraction
+  capSeca
+  capWithSeca
+  capPercentage403b
+  maximumAllowableSalary
+  salary
+  seca
+  salaryWithSeca
+  percentage403b
+  grossSalary
+  salaryCap
+  tempSalary
+  tempSeca
+  tempWithSeca
+  tempGross
+  requestedGross
+}
+
+query NsSalaryCalculation($id: ID!) {
+  salaryRequest(id: $id) {
+    id
+    ...NsSalaryRequestFields
+  }
+}
+
+mutation UpdateNsSalaryCalculation($input: SalaryRequestUpdateMutationInput!) {
+  updateSalaryRequest(input: $input) {
+    salaryRequest {
+      id
+      ...NsSalaryRequestFields
+    }
+  }
+}
+
+mutation SubmitNsSalaryCalculation($id: ID!) {
+  submitSalaryRequest(input: { id: $id }) {
+    salaryRequest {
+      id
+      status
+      submittedAt
+    }
+  }
+}
