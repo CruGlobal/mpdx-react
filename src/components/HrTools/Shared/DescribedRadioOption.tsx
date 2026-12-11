@@ -14,6 +14,7 @@ interface DescribedRadioOptionProps {
   description?: string;
   labelVariant?: TypographyProps['variant'];
   descriptionVariant?: TypographyProps['variant'];
+  disabled?: boolean;
 }
 
 // Matches the Radio's own padding so the first label line lines up with the circle.
@@ -29,6 +30,7 @@ export const DescribedRadioOption: React.FC<DescribedRadioOptionProps> = ({
   description,
   labelVariant = 'body1',
   descriptionVariant = 'caption',
+  disabled,
 }) => {
   const labelId = useId();
   const descriptionId = useId();
@@ -36,6 +38,7 @@ export const DescribedRadioOption: React.FC<DescribedRadioOptionProps> = ({
   return (
     <FormControlLabel
       value={value}
+      disabled={disabled}
       control={
         <Radio
           inputProps={{

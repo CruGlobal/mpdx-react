@@ -96,6 +96,7 @@ export const RequestedSalaryCard: React.FC = () => {
     calculation: salaryCalculation,
     hcmUser,
     hcmSpouse,
+    newStaffSpouse,
   } = useSalaryCalculator();
   const { formatCurrency } = useFormatters();
   const { isUserSosa, blockOnCap } = useSosaBlockOverCap();
@@ -202,7 +203,8 @@ export const RequestedSalaryCard: React.FC = () => {
             Minister&apos;s Housing Allowance. It does not include either Social
             Security (SECA) or 403b. They will be added in later.{' '}
           </Trans>
-          {hcmSpouse ? (
+          {/* A new staff spouse's salary comes from their goal, so it has no lowest amount here */}
+          {hcmSpouse && !newStaffSpouse ? (
             <Trans t={t}>
               Because of IRS and Cru requirements, the lowest salary you can
               request is {{ minimumSalary }} ({{ formula }}) for{' '}
@@ -234,7 +236,9 @@ export const RequestedSalaryCard: React.FC = () => {
               </TableCell>
               {hcmSpouse && (
                 <TableCell>
-                  {renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
+                  {newStaffSpouse
+                    ? '–'
+                    : renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
                 </TableCell>
               )}
             </TableRow>
@@ -248,7 +252,9 @@ export const RequestedSalaryCard: React.FC = () => {
               <TableCell>{formatCurrency(minimumSalaryValue)}</TableCell>
               {hcmSpouse && (
                 <TableCell>
-                  {formatCurrency(spouseMinimumSalaryValue)}
+                  {newStaffSpouse
+                    ? '–'
+                    : formatCurrency(spouseMinimumSalaryValue)}
                 </TableCell>
               )}
             </TableRow>
@@ -285,12 +291,29 @@ export const RequestedSalaryCard: React.FC = () => {
               </TableCell>
               {hcmSpouse && (
                 <TableCell>
-                  <AutosaveTextField
-                    fieldName="spouseSalary"
-                    schema={schema}
-                    label={t('Spouse requested salary')}
-                    required
-                  />
+                  {newStaffSpouse ? (
+                    <>
+                      <Typography>
+                        {formatCurrency(newStaffSpouse.salary)}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="textSecondary"
+                        display="block"
+                      >
+                        {t(
+                          "Set by your spouse's New Staff goal and their pay choice below. To change the goal amount, talk with their MPD Coach.",
+                        )}
+                      </Typography>
+                    </>
+                  ) : (
+                    <AutosaveTextField
+                      fieldName="spouseSalary"
+                      schema={schema}
+                      label={t('Spouse requested salary')}
+                      required
+                    />
+                  )}
                 </TableCell>
               )}
             </TableRow>

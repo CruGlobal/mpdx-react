@@ -14,7 +14,8 @@ import { SummaryTable } from './SummaryTable';
 
 export const MhaCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
+  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
+    useSalaryCalculator();
   const { formatCurrency } = useFormatters();
 
   const calcs = calculation?.calculations;
@@ -81,7 +82,10 @@ export const MhaCard: React.FC = () => {
               <TableCell>{formatCurrency(calcs?.requestedMha)}</TableCell>
               {hasSpouse && (
                 <TableCell>
-                  {formatCurrency(spouseCalcs.requestedMha)}
+                  {/* A new staff spouse has no MHA on this request */}
+                  {newStaffSpouse
+                    ? '–'
+                    : formatCurrency(spouseCalcs.requestedMha)}
                 </TableCell>
               )}
             </TableRow>

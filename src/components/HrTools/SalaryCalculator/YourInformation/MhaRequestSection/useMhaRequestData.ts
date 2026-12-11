@@ -14,7 +14,16 @@ import { useSalaryCalculator } from '../../SalaryCalculatorContext/SalaryCalcula
 export const useMhaRequestData = () => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { calculation, hcmUser, hcmSpouse, hasSpouse } = useSalaryCalculator();
+  const {
+    calculation,
+    hcmUser,
+    hcmSpouse: includedSpouse,
+    hasSpouse: spouseIncluded,
+    newStaffSpouse,
+  } = useSalaryCalculator();
+  // A new staff spouse has no MHA on this request
+  const hasSpouse = spouseIncluded && !newStaffSpouse;
+  const hcmSpouse = hasSpouse ? includedSpouse : null;
 
   // Effective eligibility: MHI flag for Italian staff, salary MHA flag otherwise.
   const userEligible = getBoardApprovalEligibility(hcmUser);

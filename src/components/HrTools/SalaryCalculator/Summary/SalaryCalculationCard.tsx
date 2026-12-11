@@ -14,13 +14,16 @@ import { SummaryTable } from './SummaryTable';
 
 export const SalaryCalculationCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
+  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
+    useSalaryCalculator();
   const { formatCurrency, formatFraction, formatPercentage, formatDecimal } =
     useFormatters();
 
   const calcs = calculation?.calculations;
   const spouseCalcs = calculation?.spouseCalculations;
   const hasSpouse = !!hcmSpouse && !!spouseCalcs;
+  // A new staff spouse has no current elections; line 13c is their New Staff goal's rate
+  const goalRateSpouse = !!newStaffSpouse;
 
   return (
     <StepCard>
@@ -109,10 +112,12 @@ export const SalaryCalculationCard: React.FC = () => {
               </TableCell>
               {hasSpouse && (
                 <TableCell>
-                  {formatPercentage(
-                    hcmSpouse.fourOThreeB
-                      .currentTaxDeferredContributionPercentage,
-                  )}
+                  {goalRateSpouse
+                    ? '–'
+                    : formatPercentage(
+                        hcmSpouse.fourOThreeB
+                          .currentTaxDeferredContributionPercentage,
+                      )}
                 </TableCell>
               )}
             </TableRow>
@@ -128,9 +133,11 @@ export const SalaryCalculationCard: React.FC = () => {
               </TableCell>
               {hasSpouse && (
                 <TableCell>
-                  {formatPercentage(
-                    hcmSpouse.fourOThreeB.currentRothContributionPercentage,
-                  )}
+                  {goalRateSpouse
+                    ? '–'
+                    : formatPercentage(
+                        hcmSpouse.fourOThreeB.currentRothContributionPercentage,
+                      )}
                 </TableCell>
               )}
             </TableRow>

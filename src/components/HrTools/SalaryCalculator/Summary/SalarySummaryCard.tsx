@@ -6,9 +6,11 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
+import { usePayOptionText } from '../SalaryCalculation/NewStaffSpousePay/NewStaffSpousePay';
 import { useEffectiveSalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
@@ -16,7 +18,10 @@ import { orientSalaryRequest } from '../Shared/orientSalaryRequest';
 
 export const SalarySummaryCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
+  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
+    useSalaryCalculator();
+  const payOptionText = usePayOptionText();
+  const spousePayOption = newStaffSpouse?.payOption;
   const { data: effectiveData } = useEffectiveSalaryCalculationQuery();
   const effectiveCalculation = orientSalaryRequest(
     effectiveData?.salaryRequest,
@@ -97,6 +102,14 @@ export const SalarySummaryCard: React.FC = () => {
           </TableBody>
         </Table>
 
+        {newStaffSpouse?.delayedPayroll && (
+          <Typography variant="body1">
+            {t(
+              'Your spouse is on Delayed Payroll, so they are paid $0 until HR hires them. Until then, this request counts you as single.',
+            )}
+          </Typography>
+        )}
+
         {hcmSpouse && (
           <Table>
             <TableHead>
@@ -111,6 +124,15 @@ export const SalarySummaryCard: React.FC = () => {
               </TableRow>
             </TableHead>
             <TableBody>
+              {newStaffSpouse && (
+                <TableRow>
+                  <TableCell scope="row">{t('Pay')}</TableCell>
+                  {effectiveCalculation && <TableCell />}
+                  <TableCell>
+                    {spousePayOption && payOptionText[spousePayOption].label}
+                  </TableCell>
+                </TableRow>
+              )}
               <TableRow>
                 <TableCell scope="row">{t('Requested Salary')}</TableCell>
                 {effectiveCalculation && (
@@ -119,20 +141,27 @@ export const SalarySummaryCard: React.FC = () => {
                   </TableCell>
                 )}
                 <TableCell>
-                  {formatCurrency(calculation?.spouseSalary)}
+                  {formatCurrency(
+                    newStaffSpouse
+                      ? newStaffSpouse.salary
+                      : calculation?.spouseSalary,
+                  )}
                 </TableCell>
               </TableRow>
-              <TableRow>
-                <TableCell scope="row">{t('MHA')}</TableCell>
-                {effectiveCalculation && (
+              {/* A new staff spouse has no MHA on this request */}
+              {!newStaffSpouse && (
+                <TableRow>
+                  <TableCell scope="row">{t('MHA')}</TableCell>
+                  {effectiveCalculation && (
+                    <TableCell>
+                      {formatCurrency(effectiveCalculation.spouseMhaAmount)}
+                    </TableCell>
+                  )}
                   <TableCell>
-                    {formatCurrency(effectiveCalculation.spouseMhaAmount)}
+                    {formatCurrency(calculation?.spouseMhaAmount)}
                   </TableCell>
-                )}
-                <TableCell>
-                  {formatCurrency(calculation?.spouseMhaAmount)}
-                </TableCell>
-              </TableRow>
+                </TableRow>
+              )}
               <TableRow>
                 <TableCell scope="row">{t('403(b) Contribution')}</TableCell>
                 {effectiveCalculation && (
