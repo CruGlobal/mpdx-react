@@ -321,6 +321,79 @@ describe('NewStaffSpousePay', () => {
       ).toBeInTheDocument();
     });
 
+    describe('each field shows its own error', () => {
+      const hiredError = 'Answer whether Cru has hired your spouse before.';
+      const payError = 'Choose how your spouse will be paid.';
+
+      it('marks the unanswered hired-before question and clears it once answered', async () => {
+        const { findByRole, getByRole, getByText, queryByText, rerender } =
+          render(
+            <TestComponent
+              salaryRequest={{ ...answered, spousePreviouslyHired: null }}
+            />,
+          );
+
+        const question = await findByRole('radiogroup', {
+          name: hiredQuestion,
+        });
+        expect(getByText(hiredError)).toBeInTheDocument();
+        expect(question).toHaveAccessibleDescription(hiredError);
+        expect(getByText(hiredQuestion)).toHaveClass('Mui-error');
+
+        rerender(<TestComponent />);
+        await waitFor(() =>
+          expect(
+            within(getByRole('radiogroup', { name: hiredQuestion })).getByRole(
+              'radio',
+              { name: 'No' },
+            ),
+          ).toBeChecked(),
+        );
+        expect(queryByText(hiredError)).not.toBeInTheDocument();
+        expect(
+          getByRole('radiogroup', { name: hiredQuestion }),
+        ).not.toHaveAttribute('aria-describedby');
+        expect(getByText(hiredQuestion)).not.toHaveClass('Mui-error');
+      });
+
+      it('does not mark the unanswered hired-before question in view mode', async () => {
+        const { findByRole, getByText, queryByText } = render(
+          <TestComponent
+            editing={false}
+            salaryRequest={{ ...answered, spousePreviouslyHired: null }}
+          />,
+        );
+
+        const question = await findByRole('radiogroup', {
+          name: hiredQuestion,
+        });
+        expect(queryByText(hiredError)).not.toBeInTheDocument();
+        expect(question).not.toHaveAttribute('aria-describedby');
+        expect(getByText(hiredQuestion)).not.toHaveClass('Mui-error');
+      });
+
+      it('describes the pay question by its error until a choice is in', async () => {
+        const { findByRole, getByRole, queryByText, rerender } = render(
+          <TestComponent
+            salaryRequest={{ ...answered, spousePayOption: null }}
+          />,
+        );
+
+        expect(
+          await findByRole('radiogroup', { name: payQuestion }),
+        ).toHaveAccessibleDescription(payError);
+
+        rerender(<TestComponent />);
+        await waitFor(() =>
+          expect(getByRole('radio', { name: /Full Pay/ })).toBeChecked(),
+        );
+        expect(queryByText(payError)).not.toBeInTheDocument();
+        expect(
+          getByRole('radiogroup', { name: payQuestion }),
+        ).not.toHaveAttribute('aria-describedby');
+      });
+    });
+
     it('stays enabled for an ordinary couple', async () => {
       const { findByRole } = render(
         <TestComponent
