@@ -226,15 +226,20 @@ describe('beforeSendSource', () => {
     it('leaves address fields that are null, numbers or missing alone', () => {
       const events: RumEvent[] = [
         { type: 'view' },
+        { type: 'view', view: {} },
         { type: 'view', view: { url: null, referrer: 42 } },
+        { type: 'action', view: { url: 'https://mpdx.org/' } },
         { type: 'resource', resource: { url: 7 } },
+        { type: 'resource', view: { url: 'https://mpdx.org/' }, resource: {} },
         { type: 'error', error: { message: 'Boom', resource: { url: null } } },
+        { type: 'error', error: { message: 'Boom', resource: {} } },
       ];
 
       events.forEach((event) => {
         const before = JSON.parse(JSON.stringify(event));
         expect(beforeSend(event)).toBe(true);
-        expect(event).toEqual(before);
+        // Strict, so a missing field does not come back as an undefined key
+        expect(event).toStrictEqual(before);
       });
     });
   });
