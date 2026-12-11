@@ -24,12 +24,31 @@ const dataDogConfig = {
   allowedTracingUrls: [process.env.API_URL],
 };
 
+// Matches an invite code value after its key, raw or URL-encoded any number of
+// times. The source runs in the browser as written, with no compile step, and
+// older Safari can't parse lookbehind, so don't use it.
+const inviteCodePattern =
+  /(inviteCode(?:=|%(?:25)*3D))[^&#]*?(?=[&#]|%(?:25)*2[36]|$)/gi;
+
 // beforeSend has to reach the browser as source text because JSON.stringify
 // drops functions. Only the patterns cross over, as data — a call to any
 // imported helper would compile to a module lookup that doesn't exist here.
 // Avoiding modern JS features like const, arrow functions, and optional chaining
 // because this script can't be compiled.
 export const beforeSendSource = `function (event, context) {
+  var inviteCodePattern = new RegExp(${JSON.stringify(
+    inviteCodePattern.source,
+  )}, 'gi');
+  var scrub = function (parent, key) {
+    if (parent && typeof parent[key] === 'string') {
+      parent[key] = parent[key].replace(inviteCodePattern, '$1[REDACTED]');
+    }
+  };
+  scrub(event.view, 'url');
+  scrub(event.view, 'referrer');
+  scrub(event.resource, 'url');
+  scrub(event.error && event.error.resource, 'url');
+
   if (event.type !== 'error') {
     return true;
   }
