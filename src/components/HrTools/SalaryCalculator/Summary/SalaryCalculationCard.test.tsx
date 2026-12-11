@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render, waitFor, within } from '@testing-library/react';
 import { DeepPartial } from 'ts-essentials';
 import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import { SalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
@@ -101,6 +101,25 @@ describe('SalaryCalculationCard', () => {
 
     // 8 rows with 2 cells each and 1 row (row 13) with one cell
     expect(getAllByRole('cell').length).toBe(17);
+  });
+
+  it("shows a new staff spouse's line 10 as their pay choice salary, which the request does not hold until submit", async () => {
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        salaryRequestMock={{
+          ...defaultSalaryMock,
+          spouseSalary: null,
+          newStaffSpouse,
+        }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    const row = getByRole('row', { name: /10\. Requested Salary/ });
+    const [, userCell, spouseCell] = within(row).getAllByRole('cell');
+    expect(userCell).toHaveTextContent('$10,000.00');
+    expect(spouseCell).toHaveTextContent('$42,000.00');
   });
 
   it("shows a new staff spouse's 403(b) as their goal's rate, not their HCM elections", async () => {

@@ -10,6 +10,7 @@ import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { usePayOptionText } from '../SalaryCalculation/NewStaffSpousePay/NewStaffSpousePay';
 import { EffectiveSalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
+import { requestedSpouseSalary } from '../Shared/requestedSpouseSalary';
 
 interface SpouseSalarySummaryTableProps {
   /** The spouse's side of the approved salary request, already oriented to the user */
@@ -57,11 +58,7 @@ export const SpouseSalarySummaryTable: React.FC<
             </TableCell>
           )}
           <TableCell>
-            {formatCurrency(
-              newStaffSpouse
-                ? newStaffSpouse.salary
-                : calculation?.spouseSalary,
-            )}
+            {formatCurrency(requestedSpouseSalary(calculation, newStaffSpouse))}
           </TableCell>
         </TableRow>
         {/* A new staff spouse has no MHA on this request */}

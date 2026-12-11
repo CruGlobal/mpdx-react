@@ -25,6 +25,7 @@ import { progressiveApprovalsLink } from '../../../AdditionalSalaryRequest/Share
 import { YtdAsrTooltip } from '../../../Shared/YtdAsrTooltip';
 import { useSalaryCalculator } from '../../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../../Shared/StepCard';
+import { requestedSpouseSalary } from '../../Shared/requestedSpouseSalary';
 import { StyledCardHeader } from '../StyledCardHeader';
 import { useCaps } from '../useCaps';
 import { CardTitle } from './CardTitle';
@@ -62,7 +63,8 @@ const SummaryTable = styled(Table)(({ theme }) => ({
 export const RequestSummaryCard: React.FC = () => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { calculation, hcmUser, hcmSpouse } = useSalaryCalculator();
+  const { calculation, hcmUser, hcmSpouse, newStaffSpouse } =
+    useSalaryCalculator();
   const progressiveApprovalTier = calculation?.progressiveApprovalTier;
   const reason = calculation?.progressiveApprovalTierReason;
   const approvalRequired =
@@ -79,6 +81,7 @@ export const RequestSummaryCard: React.FC = () => {
   const calcs = calculation?.calculations;
   const spouseCalcs = calculation?.spouseCalculations;
   const hasSpouse = !!hcmSpouse && !!spouseCalcs;
+  const spouseSalary = requestedSpouseSalary(calculation, newStaffSpouse);
 
   const secaNote = hcmUser
     ? getSecaNote(
@@ -102,8 +105,7 @@ export const RequestSummaryCard: React.FC = () => {
     : null;
 
   const combinedSalary =
-    (calculation?.salary ?? 0) +
-    (hasSpouse ? (calculation?.spouseSalary ?? 0) : 0);
+    (calculation?.salary ?? 0) + (hasSpouse ? (spouseSalary ?? 0) : 0);
   const combinedSeca =
     (calcs?.requestedSeca ?? 0) + (spouseCalcs?.requestedSeca ?? 0);
   const combined403b =
@@ -264,9 +266,7 @@ export const RequestSummaryCard: React.FC = () => {
                 </TableCell>
                 <TableCell>{formatCurrency(calculation?.salary)}</TableCell>
                 {hasSpouse && (
-                  <TableCell>
-                    {formatCurrency(calculation?.spouseSalary)}
-                  </TableCell>
+                  <TableCell>{formatCurrency(spouseSalary)}</TableCell>
                 )}
               </TableRow>
 
