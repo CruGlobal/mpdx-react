@@ -154,10 +154,11 @@ describe('NsLinesTable', () => {
   });
 
   it("uses each person's own 403(b) rate on line 19", async () => {
-    const { findByText, getByRole } = renderStep(<NsPayStep />, {
+    const { findByText, getAllByRole } = renderStep(<NsPayStep />, {
       household: 'joining',
       request: {
         payOption: SalaryRequestPayOption.Partial,
+        spousePayOption: SalaryRequestPayOption.Partial,
         spouseNewStaffCalculations: {
           ...jordanCalculations,
           capPercentage403b: 0.07,
@@ -166,7 +167,11 @@ describe('NsLinesTable', () => {
     });
     await findByText('HCM loaded');
 
-    expect(amounts(getByRole('row', { name: /^19 / }))).toEqual(['7%', '10%']);
+    // Each person's partial lines sit under their own pay choice
+    expect(getAllByRole('row', { name: /^19 / }).map(amounts)).toEqual([
+      ['7%'],
+      ['10%'],
+    ]);
   });
 
   describe('layout', () => {
@@ -204,24 +209,25 @@ describe('NsLinesTable', () => {
       });
     });
 
-    it('stacks the partial inputs on phones and puts them side by side from sm', async () => {
+    it("puts each partial input in its own person's section", async () => {
       const { findByText, getByRole } = renderStep(<NsPayStep />, {
         household: 'joining',
-        request: { payOption: SalaryRequestPayOption.Partial },
+        request: {
+          payOption: SalaryRequestPayOption.Partial,
+          spousePayOption: SalaryRequestPayOption.Partial,
+        },
       });
       await findByText('HCM loaded');
 
-      const input = getByRole('spinbutton', {
+      const avery = getByRole('spinbutton', {
         name: "Avery's partial salary (line 16)",
       });
-      expect(
-        getByRole('spinbutton', { name: "Jordan's partial salary (line 16)" }),
-      ).toBeInTheDocument();
-      const stack = input.closest('.MuiStack-root') as HTMLElement;
-      expect(getStyleAtWidth(stack, 'flex-direction', phoneWidth)).toBe(
-        'column',
-      );
-      expect(getStyleAtWidth(stack, 'flex-direction', 600)).toBe('row');
+      const jordan = getByRole('spinbutton', {
+        name: "Jordan's partial salary (line 16)",
+      });
+      expect(avery.closest('section')).not.toBe(jordan.closest('section'));
+      expect(avery.closest('section')).toHaveAccessibleName('Avery');
+      expect(jordan.closest('section')).toHaveAccessibleName('Jordan');
     });
   });
 });

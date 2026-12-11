@@ -6,6 +6,7 @@ import { GetUserQuery } from 'src/components/User/GetUser.generated';
 import {
   SalaryRequest,
   SalaryRequestFormType,
+  SalaryRequestPayOption,
   SalaryRequestStatusEnum,
 } from 'src/graphql/types.generated';
 import { NsSalaryLanding } from './NsSalaryLanding';
@@ -119,4 +120,37 @@ describe('NsSalaryLanding', () => {
       expect(queryByText(SENIOR_SPOUSE_MESSAGE)).not.toBeInTheDocument();
     },
   );
+
+  describe('a sent request', () => {
+    const sentRequest = (spousePayOption: SalaryRequestPayOption | null) => ({
+      id: 'ns-request-1',
+      requestType: SalaryRequestFormType.NewStaff,
+      status: SalaryRequestStatusEnum.Pending,
+      payOption: SalaryRequestPayOption.Full,
+      spousePayOption,
+      submittedAt: '2026-12-09T16:00:00Z',
+    });
+
+    it("shows a joining spouse's own pay choice", async () => {
+      const { findByText, getByText } = render(
+        <TestComponent
+          spouseJoining
+          latestSalaryRequest={sentRequest(SalaryRequestPayOption.Delayed)}
+        />,
+      );
+
+      expect(await findByText('Spouse pay choice')).toBeInTheDocument();
+      expect(getByText('Full Pay')).toBeInTheDocument();
+      expect(getByText('Delayed Payroll')).toBeInTheDocument();
+    });
+
+    it('shows no spouse pay choice for a single person', async () => {
+      const { findByText, queryByText } = render(
+        <TestComponent latestSalaryRequest={sentRequest(null)} />,
+      );
+
+      expect(await findByText('Full Pay')).toBeInTheDocument();
+      expect(queryByText('Spouse pay choice')).not.toBeInTheDocument();
+    });
+  });
 });

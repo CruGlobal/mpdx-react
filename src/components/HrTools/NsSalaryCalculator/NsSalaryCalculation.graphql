@@ -11,6 +11,8 @@ fragment NsSalaryRequestFields on SalaryRequest {
   previouslyHired
   payOption
   partialSalary
+  spousePreviouslyHired
+  spousePayOption
   spousePartialSalary
   phoneNumber
   emailAddress

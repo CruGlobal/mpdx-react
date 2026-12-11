@@ -114,6 +114,10 @@ export const NsSalaryCalculatorTestWrapper: React.FC<
     previouslyHired: false,
     payOption: SalaryRequestPayOption.Full,
     partialSalary: null,
+    // A joining spouse answers for themselves; nobody else has spouse answers
+    spousePreviouslyHired: household === 'joining' ? false : null,
+    spousePayOption:
+      household === 'joining' ? SalaryRequestPayOption.Full : null,
     spousePartialSalary: null,
     phoneNumber: '555-0101',
     emailAddress: 'avery.lee@example.com',

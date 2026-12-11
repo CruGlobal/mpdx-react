@@ -49,6 +49,8 @@ type PayRequest = NonNullable<Parameters<typeof isPayComplete>[0]>;
 const request = (overrides: Partial<PayRequest> = {}): PayRequest => ({
   previouslyHired: false,
   payOption: Full,
+  spousePreviouslyHired: null,
+  spousePayOption: null,
   effectiveDate: '2027-01-01',
   newStaffCalculations: calculations(),
   spouseNewStaffCalculations: null,
@@ -62,6 +64,10 @@ const partialRequest = (
   request({
     payOption: Partial,
     newStaffCalculations: calculations({ tempSalary }),
+    ...(spouseTempSalary !== undefined && {
+      spousePreviouslyHired: false,
+      spousePayOption: Partial,
+    }),
     spouseNewStaffCalculations:
       spouseTempSalary === undefined
         ? null
@@ -77,6 +83,11 @@ const zeroRequest = (
     payOption,
     effectiveDate: payOption === Delayed ? null : '2027-01-01',
     newStaffCalculations: calculations({ salary }),
+    // A joining spouse makes the same choice here
+    ...(spouseSalary !== undefined && {
+      spousePreviouslyHired: false,
+      spousePayOption: payOption,
+    }),
     spouseNewStaffCalculations:
       spouseSalary === undefined
         ? null
@@ -111,24 +122,30 @@ describe('payRules', () => {
 
   describe('needsEffectiveDate', () => {
     it.each([Full, Partial, null, undefined])('is true for %s', (payOption) => {
-      expect(needsEffectiveDate(payOption)).toBe(true);
+      expect(needsEffectiveDate(request({ payOption }))).toBe(true);
     });
 
     it('is false for Delayed Payroll', () => {
-      expect(needsEffectiveDate(Delayed)).toBe(false);
+      expect(needsEffectiveDate(request({ payOption: Delayed }))).toBe(false);
+    });
+
+    it('is true with no request', () => {
+      expect(needsEffectiveDate(null)).toBe(true);
     });
   });
 
   describe('isInfoComplete', () => {
+    it.each([null, undefined])('is false for %p', (value) => {
+      expect(isInfoComplete(value)).toBe(false);
+    });
+
     it.each([
       [null, false],
       [undefined, false],
-      [{ previouslyHired: null }, false],
-      [{ previouslyHired: undefined }, false],
-      [{ previouslyHired: false }, true],
-      [{ previouslyHired: true }, true],
-    ])('for %p is %p', (value, expected) => {
-      expect(isInfoComplete(value)).toBe(expected);
+      [false, true],
+      [true, true],
+    ])('for previously hired %p is %p', (previouslyHired, expected) => {
+      expect(isInfoComplete(request({ previouslyHired }))).toBe(expected);
     });
   });
 
