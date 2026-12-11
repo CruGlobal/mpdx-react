@@ -85,6 +85,17 @@ const getNewRowLabel = (
     ? t('New Income')
     : t('New Expense');
 
+// The optimistic row created by addExpense carries this id until its create
+// mutation returns and swaps in the real one. isLineItemEditable rejects
+// edits on it in the meantime (an edit started now would be lost or saved
+// under the wrong id), but the cell otherwise looks like any other editable
+// cell, so clicking it just does nothing. Flag it so it can look busy instead.
+const isPendingRow = (id: GridCellParams['id']): boolean =>
+  String(id).startsWith('temp-');
+
+const pendingCellClassName = (params: GridCellParams): string =>
+  isPendingRow(params.id) ? 'GoalCalculatorGrid-pendingCell' : '';
+
 const isLineItemEditable =
   (isReadOnly: boolean) =>
   (params: GridCellParams): boolean => {
@@ -98,7 +109,7 @@ const isLineItemEditable =
     }
     // The placeholder row's id changes when its save comes back, so
     // an edit started on it would be lost or saved under the wrong id
-    if (String(params.id).startsWith('temp-')) {
+    if (isPendingRow(params.id)) {
       return false;
     }
     if (params.field === 'label' && !params.row.canDelete) {
@@ -548,6 +559,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       minWidth: isPhone ? 0 : 200,
       editable: true,
       renderCell: renderLabelCell,
+      cellClassName: pendingCellClassName,
     },
     {
       field: 'amount',
@@ -559,6 +571,7 @@ export const GoalCalculatorGrid: React.FC<GoalCalculatorGridProps> = ({
       align: 'center',
       headerAlign: 'center',
       renderCell: renderAmountCell,
+      cellClassName: pendingCellClassName,
     },
     // Read-only goals have no row actions, so omit the actions column entirely
     ...(isReadOnly
