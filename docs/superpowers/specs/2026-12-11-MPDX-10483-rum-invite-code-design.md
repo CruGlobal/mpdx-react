@@ -61,8 +61,10 @@ the web app's half.
   back to" part until sign-in finishes. Only Datadog's copy is cleaned.
 - The browser's own history list, which still holds the full link the person
   opened.
-- Old-style invite links (`/account_lists/.../accept_invite/...`). Invite emails
-  no longer use them, and Datadog holds none in the last 15 days.
+- Old-style invite links (`/account_lists/.../accept_invite/...` and
+  `/organizations/.../accept_invite/...`), which carry the code under another
+  name. Invite emails no longer use them, and Datadog holds none in the last 15
+  days, either as a page or inside a sign-in page's address.
 - Removing codes Datadog already holds. They age out with Datadog's retention.
 - Server logs and the invite API.
 
