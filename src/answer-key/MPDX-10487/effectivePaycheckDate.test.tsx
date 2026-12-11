@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, waitFor, within } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Settings } from 'luxon';
 import { EffectiveDateStep } from 'src/components/HrTools/SalaryCalculator/EffectiveDateStep/EffectiveDateStep';
 import { ReceiptStep } from 'src/components/HrTools/SalaryCalculator/Receipt/Receipt';
 import {
@@ -26,43 +27,60 @@ const approvedProps: SalaryCalculatorTestWrapperProps = {
   payrollDates: [{ startDate: '2026-12-16', regularProcessDate: '2026-12-31' }],
 };
 
-const paycheckRow = (getByText: ReturnType<typeof render>['getByText']) =>
-  getByText('Effective for Paycheck Dated').closest('tr');
+// A request not yet approved: its period is still in the pick list, and the
+// API's date differs so the test can tell which one is shown.
+const pickableProps: SalaryCalculatorTestWrapperProps = {
+  salaryRequestMock: {
+    status: SalaryRequestStatusEnum.InProgress,
+    effectiveDate: '2026-12-01',
+    ...paycheckDate('2026-12-20'),
+  },
+  payrollDates: [{ startDate: '2026-12-01', regularProcessDate: '2026-12-15' }],
+};
 
 // The after-submit page shows the summary cards once the person asks to view the copy
-const renderReceipt = (props: SalaryCalculatorTestWrapperProps) => {
+const renderReceipt = async (props: SalaryCalculatorTestWrapperProps) => {
   const result = render(
     <SalaryCalculatorTestWrapper {...props}>
       <ReceiptStep />
     </SalaryCalculatorTestWrapper>,
   );
-  result
-    .findByRole('button', { name: /View or print a copy/ })
-    .then((button) => userEvent.click(button));
+  userEvent.click(
+    await result.findByRole('button', { name: /View or print a copy/ }),
+  );
   return result;
 };
 
-describe('MPDX-10487 paycheck date of the request’s own period', () => {
-  it('AC1: the after-submit page shows the paycheck date of an approved request', async () => {
-    const { findByText, getByText } = renderReceipt(approvedProps);
+const paycheckRowName = /Effective for Paycheck Dated/;
 
-    await findByText('Effective for Paycheck Dated');
-    await waitFor(() =>
-      expect(paycheckRow(getByText)).toHaveTextContent('12/15/2026'),
-    );
+describe('MPDX-10487 paycheck date of the request’s own period', () => {
+  const defaultZone = Settings.defaultZone;
+
+  beforeEach(() => {
+    // Tests run in UTC; staff are in US zones, where a date read as UTC midnight shows the day before
+    Settings.defaultZone = 'America/New_York';
+  });
+
+  afterEach(() => {
+    Settings.defaultZone = defaultZone;
+  });
+
+  it('AC1: the after-submit page shows the paycheck date of an approved request', async () => {
+    const { findByRole } = await renderReceipt(approvedProps);
+
+    const row = await findByRole('row', { name: paycheckRowName });
+    await waitFor(() => expect(row).toHaveTextContent('12/15/2026'));
   });
 
   it('AC2: a reopened approved request shows the paycheck date on the summary', async () => {
-    const { findByText, getByText } = render(
+    const { findByRole } = render(
       <SalaryCalculatorTestWrapper {...approvedProps} editing={false}>
         <SummaryStep />
       </SalaryCalculatorTestWrapper>,
     );
 
-    await findByText('Effective for Paycheck Dated');
-    await waitFor(() =>
-      expect(paycheckRow(getByText)).toHaveTextContent('12/15/2026'),
-    );
+    const row = await findByRole('row', { name: paycheckRowName });
+    await waitFor(() => expect(row).toHaveTextContent('12/15/2026'));
   });
 
   it('AC3: a reopened approved request shows the paycheck date in the section note', async () => {
@@ -77,23 +95,26 @@ describe('MPDX-10487 paycheck date of the request’s own period', () => {
     );
   });
 
-  it('AC4: the pick list date wins while the period can still be picked', async () => {
-    const { findByText, getByText } = renderReceipt({
-      salaryRequestMock: {
-        status: SalaryRequestStatusEnum.InProgress,
-        effectiveDate: '2026-12-01',
-        ...paycheckDate('2026-12-20'),
-      },
-      payrollDates: [
-        { startDate: '2026-12-01', regularProcessDate: '2026-12-15' },
-      ],
+  describe('AC4: the pick list date wins while the period can still be picked', () => {
+    it('on the summary line', async () => {
+      const { findByRole } = await renderReceipt(pickableProps);
+
+      const row = await findByRole('row', { name: paycheckRowName });
+      await waitFor(() => expect(row).toHaveTextContent('12/15/2026'));
+      expect(row).not.toHaveTextContent('12/20/2026');
     });
 
-    await findByText('Effective for Paycheck Dated');
-    await waitFor(() =>
-      expect(paycheckRow(getByText)).toHaveTextContent('12/15/2026'),
-    );
-    expect(paycheckRow(getByText)).not.toHaveTextContent('12/20/2026');
+    it('in the section note', async () => {
+      const { findByRole } = render(
+        <SalaryCalculatorTestWrapper {...pickableProps}>
+          <EffectiveDateNote />
+        </SalaryCalculatorTestWrapper>,
+      );
+
+      expect(await findByRole('note')).toHaveTextContent(
+        'Values shown reflect the paycheck dated 12/15/2026.',
+      );
+    });
   });
 
   describe('AC5: no paycheck date anywhere', () => {
@@ -107,11 +128,11 @@ describe('MPDX-10487 paycheck date of the request’s own period', () => {
     };
 
     it('leaves the summary line blank', async () => {
-      const { findByText } = renderReceipt(emptyProps);
+      const { findByRole } = await renderReceipt(emptyProps);
 
-      const label = await findByText('Effective for Paycheck Dated');
-      const cells = within(label.closest('tr')!).getAllByRole('cell');
-      expect(cells[cells.length - 1]).toHaveTextContent(/^$/);
+      expect(
+        await findByRole('row', { name: paycheckRowName }),
+      ).toHaveTextContent(/^Effective for Paycheck Dated$/);
     });
 
     it('shows no section note', async () => {
@@ -137,7 +158,10 @@ describe('MPDX-10487 paycheck date of the request’s own period', () => {
 
     userEvent.click(await findByRole('combobox', { name: 'Effective date' }));
 
-    await waitFor(() => expect(getAllByRole('option')).toHaveLength(1));
-    expect(getAllByRole('option')[0]).toHaveTextContent('Dec 31, 2026');
+    await waitFor(() =>
+      expect(
+        getAllByRole('option').map((option) => option.textContent),
+      ).toEqual(['Dec 31, 2026']),
+    );
   });
 });
