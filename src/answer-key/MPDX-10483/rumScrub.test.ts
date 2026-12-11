@@ -51,6 +51,8 @@ const addresses: Array<[string, string]> = [
 const unchangedAddresses = [
   'https://mpdx.org/accountLists/al-1?redirect=x',
   'https://mpdx.org/acceptInvite?accountListId=al-1&accountInviteId=inv-1',
+  // A look-alike setting that is not an invite code
+  'https://mpdx.org/api/auth/callback/okta?code=abc123&state=s1',
 ];
 
 const pageWithCode =
@@ -116,6 +118,23 @@ describe('MPDX-10483 invite codes in Datadog RUM', () => {
     expect(event.view.url).toContain('accountInviteId%3Dinv-1');
   });
 
+  it('AC1, AC3: every code in one address is hidden, not just the first', () => {
+    // A Google Analytics hit carries the page address and the address before it
+    const hit =
+      'https://www.google-analytics.com/g/collect?dl=https%3A%2F%2Fmpdx.org%2FacceptInvite%3FinviteCode%3Dsecret-code-1%26orgId%3Dorg-1&dr=https%3A%2F%2Fmpdx.org%2Flogin%3Fredirect%3D%252FacceptInvite%253FinviteCode%253Dsecret-code-2&dt=x';
+    const event: RumEvent = {
+      type: 'resource',
+      view: { url: `${pageWithCode}&inviteCode=secret-code-2`, referrer: '' },
+      resource: { url: hit },
+    };
+
+    expect(beforeSend(event)).toBe(true);
+    expect(event.resource.url).toBe(
+      'https://www.google-analytics.com/g/collect?dl=https%3A%2F%2Fmpdx.org%2FacceptInvite%3FinviteCode%3D[REDACTED]%26orgId%3Dorg-1&dr=https%3A%2F%2Fmpdx.org%2Flogin%3Fredirect%3D%252FacceptInvite%253FinviteCode%253D[REDACTED]&dt=x',
+    );
+    expect(event.view.url).toBe(`${pageRedacted}&inviteCode=[REDACTED]`);
+  });
+
   describe('AC5: addresses with no code are unchanged', () => {
     it.each(unchangedAddresses)('%s', (address) => {
       const event: RumEvent = {
@@ -134,7 +153,7 @@ describe('MPDX-10483 invite codes in Datadog RUM', () => {
   });
 
   describe('every event type gets the scrub', () => {
-    it.each(['action', 'long_task'])('%s events', (type) => {
+    it.each(['action', 'long_task', 'vital'])('%s events', (type) => {
       const event: RumEvent = { type, view: { url: pageWithCode } };
 
       expect(beforeSend(event)).toBe(true);

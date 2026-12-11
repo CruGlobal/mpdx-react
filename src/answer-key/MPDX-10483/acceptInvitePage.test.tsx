@@ -164,6 +164,12 @@ describe('MPDX-10483 accept-invite page', () => {
 
     settle({ ok: true, json: async () => ({}) });
 
+    await waitFor(() =>
+      expect(mockEnqueue).toHaveBeenCalledWith(
+        'Accepted invite successfully.',
+        { variant: 'success' },
+      ),
+    );
     await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     expect(replace.mock.calls[0][0]).toBe(orgSettingsLink);
     expect(push).not.toHaveBeenCalled();
@@ -221,6 +227,61 @@ describe('MPDX-10483 accept-invite page', () => {
     expect(window.location.href).not.toContain('inviteCode');
     const clean = currentAddress();
     expect(window.history.state).toEqual({ ...seed, url: clean, as: clean });
+  });
+
+  it('AC7: a code at the start of the address leaves the rest of the address whole', async () => {
+    const seed = seedAddress(
+      '/acceptInvite?inviteCode=secret-code-1&orgId=org-1&orgInviteId=inv-1',
+    );
+    holdFetch();
+
+    renderPage({ orgId: 'org-1', orgInviteId: 'inv-1', inviteCode: code });
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+
+    const clean = '/acceptInvite?orgId=org-1&orgInviteId=inv-1';
+    expect(window.location.pathname).toBe('/acceptInvite');
+    expect(window.location.search).toBe('?orgId=org-1&orgInviteId=inv-1');
+    expect(window.history.state).toEqual({ ...seed, url: clean, as: clean });
+    expect(sentCode(0)).toBe(code);
+  });
+
+  it('AC10: reloading after the code is gone does not try the invite again', async () => {
+    seedAddress(
+      '/acceptInvite?accountListId=al-1&accountInviteId=inv-1&inviteCode=secret-code-1',
+    );
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({}),
+    });
+
+    const first = renderPage({
+      accountListId: 'al-1',
+      accountInviteId: 'inv-1',
+      inviteCode: code,
+    });
+    await waitFor(() =>
+      expect(mockEnqueue).toHaveBeenCalledWith(
+        'Unable to accept invite. Try asking the account holder to resend the invite.',
+        { variant: 'error' },
+      ),
+    );
+    first.unmount();
+    mockEnqueue.mockClear();
+
+    // A reload loads the cleaned address, so the query has no code
+    renderPage({ accountListId: 'al-1', accountInviteId: 'inv-1' });
+
+    await waitFor(() =>
+      expect(mockEnqueue).toHaveBeenCalledWith(
+        'Invalid invite URL. Try asking the inviter to resend the invite.',
+        { variant: 'error' },
+      ),
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    expect(replace.mock.calls[0][0]).toBe(dashboardLink);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(window.location.href).not.toContain(code);
   });
 
   it('leaves history alone when the address has no code', async () => {
