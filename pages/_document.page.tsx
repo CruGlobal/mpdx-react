@@ -25,8 +25,8 @@ const dataDogConfig = {
 };
 
 // Matches an invite code value after its key, raw or URL-encoded any number of
-// times. Only the source crosses into beforeSendSource, so it must not rely on
-// lookbehind.
+// times. The source runs in the browser as written, with no compile step, and
+// older Safari can't parse lookbehind, so don't use it.
 const inviteCodePattern =
   /(inviteCode(?:=|%(?:25)*3D))[^&#]*?(?=[&#]|%(?:25)*2[36]|$)/gi;
 
@@ -39,21 +39,15 @@ export const beforeSendSource = `function (event, context) {
   var inviteCodePattern = new RegExp(${JSON.stringify(
     inviteCodePattern.source,
   )}, 'gi');
-  var scrub = function (value) {
-    return typeof value === 'string'
-      ? value.replace(inviteCodePattern, '$1[REDACTED]')
-      : value;
+  var scrub = function (parent, key) {
+    if (parent && typeof parent[key] === 'string') {
+      parent[key] = parent[key].replace(inviteCodePattern, '$1[REDACTED]');
+    }
   };
-  if (event.view) {
-    event.view.url = scrub(event.view.url);
-    event.view.referrer = scrub(event.view.referrer);
-  }
-  if (event.resource) {
-    event.resource.url = scrub(event.resource.url);
-  }
-  if (event.error && event.error.resource) {
-    event.error.resource.url = scrub(event.error.resource.url);
-  }
+  scrub(event.view, 'url');
+  scrub(event.view, 'referrer');
+  scrub(event.resource, 'url');
+  scrub(event.error && event.error.resource, 'url');
 
   if (event.type !== 'error') {
     return true;
