@@ -40,6 +40,7 @@ query LoadCoachingDetail($coachingAccountListId: ID!) {
     monthlyGoal
     balance
     savingsFundBalance
+    conferenceSavingsFundBalance
     activeMpdStartAt
     activeMpdFinishAt
     activeMpdMonthlyGoal
@@ -79,6 +80,7 @@ query LoadAccountListCoachingDetail($accountListId: ID!) {
     monthlyGoal
     balance
     savingsFundBalance
+    conferenceSavingsFundBalance
     activeMpdStartAt
     activeMpdFinishAt
     activeMpdMonthlyGoal

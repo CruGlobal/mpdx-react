@@ -37,6 +37,7 @@ export const CoachingRow: React.FC<Props> = ({
     name,
     balance,
     savingsFundBalance,
+    conferenceSavingsFundBalance,
     totalPledges,
     receivedPledges,
     primaryAppeal,
@@ -93,6 +94,12 @@ export const CoachingRow: React.FC<Props> = ({
                 <Typography variant="body2">
                   {t('Staff Savings Fund:')}{' '}
                   {currencyFormat(savingsFundBalance, 'USD', locale)}
+                </Typography>
+              )}
+              {typeof conferenceSavingsFundBalance === 'number' && (
+                <Typography variant="body2">
+                  {t('Staff Conference Savings Fund:')}{' '}
+                  {currencyFormat(conferenceSavingsFundBalance, 'USD', locale)}
                 </Typography>
               )}
             </Box>

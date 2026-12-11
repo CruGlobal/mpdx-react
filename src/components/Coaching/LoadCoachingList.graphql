@@ -38,6 +38,7 @@ fragment CoachedPerson on CoachingAccountList {
   monthlyGoal
   balance
   savingsFundBalance
+  conferenceSavingsFundBalance
   receivedPledges
   totalPledges
 }

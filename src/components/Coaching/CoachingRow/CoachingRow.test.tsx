@@ -22,10 +22,14 @@ const mutationSpy = jest.fn();
 
 interface TestComponentProps {
   savingsFundBalance?: number | null;
+  conferenceSavingsFundBalance?: number | null;
+  currency?: string;
 }
 
 const TestComponent: React.FC<TestComponentProps> = ({
   savingsFundBalance = null,
+  conferenceSavingsFundBalance = null,
+  currency = 'USD',
 }) => {
   const coachingAccount = gqlMock<CoachedPersonFragment>(
     CoachedPersonFragmentDoc,
@@ -33,10 +37,11 @@ const TestComponent: React.FC<TestComponentProps> = ({
       mocks: {
         id: 'coaching-account',
         name: 'John Doe Account',
-        currency: 'USD',
+        currency,
         primaryAppeal: null,
         balance: 100,
         savingsFundBalance,
+        conferenceSavingsFundBalance,
         users: {
           nodes: [
             { firstName: 'John', lastName: 'Doe' },
@@ -88,6 +93,70 @@ describe('CoachingRow', () => {
     const { queryByText } = render(<TestComponent savingsFundBalance={null} />);
 
     expect(queryByText(/Staff Savings Fund/)).not.toBeInTheDocument();
+  });
+
+  it('shows the Staff Conference Savings Fund on its own line under the savings line', () => {
+    const { getByText } = render(
+      <TestComponent
+        savingsFundBalance={2500.5}
+        conferenceSavingsFundBalance={310.25}
+      />,
+    );
+
+    const savings = getByText('Staff Savings Fund: $2,500.50');
+    const conference = getByText('Staff Conference Savings Fund: $310.25');
+    expect(savings).not.toContainElement(conference);
+    expect(
+      savings.compareDocumentPosition(conference) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows a zero Staff Conference Savings Fund balance', () => {
+    const { getByText } = render(
+      <TestComponent conferenceSavingsFundBalance={0} />,
+    );
+
+    expect(getByText('Staff Conference Savings Fund: $0')).toBeInTheDocument();
+  });
+
+  it('hides the Staff Conference Savings Fund line when there is none, and keeps the savings line', () => {
+    const { getByText, queryByText } = render(
+      <TestComponent
+        savingsFundBalance={2500.5}
+        conferenceSavingsFundBalance={null}
+      />,
+    );
+
+    expect(getByText('Staff Savings Fund: $2,500.50')).toBeInTheDocument();
+    expect(
+      queryByText(/Staff Conference Savings Fund/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the Staff Conference Savings Fund line without a Staff Savings Fund', () => {
+    const { getByText, queryByText } = render(
+      <TestComponent
+        savingsFundBalance={null}
+        conferenceSavingsFundBalance={310.25}
+      />,
+    );
+
+    expect(
+      getByText('Staff Conference Savings Fund: $310.25'),
+    ).toBeInTheDocument();
+    expect(queryByText(/^Staff Savings Fund/)).not.toBeInTheDocument();
+  });
+
+  it('shows the Staff Conference Savings Fund in US dollars when the list is in CAD', () => {
+    const { getByText } = render(
+      <TestComponent conferenceSavingsFundBalance={310.25} currency="CAD" />,
+    );
+
+    expect(getByText('Balance: CA$100')).toBeInTheDocument();
+    expect(
+      getByText('Staff Conference Savings Fund: $310.25'),
+    ).toBeInTheDocument();
   });
 
   it('deletes coaching account list', async () => {

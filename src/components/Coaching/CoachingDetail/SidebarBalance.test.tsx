@@ -17,6 +17,8 @@ import { SidebarBalance } from './SidebarBalance';
 interface TestComponentProps {
   accountListType: AccountListTypeEnum;
   savingsFundBalance: number | null;
+  conferenceSavingsFundBalance?: number | null;
+  currency?: string;
   hasNoAccountBalance?: boolean;
   balanceLoading?: boolean;
 }
@@ -26,10 +28,17 @@ const accountListId = 'account-list-1';
 const TestComponent: React.FC<TestComponentProps> = ({
   accountListType,
   savingsFundBalance,
+  conferenceSavingsFundBalance = null,
+  currency = 'USD',
   hasNoAccountBalance,
   balanceLoading,
 }) => {
-  const mocks = { balance: 1000, currency: 'USD', savingsFundBalance };
+  const mocks = {
+    balance: 1000,
+    currency,
+    savingsFundBalance,
+    conferenceSavingsFundBalance,
+  };
   const accountListData =
     accountListType === AccountListTypeEnum.Coaching
       ? gqlMock<LoadCoachingDetailQuery, LoadCoachingDetailQueryVariables>(
@@ -124,5 +133,95 @@ describe('SidebarBalance', () => {
 
       expect(queryByTestId('SavingsFundBalance')).not.toBeInTheDocument();
     });
+
+    it('displays the Staff Conference Savings Fund on its own line under the savings line', () => {
+      const { getByTestId } = render(
+        <TestComponent
+          accountListType={accountListType}
+          savingsFundBalance={2500.5}
+          conferenceSavingsFundBalance={310.25}
+        />,
+      );
+
+      const savings = getByTestId('SavingsFundBalance');
+      const conference = getByTestId('ConferenceSavingsFundBalance');
+      expect(savings).toHaveTextContent('Staff Savings Fund: $2,500.50');
+      expect(conference).toHaveTextContent(
+        'Staff Conference Savings Fund: $310.25',
+      );
+      expect(savings).not.toContainElement(conference);
+      expect(
+        savings.compareDocumentPosition(conference) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('displays a zero Staff Conference Savings Fund balance without a Staff Savings Fund', () => {
+      const { getByTestId, queryByTestId } = render(
+        <TestComponent
+          accountListType={accountListType}
+          savingsFundBalance={null}
+          conferenceSavingsFundBalance={0}
+        />,
+      );
+
+      expect(getByTestId('ConferenceSavingsFundBalance')).toHaveTextContent(
+        'Staff Conference Savings Fund: $0',
+      );
+      expect(queryByTestId('SavingsFundBalance')).not.toBeInTheDocument();
+    });
+
+    it('hides only the conference line when there is no Staff Conference Savings Fund', () => {
+      const { getByTestId, queryByTestId } = render(
+        <TestComponent
+          accountListType={accountListType}
+          savingsFundBalance={2500.5}
+          conferenceSavingsFundBalance={null}
+        />,
+      );
+
+      expect(getByTestId('SavingsFundBalance')).toBeInTheDocument();
+      expect(
+        queryByTestId('ConferenceSavingsFundBalance'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('displays the Staff Conference Savings Fund in US dollars when the list is in CAD', () => {
+      const { getByTestId } = render(
+        <TestComponent
+          accountListType={accountListType}
+          savingsFundBalance={null}
+          conferenceSavingsFundBalance={310.25}
+          currency="CAD"
+        />,
+      );
+
+      expect(getByTestId('Balance')).toHaveTextContent('Balance: CA$1,000');
+      expect(getByTestId('ConferenceSavingsFundBalance')).toHaveTextContent(
+        'Staff Conference Savings Fund: $310.25',
+      );
+    });
+
+    it.each([
+      { hasNoAccountBalance: true, reason: 'there is no account balance' },
+      { balanceLoading: true, reason: 'the balance is loading' },
+    ])(
+      'hides the conference line when $reason',
+      ({ hasNoAccountBalance, balanceLoading }) => {
+        const { queryByTestId } = render(
+          <TestComponent
+            accountListType={accountListType}
+            savingsFundBalance={2500.5}
+            conferenceSavingsFundBalance={310.25}
+            hasNoAccountBalance={hasNoAccountBalance}
+            balanceLoading={balanceLoading}
+          />,
+        );
+
+        expect(
+          queryByTestId('ConferenceSavingsFundBalance'),
+        ).not.toBeInTheDocument();
+      },
+    );
   });
 });
