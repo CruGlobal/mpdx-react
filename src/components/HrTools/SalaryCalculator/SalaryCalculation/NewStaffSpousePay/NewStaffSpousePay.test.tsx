@@ -7,6 +7,7 @@ import {
   answered,
   expectContinueStaysDisabled,
   hiredQuestion,
+  leaveGroup,
   notHiredYet,
   payQuestion,
   updateAttributes,
@@ -103,6 +104,8 @@ describe('NewStaffSpousePay', () => {
     expect(
       await findByRole('radio', { name: /Delayed Payroll/ }),
     ).toBeDisabled();
+    expect(getByRole('radio', { name: /Delayed Payroll/ })).not.toBeChecked();
+    leaveGroup(getByRole('radiogroup', { name: payQuestion }));
     expect(
       getByText('Choose how your spouse will be paid.'),
     ).toBeInTheDocument();
@@ -173,6 +176,7 @@ describe('NewStaffSpousePay', () => {
     expect(await findByRole('radio', { name: /Full Pay/ })).toBeDisabled();
     const question = getByRole('radiogroup', { name: hiredQuestion });
     expect(within(question).getByRole('radio', { name: 'Yes' })).toBeDisabled();
+    leaveGroup(getByRole('radiogroup', { name: payQuestion }));
     expect(
       queryByText('Choose how your spouse will be paid.'),
     ).not.toBeInTheDocument();

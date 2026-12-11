@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import {
   SalaryRequestPayOption,
   SalaryRequestUpdateInput,
@@ -84,10 +85,26 @@ const previouslyHiredUpdate = (
     ? { spousePreviouslyHired: value, spousePayOption: null }
     : { spousePreviouslyHired: value };
 
+/**
+ * Like a text field, a question shows its error only after the senior has left it, so a fresh
+ * step is not covered in red. Moving between a group's own choices doesn't count as leaving.
+ */
+const useLeft = () => {
+  const [left, setLeft] = useState(false);
+  const handleBlur = (event: React.FocusEvent) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setLeft(true);
+    }
+  };
+  return [left, handleBlur] as const;
+};
+
 /** The state and handlers behind NewStaffSpousePay. Call it before any early return. */
 export const useNewStaffSpousePay = () => {
   const { calculation, newStaffSpouse, editing } = useSalaryCalculator();
   const saveField = useSaveField();
+  const [payLeft, handlePayBlur] = useLeft();
+  const [previouslyHiredLeft, handlePreviouslyHiredBlur] = useLeft();
 
   const answers = newStaffSpouse
     ? getSpouseAnswers(newStaffSpouse, calculation)
@@ -113,9 +130,12 @@ export const useNewStaffSpousePay = () => {
     newStaffSpouse,
     editing,
     locked: !editing || answers.setByHr,
-    showPayError: editing && !choice,
-    showPreviouslyHiredError: editing && !previouslyHiredAnswered,
+    showPayError: editing && payLeft && !choice,
+    showPreviouslyHiredError:
+      editing && previouslyHiredLeft && !previouslyHiredAnswered,
     save,
     handlePreviouslyHired,
+    handlePayBlur,
+    handlePreviouslyHiredBlur,
   };
 };

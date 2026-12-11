@@ -1,4 +1,4 @@
-import { render, waitFor, within } from '@testing-library/react';
+import { act, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   Full,
@@ -7,6 +7,7 @@ import {
   answered,
   expectContinueStaysDisabled,
   hiredQuestion,
+  leaveGroup,
   notHiredYet,
   payQuestion,
 } from './newStaffSpousePayTestUtils';
@@ -31,6 +32,7 @@ describe('NewStaffSpousePay', () => {
 
       await findByRole('radio', { name: /Full Pay/ });
       await expectContinueStaysDisabled(getByRole);
+      leaveGroup(getByRole('radiogroup', { name: payQuestion }));
       expect(
         getByText('Choose how your spouse will be paid.'),
       ).toBeInTheDocument();
@@ -98,7 +100,45 @@ describe('NewStaffSpousePay', () => {
       const hiredError = 'Answer whether Cru has hired your spouse before.';
       const payError = 'Choose how your spouse will be paid.';
 
-      it('marks the unanswered hired-before question and clears it once answered', async () => {
+      it('waits to mark the unanswered questions until the senior leaves them', async () => {
+        const { findByRole, getByRole, queryByText } = render(
+          <TestComponent
+            salaryRequest={{
+              ...answered,
+              spousePreviouslyHired: null,
+              spousePayOption: null,
+            }}
+          />,
+        );
+
+        const question = await findByRole('radiogroup', {
+          name: hiredQuestion,
+        });
+        expect(queryByText(hiredError)).not.toBeInTheDocument();
+        expect(queryByText(payError)).not.toBeInTheDocument();
+        expect(question).not.toHaveAttribute('aria-describedby');
+        expect(
+          getByRole('radiogroup', { name: payQuestion }),
+        ).not.toHaveAttribute('aria-describedby');
+        await expectContinueStaysDisabled(getByRole);
+      });
+
+      it('does not mark a question while focus moves between its own choices', async () => {
+        const { findByRole, queryByText } = render(
+          <TestComponent
+            salaryRequest={{ ...answered, spousePreviouslyHired: null }}
+          />,
+        );
+
+        const question = await findByRole('radiogroup', {
+          name: hiredQuestion,
+        });
+        act(() => within(question).getByRole('radio', { name: 'Yes' }).focus());
+        act(() => within(question).getByRole('radio', { name: 'No' }).focus());
+        expect(queryByText(hiredError)).not.toBeInTheDocument();
+      });
+
+      it('marks the unanswered hired-before question once left and clears it once answered', async () => {
         const { findByRole, getByRole, getByText, queryByText, rerender } =
           render(
             <TestComponent
@@ -109,6 +149,7 @@ describe('NewStaffSpousePay', () => {
         const question = await findByRole('radiogroup', {
           name: hiredQuestion,
         });
+        leaveGroup(question);
         expect(getByText(hiredError)).toBeInTheDocument();
         expect(question).toHaveAccessibleDescription(hiredError);
         expect(getByText(hiredQuestion)).toHaveClass('Mui-error');
@@ -140,21 +181,22 @@ describe('NewStaffSpousePay', () => {
         const question = await findByRole('radiogroup', {
           name: hiredQuestion,
         });
+        leaveGroup(question);
         expect(queryByText(hiredError)).not.toBeInTheDocument();
         expect(question).not.toHaveAttribute('aria-describedby');
         expect(getByText(hiredQuestion)).not.toHaveClass('Mui-error');
       });
 
-      it('describes the pay question by its error until a choice is in', async () => {
+      it('describes the left pay question by its error until a choice is in', async () => {
         const { findByRole, getByRole, queryByText, rerender } = render(
           <TestComponent
             salaryRequest={{ ...answered, spousePayOption: null }}
           />,
         );
 
-        expect(
-          await findByRole('radiogroup', { name: payQuestion }),
-        ).toHaveAccessibleDescription(payError);
+        const question = await findByRole('radiogroup', { name: payQuestion });
+        leaveGroup(question);
+        expect(question).toHaveAccessibleDescription(payError);
 
         rerender(<TestComponent />);
         await waitFor(() =>

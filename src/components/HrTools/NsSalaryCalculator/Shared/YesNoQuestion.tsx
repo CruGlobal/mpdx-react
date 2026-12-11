@@ -48,6 +48,7 @@ interface YesNoQuestionProps {
   disabled?: boolean;
   /** Shown under the question, with the group marked as an error */
   errorText?: string;
+  onBlur?: React.FocusEventHandler;
 }
 
 /** A Yes/No radio group named by its question */
@@ -57,13 +58,14 @@ export const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
   onChange,
   disabled,
   errorText,
+  onBlur,
 }) => {
   const { t } = useTranslation();
   const questionId = useId();
   const helperId = useId();
 
   return (
-    <FormControl disabled={disabled} error={!!errorText}>
+    <FormControl disabled={disabled} error={!!errorText} onBlur={onBlur}>
       <FormLabel id={questionId} sx={{ color: 'text.primary' }}>
         {question}
       </FormLabel>

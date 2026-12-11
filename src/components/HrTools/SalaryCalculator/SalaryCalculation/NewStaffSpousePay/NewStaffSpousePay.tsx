@@ -119,6 +119,7 @@ interface SpousePayOptionsProps {
   showError: boolean;
   delayedBlocked: boolean;
   onChange: (option: SalaryRequestPayOption) => void;
+  onBlur: React.FocusEventHandler;
 }
 
 const SpousePayOptions: React.FC<SpousePayOptionsProps> = ({
@@ -128,6 +129,7 @@ const SpousePayOptions: React.FC<SpousePayOptionsProps> = ({
   showError,
   delayedBlocked,
   onChange,
+  onBlur,
 }) => {
   const { t } = useTranslation();
   const optionText = usePayOptionText();
@@ -135,7 +137,7 @@ const SpousePayOptions: React.FC<SpousePayOptionsProps> = ({
   const helperId = useId();
 
   return (
-    <FormControl disabled={locked} error={showError}>
+    <FormControl disabled={locked} error={showError} onBlur={onBlur}>
       <FormLabel id={labelId} sx={{ color: 'text.primary' }}>
         {t('How will your spouse be paid while they raise support?')}
       </FormLabel>
@@ -188,6 +190,8 @@ export const NewStaffSpousePay: React.FC = () => {
     showPreviouslyHiredError,
     save,
     handlePreviouslyHired,
+    handlePayBlur,
+    handlePreviouslyHiredBlur,
   } = useNewStaffSpousePay();
 
   if (!newStaffSpouse) {
@@ -203,6 +207,7 @@ export const NewStaffSpousePay: React.FC = () => {
             question={t('Has Cru hired your spouse before?')}
             value={previouslyHired}
             onChange={handlePreviouslyHired}
+            onBlur={handlePreviouslyHiredBlur}
             disabled={!editing}
             errorText={
               showPreviouslyHiredError
@@ -219,6 +224,7 @@ export const NewStaffSpousePay: React.FC = () => {
           showError={showPayError}
           delayedBlocked={delayedBlocked}
           onChange={(option) => save({ spousePayOption: option })}
+          onBlur={handlePayBlur}
         />
 
         {choice === SalaryRequestPayOption.Partial && (
