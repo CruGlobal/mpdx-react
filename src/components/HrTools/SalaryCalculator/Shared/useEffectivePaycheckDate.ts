@@ -25,16 +25,12 @@ export const useEffectivePaycheckDate = (
   }
 
   // Approval drops the request's own pay period from the pick list
-  if (
-    date &&
-    date === calculation?.effectiveDate &&
-    calculation.effectivePaycheckDate
-  ) {
-    return dateFormatShort(
-      DateTime.fromISO(calculation.effectivePaycheckDate),
-      locale,
-    );
-  }
+  const ownPaycheckDate =
+    date && date === calculation?.effectiveDate
+      ? calculation.effectivePaycheckDate
+      : null;
 
-  return null;
+  return ownPaycheckDate
+    ? dateFormatShort(DateTime.fromISO(ownPaycheckDate), locale)
+    : null;
 };
