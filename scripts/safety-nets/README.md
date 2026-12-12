@@ -28,6 +28,10 @@ patterns drift over months).
 - **Zero-traffic windows never alert.** The monitors set
   `notify_no_data = false`, so an outage that stops RUM events entirely trips
   nothing here.
+- **`errorImpact` leaves out React hydration errors** (MPDX-10489), including
+  "There was an error while hydrating" (React #422). The cache restore gate
+  makes React report that on most page loads until MPDX-10488 is fixed. A
+  hydration mismatch caused by any other change won't trip these monitors.
 - **`failedApi` leaves out `graphql_network` errors** (cru-terraform#14017,
   MPDX-10469). Most of them are the browser dropping its connection, which we
   can't fix and which kept the monitor firing on normal noise. That tag also
