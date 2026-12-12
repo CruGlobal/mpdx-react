@@ -272,6 +272,8 @@ export const SalaryCalculatorTestWrapper: React.FC<
                           id: 'salary-request-1',
                           status: SalaryRequestStatusEnum.InProgress,
                           effectiveDate: '2025-01-01',
+                          // A missing ISO8601Date is mocked as a random date
+                          effectivePaycheckDate: null,
                           calculations: {
                             hardCap: 80000,
                             exceptionCap: null,
