@@ -81,6 +81,7 @@ export const leaveGroup = (group: HTMLElement) => {
   }
   expect(group).toContainElement(document.activeElement as HTMLElement);
   userEvent.tab();
+  expect(group).not.toContainElement(document.activeElement as HTMLElement);
 };
 
 // user-event 13 can't move focus between a radio group's choices with the arrow keys, so these
