@@ -177,6 +177,24 @@ describe('useEffectivePaycheckDate', () => {
       expect(result.current.paycheckDate).toBeNull();
     });
 
+    it('does not fall back when the request has no effective date', async () => {
+      const { result } = renderPaycheckDate({
+        ...approvedProps,
+        salaryRequestMock: {
+          ...approvedProps.salaryRequestMock,
+          effectiveDate: null,
+        },
+      });
+
+      await waitFor(() =>
+        expect(result.current).toMatchObject({
+          calculationLoaded: true,
+          pickListLoaded: true,
+        }),
+      );
+      expect(result.current.paycheckDate).toBeNull();
+    });
+
     it('prefers the pick list date while the period can still be picked', async () => {
       const { result } = renderPaycheckDate({
         salaryRequestMock: {
