@@ -183,6 +183,24 @@ const goalCalculatorConstantsMock = {
   },
 };
 
+const defaultSalaryRequestMock = {
+  id: 'salary-request-1',
+  status: SalaryRequestStatusEnum.InProgress,
+  effectiveDate: '2025-01-01',
+  // A missing ISO8601Date is mocked as a random date
+  effectivePaycheckDate: null,
+  calculations: {
+    hardCap: 80000,
+    exceptionCap: null,
+    combinedCap: 125000,
+  },
+  spouseCalculations: {
+    hardCap: 80000,
+  },
+  progressiveApprovalTier: null,
+  progressiveApprovalTierReason: null,
+} satisfies SalaryRequestMock;
+
 export const SalaryCalculatorTestWrapper: React.FC<
   SalaryCalculatorTestWrapperProps
 > = ({
@@ -268,21 +286,8 @@ export const SalaryCalculatorTestWrapper: React.FC<
                     }) as never)
                   : (mockHcmUnavailable(
                       merge(
-                        {
-                          id: 'salary-request-1',
-                          status: SalaryRequestStatusEnum.InProgress,
-                          effectiveDate: '2025-01-01',
-                          calculations: {
-                            hardCap: 80000,
-                            exceptionCap: null,
-                            combinedCap: 125000,
-                          },
-                          spouseCalculations: {
-                            hardCap: 80000,
-                          },
-                          progressiveApprovalTier: null,
-                          progressiveApprovalTierReason: null,
-                        } satisfies SalaryRequestMock,
+                        {},
+                        defaultSalaryRequestMock,
                         salaryRequestMock,
                         hasSpouse ? undefined : { spouseCalculations: null },
                       ) as never,
