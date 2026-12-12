@@ -6,6 +6,7 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
@@ -13,10 +14,12 @@ import { useEffectiveSalaryCalculationQuery } from '../SalaryCalculatorContext/S
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
 import { orientSalaryRequest } from '../Shared/orientSalaryRequest';
+import { SpouseSalarySummaryTable } from './SpouseSalarySummaryTable';
 
 export const SalarySummaryCard: React.FC = () => {
   const { t } = useTranslation();
-  const { hcmUser, hcmSpouse, calculation } = useSalaryCalculator();
+  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
+    useSalaryCalculator();
   const { data: effectiveData } = useEffectiveSalaryCalculationQuery();
   const effectiveCalculation = orientSalaryRequest(
     effectiveData?.salaryRequest,
@@ -97,75 +100,18 @@ export const SalarySummaryCard: React.FC = () => {
           </TableBody>
         </Table>
 
+        {newStaffSpouse?.delayedPayroll && (
+          <Typography variant="body1">
+            {t(
+              'Your spouse is on Delayed Payroll, so they are paid $0 until HR hires them. Until then, this request counts you as single.',
+            )}
+          </Typography>
+        )}
+
         {hcmSpouse && (
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell scope="col">
-                  {hcmSpouse?.staffInfo.preferredName}
-                </TableCell>
-                {effectiveCalculation && (
-                  <TableCell scope="col">{t('Old')}</TableCell>
-                )}
-                <TableCell scope="col">{t('New')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow>
-                <TableCell scope="row">{t('Requested Salary')}</TableCell>
-                {effectiveCalculation && (
-                  <TableCell>
-                    {formatCurrency(effectiveCalculation.spouseSalary)}
-                  </TableCell>
-                )}
-                <TableCell>
-                  {formatCurrency(calculation?.spouseSalary)}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell scope="row">{t('MHA')}</TableCell>
-                {effectiveCalculation && (
-                  <TableCell>
-                    {formatCurrency(effectiveCalculation.spouseMhaAmount)}
-                  </TableCell>
-                )}
-                <TableCell>
-                  {formatCurrency(calculation?.spouseMhaAmount)}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell scope="row">{t('403(b) Contribution')}</TableCell>
-                {effectiveCalculation && (
-                  <TableCell>
-                    {formatFraction(
-                      effectiveCalculation.spouseCalculations
-                        ?.contributing403bFraction,
-                    )}
-                  </TableCell>
-                )}
-                <TableCell>
-                  {formatFraction(
-                    calculation?.spouseCalculations?.contributing403bFraction,
-                  )}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell scope="row">{t('Max Allowable Salary')}</TableCell>
-                {effectiveCalculation && (
-                  <TableCell>
-                    {formatCurrency(
-                      effectiveCalculation.spouseCalculations?.effectiveCap,
-                    )}
-                  </TableCell>
-                )}
-                <TableCell>
-                  {formatCurrency(
-                    calculation?.spouseCalculations?.effectiveCap,
-                  )}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          <SpouseSalarySummaryTable
+            effectiveCalculation={effectiveCalculation}
+          />
         )}
       </CardContent>
     </StepCard>

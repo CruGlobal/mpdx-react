@@ -1,6 +1,10 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render, waitFor, within } from '@testing-library/react';
 import { DeepPartial } from 'ts-essentials';
+import {
+  SalaryRequestPayOption,
+  SalaryRequestStatusEnum,
+} from 'src/graphql/types.generated';
 import { SalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
 import {
   SalaryCalculatorTestWrapper,
@@ -33,6 +37,15 @@ const defaultSalaryMock: DeepPartial<SalaryCalculationQuery['salaryRequest']> =
       requestedGross: 20005,
     },
   };
+
+const newStaffSpouse = {
+  payOptions: [SalaryRequestPayOption.Full],
+  payOption: SalaryRequestPayOption.Full,
+  delayedPayroll: false,
+  previouslyHiredRequired: false,
+  fullSalary: 42000,
+  salary: 42000,
+};
 
 const TestComponent: React.FC<SalaryCalculatorTestWrapperProps> = (props) => (
   <SalaryCalculatorTestWrapper salaryRequestMock={defaultSalaryMock} {...props}>
@@ -91,5 +104,64 @@ describe('SalaryCalculationCard', () => {
 
     // 8 rows with 2 cells each and 1 row (row 13) with one cell
     expect(getAllByRole('cell').length).toBe(17);
+  });
+
+  it("shows a new staff spouse's line 10 as their pay choice salary, which the request does not hold until submit", async () => {
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        salaryRequestMock={{
+          ...defaultSalaryMock,
+          spouseSalary: null,
+          newStaffSpouse,
+        }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    const row = getByRole('row', { name: /10\. Requested Salary/ });
+    const [, userCell, spouseCell] = within(row).getAllByRole('cell');
+    expect(userCell).toHaveTextContent('$10,000.00');
+    expect(spouseCell).toHaveTextContent('$42,000.00');
+  });
+
+  it("shows a sent request's new staff spouse line 10 as the salary saved at submit", async () => {
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        salaryRequestMock={{
+          ...defaultSalaryMock,
+          status: SalaryRequestStatusEnum.Pending,
+          spouseSalary: 40000,
+          newStaffSpouse,
+        }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    const row = getByRole('row', { name: /10\. Requested Salary/ });
+    const [, userCell, spouseCell] = within(row).getAllByRole('cell');
+    expect(userCell).toHaveTextContent('$10,000.00');
+    expect(spouseCell).toHaveTextContent('$40,000.00');
+  });
+
+  it("shows a new staff spouse's 403(b) as their goal's rate, not their HCM elections", async () => {
+    const { findByRole, getByRole } = render(
+      <TestComponent
+        salaryRequestMock={{ ...defaultSalaryMock, newStaffSpouse }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    expect(
+      getByRole('row', { name: /a\. Tax-deferred/ }),
+    ).not.toHaveTextContent('8.00%');
+    expect(getByRole('row', { name: /b\. Roth/ })).not.toHaveTextContent(
+      '10.00%',
+    );
+    expect(
+      getByRole('row', { name: /c\. Total Contribution/ }),
+    ).toHaveTextContent('23.45%');
   });
 });

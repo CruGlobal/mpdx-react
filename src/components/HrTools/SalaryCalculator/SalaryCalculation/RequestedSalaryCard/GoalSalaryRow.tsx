@@ -9,7 +9,8 @@ import { useGoalSalary } from '../../Shared/useGoalSalary';
 /** The salary from the staff member's MPD Goal, with a button to request it */
 export const GoalSalaryRow: React.FC = () => {
   const { t } = useTranslation();
-  const { calculation, hcmUser, hcmSpouse, editing } = useSalaryCalculator();
+  const { calculation, hcmUser, hcmSpouse, newStaffSpouse, editing } =
+    useSalaryCalculator();
   const { formatCurrency } = useFormatters();
   const saveField = useSaveField();
   const { goal, getGoalSalaries } = useGoalSalary(hcmUser, hcmSpouse);
@@ -22,7 +23,9 @@ export const GoalSalaryRow: React.FC = () => {
     return null;
   }
 
-  const { salary, spouseSalary } = goalSalaries;
+  const { salary } = goalSalaries;
+  // A new staff spouse's salary comes from their own New Staff goal, not this one
+  const spouseSalary = newStaffSpouse ? null : goalSalaries.spouseSalary;
   const goalName = goal.name ?? t('Unnamed Goal');
   const handleUseGoalSalary = () =>
     saveField({

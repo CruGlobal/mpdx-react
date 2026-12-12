@@ -32,6 +32,10 @@ import { estimateRequestedSalary } from '../../Shared/estimateRequestedSalary';
 import { orientSalaryRequest } from '../../Shared/orientSalaryRequest';
 import { useSosaBlockOverCap } from '../useSosaBlockOverCap';
 import { GoalSalaryRow } from './GoalSalaryRow';
+import {
+  SpouseRequestedSalaryCell,
+  SpouseSalaryCell,
+} from './SpouseSalaryCells';
 
 const SosaHardCapAlert: React.FC = () => {
   const { t } = useTranslation();
@@ -96,6 +100,7 @@ export const RequestedSalaryCard: React.FC = () => {
     calculation: salaryCalculation,
     hcmUser,
     hcmSpouse,
+    newStaffSpouse,
   } = useSalaryCalculator();
   const { formatCurrency } = useFormatters();
   const { isUserSosa, blockOnCap } = useSosaBlockOverCap();
@@ -202,7 +207,8 @@ export const RequestedSalaryCard: React.FC = () => {
             Minister&apos;s Housing Allowance. It does not include either Social
             Security (SECA) or 403b. They will be added in later.{' '}
           </Trans>
-          {hcmSpouse ? (
+          {/* A new staff spouse's salary comes from their goal, so it has no lowest amount here */}
+          {hcmSpouse && !newStaffSpouse ? (
             <Trans t={t}>
               Because of IRS and Cru requirements, the lowest salary you can
               request is {{ minimumSalary }} ({{ formula }}) for{' '}
@@ -232,11 +238,9 @@ export const RequestedSalaryCard: React.FC = () => {
               <TableCell>
                 {renderCurrentSalary(salary, estimatedSalary)}
               </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  {renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
-                </TableCell>
-              )}
+              <SpouseSalaryCell>
+                {renderCurrentSalary(spouseSalary, estimatedSpouseSalary)}
+              </SpouseSalaryCell>
             </TableRow>
 
             <GoalSalaryRow />
@@ -246,11 +250,9 @@ export const RequestedSalaryCard: React.FC = () => {
                 {t('Minimum Salary')}
               </TableCell>
               <TableCell>{formatCurrency(minimumSalaryValue)}</TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  {formatCurrency(spouseMinimumSalaryValue)}
-                </TableCell>
-              )}
+              <SpouseSalaryCell>
+                {formatCurrency(spouseMinimumSalaryValue)}
+              </SpouseSalaryCell>
             </TableRow>
 
             <TableRow>
@@ -283,16 +285,7 @@ export const RequestedSalaryCard: React.FC = () => {
                   saveOnChange={isUserSosa}
                 />
               </TableCell>
-              {hcmSpouse && (
-                <TableCell>
-                  <AutosaveTextField
-                    fieldName="spouseSalary"
-                    schema={schema}
-                    label={t('Spouse requested salary')}
-                    required
-                  />
-                </TableCell>
-              )}
+              <SpouseRequestedSalaryCell schema={schema} />
             </TableRow>
           </TableBody>
         </Table>

@@ -9,12 +9,12 @@ import {
 import { useLocale } from 'src/hooks/useLocale';
 import { currencyFormat } from 'src/lib/intlFormat';
 import { amount } from 'src/lib/yupHelpers';
-import { useSalaryCalculator } from '../../SalaryCalculatorContext/SalaryCalculatorContext';
+import { useMhaCalculator } from './useMhaCalculator';
 
 export const useMhaRequestData = () => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { calculation, hcmUser, hcmSpouse, hasSpouse } = useSalaryCalculator();
+  const { calculation, hcmUser, hcmSpouse, hasSpouse } = useMhaCalculator();
 
   // Effective eligibility: MHI flag for Italian staff, salary MHA flag otherwise.
   const userEligible = getBoardApprovalEligibility(hcmUser);

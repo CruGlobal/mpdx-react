@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
+import { NewStaffSpouseCell } from './NewStaffSpouseCell';
 import { SummaryTable } from './SummaryTable';
 
 export const MhaCard: React.FC = () => {
@@ -80,9 +81,9 @@ export const MhaCard: React.FC = () => {
               </TableCell>
               <TableCell>{formatCurrency(calcs?.requestedMha)}</TableCell>
               {hasSpouse && (
-                <TableCell>
+                <NewStaffSpouseCell>
                   {formatCurrency(spouseCalcs.requestedMha)}
-                </TableCell>
+                </NewStaffSpouseCell>
               )}
             </TableRow>
 

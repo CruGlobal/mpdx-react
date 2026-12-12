@@ -200,7 +200,12 @@ If this is correct, please provide reasoning for why Jane's Salary should exceed
       const { getByRole, getByTestId } = render(
         <TestComponent
           salaryRequestMock={{
-            calculations: { requestedGross: 100_000 },
+            // Over the $125,000 combined cap, not left to the auto-mock's random amounts
+            calculations: {
+              requestedGross: 100_000,
+              requestedYtdGross: 100_000,
+            },
+            spouseCalculations: { requestedYtdGross: 30_000 },
             progressiveApprovalTier: {
               tier: ProgressiveApprovalTierEnum.VicePresident,
             },

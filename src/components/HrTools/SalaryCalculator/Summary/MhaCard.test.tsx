@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { DeepPartial } from 'ts-essentials';
+import { SalaryRequestPayOption } from 'src/graphql/types.generated';
 import { SalaryCalculationQuery } from '../SalaryCalculatorContext/SalaryCalculation.generated';
 import {
   SalaryCalculatorTestWrapper,
@@ -33,6 +34,15 @@ const defaultSalaryMock: DeepPartial<SalaryCalculationQuery['salaryRequest']> =
       annualCompensation: 20009,
     },
   };
+
+const newStaffSpouse = {
+  payOptions: [SalaryRequestPayOption.Full],
+  payOption: SalaryRequestPayOption.Full,
+  delayedPayroll: false,
+  previouslyHiredRequired: false,
+  fullSalary: 42000,
+  salary: 42000,
+};
 
 const TestComponent: React.FC<SalaryCalculatorTestWrapperProps> = (props) => (
   <SalaryCalculatorTestWrapper salaryRequestMock={defaultSalaryMock} {...props}>
@@ -93,5 +103,19 @@ describe('MhaCard', () => {
 
     // 11 rows with 2 cells each
     expect(getAllByRole('cell').length).toBe(22);
+  });
+
+  it('shows no MHA for a new staff spouse', async () => {
+    const { findByRole } = render(
+      <TestComponent
+        salaryRequestMock={{ ...defaultSalaryMock, newStaffSpouse }}
+        hcmSpouse={{ salaryRequestEligible: false }}
+      />,
+    );
+
+    await findByRole('columnheader', { name: 'Jane' });
+    const row = await findByRole('row', { name: /17\. Minister's Housing/ });
+    expect(row).toHaveTextContent('$10,003.00');
+    expect(row).not.toHaveTextContent('$20,003.00');
   });
 });

@@ -23,6 +23,10 @@ import {
   useSalaryCalculationQuery,
 } from './SalaryCalculation.generated';
 
+export type NewStaffSpouse = NonNullable<
+  SalaryCalculationQuery['salaryRequest']['newStaffSpouse']
+>;
+
 export interface SalaryCalculatorStep {
   key: SalaryCalculatorSectionEnum;
   label: string;
@@ -44,6 +48,8 @@ export interface SalaryCalculatorContextType {
   hcmSpouse: HcmQuery['hcm'][number] | null;
   hasSpouse: boolean;
   calculation: SalaryCalculationQuery['salaryRequest'] | null;
+  /** The spouse joining staff whose pay this request includes, or null when there isn't one */
+  newStaffSpouse: NewStaffSpouse | null;
   /** Whether the HCM data is still loading. The steps render before it arrives. */
   hcmLoading: boolean;
   hcmUnavailable: boolean;
@@ -135,7 +141,13 @@ export const SalaryCalculatorProvider: React.FC<
 
   const contextValue: SalaryCalculatorContextType = useMemo(() => {
     const hcmSpouse = hcmData?.hcm[1] ?? null;
-    const eligibleSpouse = hcmSpouse?.salaryRequestEligible ? hcmSpouse : null;
+    const newStaffSpouse = calculation?.newStaffSpouse ?? null;
+    // A new staff spouse is included until they are on Delayed Payroll, when the request covers only the user.
+    // Any other spouse is included only when eligible to make a salary request.
+    const includeSpouse = newStaffSpouse
+      ? !newStaffSpouse.delayedPayroll
+      : !!hcmSpouse?.salaryRequestEligible;
+    const eligibleSpouse = includeSpouse ? hcmSpouse : null;
     return {
       steps,
       currentIndex,
@@ -146,10 +158,10 @@ export const SalaryCalculatorProvider: React.FC<
       setDrawerOpen,
       toggleDrawer,
       hcmUser: hcmData?.hcm[0] ?? null,
-      // Ignore spouses that aren't eligible to make a salary request
       hcmSpouse: eligibleSpouse,
       hasSpouse: !!eligibleSpouse,
       calculation,
+      newStaffSpouse,
       hcmLoading,
       hcmUnavailable,
       refetchHcm,

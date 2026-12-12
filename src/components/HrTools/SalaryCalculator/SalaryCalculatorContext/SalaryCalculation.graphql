@@ -9,6 +9,17 @@ fragment SalaryRequestFields on SalaryRequest {
   spouseSalaryCap
   salary
   spouseSalary
+  spousePayOption
+  spousePartialSalary
+  spousePreviouslyHired
+  newStaffSpouse {
+    payOptions
+    payOption
+    delayedPayroll
+    previouslyHiredRequired
+    fullSalary
+    salary
+  }
   status
   additionalInfo
   phoneNumber

@@ -114,7 +114,8 @@ const getOtherTarget = (otherCap: number, other: Person) =>
  * approval instead. The server refuses these requests, so they may not be submitted.
  */
 export const useSpouseCapFirst = (): UseSpouseCapFirstResult => {
-  const { calculation, hcmUser, hcmSpouse, editing } = useSalaryCalculator();
+  const { calculation, hcmUser, hcmSpouse, newStaffSpouse, editing } =
+    useSalaryCalculator();
   const { combinedYtdGross } = useCaps();
   const { formatCurrency } = useFormatters();
 
@@ -133,6 +134,10 @@ export const useSpouseCapFirst = (): UseSpouseCapFirstResult => {
 
   // Submitted requests are only shown, so there is nothing to block
   if (!editing || !calculation?.spouseCalculations) {
+    return notBlocked;
+  }
+  // A new staff spouse's salary is set by their goal, so they can't be asked to raise it first
+  if (newStaffSpouse) {
     return notBlocked;
   }
   // Wait for the names the message needs

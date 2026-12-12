@@ -18,11 +18,14 @@ import { StepCard, StepTableHead } from '../Shared/StepCard';
 
 export const FourOhThreeBSection: React.FC = () => {
   const { t } = useTranslation();
-  const { formatCurrency, formatPercentage } = useFormatters();
-  const { hcmUser, hcmSpouse } = useSalaryCalculator();
+  const { formatCurrency, formatFraction, formatPercentage } = useFormatters();
+  const { hcmUser, hcmSpouse, newStaffSpouse, calculation } =
+    useSalaryCalculator();
 
   const user = hcmUser?.fourOThreeB;
   const spouse = hcmSpouse?.fourOThreeB;
+  // A new staff spouse has no current elections; the calculation uses their New Staff goal's rate
+  const goalRateSpouse = !!spouse && !!newStaffSpouse;
 
   return (
     <Stack gap={4}>
@@ -62,9 +65,11 @@ export const FourOhThreeBSection: React.FC = () => {
                 </TableCell>
                 {spouse && (
                   <TableCell>
-                    {formatPercentage(
-                      spouse.currentTaxDeferredContributionPercentage,
-                    )}
+                    {goalRateSpouse
+                      ? '–'
+                      : formatPercentage(
+                          spouse.currentTaxDeferredContributionPercentage,
+                        )}
                   </TableCell>
                 )}
               </TableRow>
@@ -77,10 +82,38 @@ export const FourOhThreeBSection: React.FC = () => {
                 </TableCell>
                 {spouse && (
                   <TableCell>
-                    {formatPercentage(spouse.currentRothContributionPercentage)}
+                    {goalRateSpouse
+                      ? '–'
+                      : formatPercentage(
+                          spouse.currentRothContributionPercentage,
+                        )}
                   </TableCell>
                 )}
               </TableRow>
+              {goalRateSpouse && (
+                <TableRow>
+                  <TableCell component="th" scope="row">
+                    {t('Total 403(b) Contribution Percent')}
+                  </TableCell>
+                  <TableCell>
+                    {formatFraction(
+                      calculation?.calculations.contributing403bFraction,
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {formatFraction(
+                      calculation?.spouseCalculations?.contributing403bFraction,
+                    )}
+                    <Typography
+                      variant="caption"
+                      color="textSecondary"
+                      display="block"
+                    >
+                      {t("From your spouse's New Staff goal")}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
               <TableRow>
                 <TableCell component="th" scope="row">
                   {t('Maximum Contribution Limit')}

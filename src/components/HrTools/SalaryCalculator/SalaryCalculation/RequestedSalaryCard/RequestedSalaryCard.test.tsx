@@ -1,68 +1,11 @@
-import React from 'react';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DeepPartial } from 'ts-essentials';
-import { AutosaveForm } from 'src/components/Shared/Autosave/AutosaveForm';
+import { hcmSpouseMock } from '../../SalaryCalculatorTestWrapper';
 import {
-  ProgressiveApprovalTierReasonEnum,
-  UserPersonTypeEnum,
-} from 'src/graphql/types.generated';
-import { SalaryCalculationQuery } from '../../SalaryCalculatorContext/SalaryCalculation.generated';
-import {
-  EffectiveSalaryRequestMock,
-  HcmLoaded,
-  SalaryCalculatorTestWrapper,
-  SalaryCalculatorTestWrapperProps,
-  hcmSpouseMock,
-  hcmUserMock,
-} from '../../SalaryCalculatorTestWrapper';
-import { RequestedSalaryCard } from './RequestedSalaryCard';
-
-const defaultSalaryMock: DeepPartial<SalaryCalculationQuery['salaryRequest']> =
-  {
-    calculations: {
-      minimumRequiredSalary: 10002,
-      minimumRequestedSalary: 10003,
-      effectiveCap: 10004,
-      non403bFraction: 0.851,
-      secaEstimatedFraction: 0,
-    },
-    spouseCalculations: {
-      minimumRequiredSalary: 20002,
-      minimumRequestedSalary: 20003,
-      effectiveCap: 20004,
-      non403bFraction: 0.9,
-      secaEstimatedFraction: 0.1,
-    },
-  };
-
-const approvedSalaryMock: EffectiveSalaryRequestMock = {
-  personNumber: hcmUserMock.staffInfo.personNumber,
-  salary: 11111,
-  spouseSalary: 22222,
-};
-
-const TestComponent: React.FC<SalaryCalculatorTestWrapperProps> = ({
-  effectiveSalaryRequestMock = approvedSalaryMock,
-  ...props
-}) => (
-  <SalaryCalculatorTestWrapper
-    salaryRequestMock={defaultSalaryMock}
-    effectiveSalaryRequestMock={effectiveSalaryRequestMock}
-    hcmUser={{
-      currentSalary: { grossSalaryAmount: 10001 },
-    }}
-    hcmSpouse={{
-      currentSalary: { grossSalaryAmount: 20001 },
-    }}
-    {...props}
-  >
-    <HcmLoaded />
-    <AutosaveForm>
-      <RequestedSalaryCard />
-    </AutosaveForm>
-  </SalaryCalculatorTestWrapper>
-);
+  TestComponent,
+  approvedSalaryMock,
+  defaultSalaryMock,
+} from './requestedSalaryCardTestUtils';
 
 describe('RequestedSalaryCard', () => {
   describe('married', () => {
@@ -298,57 +241,6 @@ As you set your salary level, the amount you receive should reflect the amount o
       expect(getAllByTestId('RequestedSalaryCard-estimateIcon')).toHaveLength(
         1,
       );
-    });
-  });
-
-  describe('SOSA over-cap Alert', () => {
-    const sosaUser = {
-      staffInfo: {
-        userPersonType: UserPersonTypeEnum.EmployeeStaffNonRmoSpouse,
-      },
-    };
-    const sosaMock = (requestedYtdGross: number) => ({
-      calculations: { effectiveCap: 75000, hardCap: 90000, requestedYtdGross },
-      progressiveApprovalTierReason:
-        ProgressiveApprovalTierReasonEnum.OverUserCap,
-    });
-
-    it('renders when the SOSA user is over their hard cap', async () => {
-      const { findByRole, getByRole } = render(
-        <TestComponent
-          hasSpouse={false}
-          hcmUser={sosaUser}
-          salaryRequestMock={sosaMock(90001)}
-        />,
-      );
-
-      expect(await findByRole('alert')).toHaveTextContent(
-        'Your request cannot be submitted. With SECA, 403(b) and any additional salary this year, your gross salary for the year would be $90,001.00. That is above your $90,000.00 SOSA salary limit, and approvals cannot raise this limit.Please lower your requested salary, or contact payroll@cru.org with any questions.',
-      );
-      expect(getByRole('textbox', { name: 'Requested salary' })).toBeInvalid();
-    });
-
-    it('does not render when the SOSA user is within their hard cap', async () => {
-      const { findByText, getByRole, queryByRole } = render(
-        <TestComponent
-          hasSpouse={false}
-          hcmUser={sosaUser}
-          salaryRequestMock={sosaMock(82000)}
-        />,
-      );
-
-      expect(await findByText('HCM loaded')).toBeInTheDocument();
-      expect(queryByRole('alert')).not.toBeInTheDocument();
-      expect(getByRole('textbox', { name: 'Requested salary' })).toBeValid();
-    });
-
-    it('does not render when the user is not SOSA, even if over cap', async () => {
-      const { findByText, queryByRole } = render(
-        <TestComponent hasSpouse={false} salaryRequestMock={sosaMock(90001)} />,
-      );
-
-      expect(await findByText('HCM loaded')).toBeInTheDocument();
-      expect(queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 });

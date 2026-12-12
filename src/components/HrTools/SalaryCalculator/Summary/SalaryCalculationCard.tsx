@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from 'src/components/HrTools/Shared/useFormatters';
 import { useSalaryCalculator } from '../SalaryCalculatorContext/SalaryCalculatorContext';
 import { StepCard } from '../Shared/StepCard';
+import { NewStaffSpouseCell } from './NewStaffSpouseCell';
+import { RequestedSpouseSalaryCell } from './RequestedSpouseSalaryCell';
 import { SummaryTable } from './SummaryTable';
 
 export const SalaryCalculationCard: React.FC = () => {
@@ -49,11 +51,7 @@ export const SalaryCalculationCard: React.FC = () => {
                 </span>
               </TableCell>
               <TableCell>{formatCurrency(calculation?.salary)}</TableCell>
-              {hasSpouse && (
-                <TableCell>
-                  {formatCurrency(calculation?.spouseSalary)}
-                </TableCell>
-              )}
+              {hasSpouse && <RequestedSpouseSalaryCell />}
             </TableRow>
 
             <TableRow>
@@ -108,12 +106,12 @@ export const SalaryCalculationCard: React.FC = () => {
                 )}
               </TableCell>
               {hasSpouse && (
-                <TableCell>
+                <NewStaffSpouseCell>
                   {formatPercentage(
                     hcmSpouse.fourOThreeB
                       .currentTaxDeferredContributionPercentage,
                   )}
-                </TableCell>
+                </NewStaffSpouseCell>
               )}
             </TableRow>
 
@@ -127,11 +125,11 @@ export const SalaryCalculationCard: React.FC = () => {
                 )}
               </TableCell>
               {hasSpouse && (
-                <TableCell>
+                <NewStaffSpouseCell>
                   {formatPercentage(
                     hcmSpouse.fourOThreeB.currentRothContributionPercentage,
                   )}
-                </TableCell>
+                </NewStaffSpouseCell>
               )}
             </TableRow>
 

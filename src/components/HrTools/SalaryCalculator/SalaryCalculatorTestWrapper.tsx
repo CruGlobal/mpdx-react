@@ -163,6 +163,8 @@ export interface SalaryCalculatorTestWrapperProps {
   calculationError?: boolean;
   /** Makes SubmitSalaryCalculation fail with this error unless its input sets `confirmMhaEnd` */
   submitError?: GraphQLError;
+  /** The request SubmitSalaryCalculation returns */
+  submittedSalaryRequest?: SalaryRequestMock;
   /** The account list's MPD Goals */
   goals?: GoalMock[];
 }
@@ -183,6 +185,39 @@ const goalCalculatorConstantsMock = {
   },
 };
 
+const defaultSalaryRequestMock = {
+  id: 'salary-request-1',
+  status: SalaryRequestStatusEnum.InProgress,
+  effectiveDate: '2025-01-01',
+  calculations: {
+    hardCap: 80000,
+    exceptionCap: null,
+    combinedCap: 125000,
+  },
+  spouseCalculations: {
+    hardCap: 80000,
+  },
+  progressiveApprovalTier: null,
+  progressiveApprovalTierReason: null,
+  // Without these the auto-mock makes every spouse a new staff spouse
+  newStaffSpouse: null,
+  spousePayOption: null,
+  spousePartialSalary: null,
+  spousePreviouslyHired: null,
+} satisfies SalaryRequestMock;
+
+/** Like the API, submit returns the starting request, now pending, so no field changes by chance */
+const submittedRequest = (
+  startingRequest: SalaryRequestMock,
+  submittedSalaryRequest?: SalaryRequestMock,
+): SalaryRequestMock =>
+  merge(
+    {},
+    startingRequest,
+    { status: SalaryRequestStatusEnum.Pending },
+    submittedSalaryRequest,
+  );
+
 export const SalaryCalculatorTestWrapper: React.FC<
   SalaryCalculatorTestWrapperProps
 > = ({
@@ -202,10 +237,17 @@ export const SalaryCalculatorTestWrapper: React.FC<
   calculationUnavailableCalls = 0,
   calculationError = false,
   submitError,
+  submittedSalaryRequest,
   goals = [],
 }) => {
   const hcmUserMerged = merge({}, hcmUserMock, hcmUser);
   const hcmSpouseMerged = merge({}, hcmSpouseMock, hcmSpouse);
+  const startingRequest = merge(
+    {},
+    defaultSalaryRequestMock,
+    salaryRequestMock,
+    hasSpouse ? undefined : { spouseCalculations: null },
+  );
   return (
     <ThemeProvider theme={theme}>
       <SnackbarProvider>
@@ -267,25 +309,7 @@ export const SalaryCalculatorTestWrapper: React.FC<
                       throw new Error('Salary calculation is unavailable');
                     }) as never)
                   : (mockHcmUnavailable(
-                      merge(
-                        {
-                          id: 'salary-request-1',
-                          status: SalaryRequestStatusEnum.InProgress,
-                          effectiveDate: '2025-01-01',
-                          calculations: {
-                            hardCap: 80000,
-                            exceptionCap: null,
-                            combinedCap: 125000,
-                          },
-                          spouseCalculations: {
-                            hardCap: 80000,
-                          },
-                          progressiveApprovalTier: null,
-                          progressiveApprovalTierReason: null,
-                        } satisfies SalaryRequestMock,
-                        salaryRequestMock,
-                        hasSpouse ? undefined : { spouseCalculations: null },
-                      ) as never,
+                      startingRequest as never,
                       calculationUnavailableCalls,
                     ) as never),
               },
@@ -297,7 +321,12 @@ export const SalaryCalculatorTestWrapper: React.FC<
                   if (submitError && !input.confirmMhaEnd) {
                     throw submitError;
                   }
-                  return {};
+                  return {
+                    salaryRequest: submittedRequest(
+                      startingRequest,
+                      submittedSalaryRequest,
+                    ),
+                  };
                 }) as never,
               },
             }}
